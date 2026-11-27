@@ -1,0 +1,7 @@
+{
+  "appId": "app.aphelion.sim",
+  "appName": "Aphelion",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": { "contentInset": "never" }
+}
