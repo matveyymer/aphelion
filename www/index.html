@@ -1,15 +1,13 @@
-<!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Aphelion</title>
-
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Солнечная система</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Aphelion"><meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Система"><meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<meta name="color-scheme" content="dark"><style>html,body{margin:0;background:#000}img{max-width:100%}
+<style>
 /* Layout: full-screen map; iOS-style glass panels: time capsule on top, object list on the left, info sheet on the right, distance ruler at the bottom */
 :root{
   --bg:#000; --glass:rgba(40,40,46,.32); --hair:rgba(255,255,255,.16);
@@ -66,13 +64,14 @@ button.on{background:var(--tint);color:#111}
 #musp .mtitle{font:700 34px var(--f-body);letter-spacing:-.02em;padding:4px 6px 0}
 #musp .msub{color:var(--dim);font:400 15px var(--f-body);padding:0 6px 10px}
 #musp .mh{padding:12px 8px 4px;font:600 13px var(--f-body);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
-#musp button{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;padding:8px 18px 8px 14px;background:var(--fill2);color:var(--fg);border:0;border-radius:999px!important;font:400 17px var(--f-body)}
-#musp button .mi{width:22px;text-align:center;font-size:18px;flex:none}
-#musp button .mt{display:flex;flex-direction:column;min-width:0}
+#musp button{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:12px;text-align:left;min-height:56px;padding:8px 18px 8px 22px;background:var(--fill2);color:var(--fg);border:0;border-radius:999px!important;font:400 17px var(--f-body)}
+#musp button .mi{order:2;margin-left:auto;width:22px;text-align:center;font-size:16px;flex:none}
+#musp button .mt{display:flex;flex-direction:column;min-width:0;flex:1}
 #musp button b{font-weight:600;font-size:17px;white-space:nowrap}
 #musp button i{font-style:normal;font-size:13px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #musp button.on{background:var(--tint);color:#111}
 #musp button.off{margin-top:10px}
+#mlist{display:flex;flex-direction:column;gap:6px}
 body.mus #menubtn,body.mus #tools,body.mus #title,body.mus #clock,body.mus #infobtn,body.mus #info,body.mus #rail,body.mus #cap{display:none!important}
 #dock button{min-width:72px}
 #rail{left:max(16px,env(safe-area-inset-left,0px));top:calc(84px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;padding:8px;width:188px;box-sizing:border-box;max-height:calc(100% - 110px);overflow:hidden}
@@ -360,21 +359,38 @@ body.mus #topr #dsea{display:none!important}
 #bldw .bh{padding:12px 8px 6px;font:600 13px var(--f-body);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
 #bldw .brow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 4px 6px;-webkit-overflow-scrolling:touch}
 #bldw .brow::-webkit-scrollbar{display:none}
-#bldw button.bc{flex:none;scroll-snap-align:start;width:156px;min-height:112px;flex-direction:column;align-items:stretch;justify-content:space-between;gap:4px;padding:12px 12px 10px;border-radius:20px!important;text-align:left;background:var(--fill2);color:var(--fg);display:flex;border:0}
-#bldw button.bc b{font:600 15px var(--f-body);white-space:normal}
-#bldw button.bc span{font:400 12px/1.25 var(--f-body);opacity:.65;white-space:normal;flex:1}
+#bldw button.bc{flex:none;scroll-snap-align:center;scroll-snap-stop:always;width:100%;box-sizing:border-box;min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px 10px 22px;border-radius:999px!important;text-align:left;background:var(--fill2);color:var(--fg);display:flex;border:0}
+#bldw .dts{float:right;display:flex;gap:5px;align-items:center;height:1em}
+#bldw .dts i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22)}
+#bldw .dts i.on{background:var(--tint)}
+#bldw .bt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#bldw button.bc b{font:600 15px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bldw button.bc span{font:400 12px/1.25 var(--f-body);opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bldw button.bc.on{background:var(--tint);color:#04202b}
-#bldw .bg{display:flex;gap:2px;height:26px;align-items:flex-end}
+#bldw .bg{display:flex;gap:2px;height:26px;width:64px;flex:none;align-items:flex-end}
 #bldw .bg u{flex:1;background:rgba(255,255,255,.14);height:22%;border-radius:1px;text-decoration:none}
 #bldw .bc.on .bg u{background:rgba(0,0,0,.16)}
 #bldw .bg u.h{background:currentColor;height:100%;opacity:.85}
 #bldw .bg.m u.h{opacity:.9}
 #bldw .bg u.w{height:60%}
-#bldw .bpads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:2px 4px}
-#bldw button.pd{min-height:64px;border-radius:18px!important;justify-content:center;text-align:center;background:var(--fill2);color:var(--fg);font:600 13px var(--f-body);padding:6px;transition:transform .08s,background .12s;display:flex;align-items:center}
-#bldw button.pd.hit{background:var(--tint);color:#04202b;transform:scale(.94)}
+/* ===== Единое чистое стекло: все окна и кнопки, без белых обводок ===== */
+:root{--glass:rgba(190,205,230,.05);--hair:rgba(255,255,255,0);--fill:rgba(255,255,255,.1);--fill2:rgba(255,255,255,.065)}
+.panel,#dock,#simtop button,body.sbc #sbtog{background-color:rgba(190,205,230,.05);
+ background-image:linear-gradient(160deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.02) 45%,rgba(255,255,255,.01) 100%);
+ -webkit-backdrop-filter:blur(40px) saturate(1.9) brightness(1.12);backdrop-filter:blur(40px) saturate(1.9) brightness(1.12);
+ box-shadow:0 12px 40px rgba(0,0,0,.2)}
+#simtop button.on{background-color:var(--tint);background-image:none}
+#dind,#dind.press{background:rgba(255,255,255,.07);
+ -webkit-backdrop-filter:blur(10px) saturate(1.7) brightness(1.18);backdrop-filter:blur(10px) saturate(1.7) brightness(1.18);
+ box-shadow:0 2px 10px rgba(0,0,0,.12)}
+button:hover{background:var(--fill2)}
+body.kb{transform:translateY(var(--vt,0px))}
+/* клавиатура на телефоне: поднимается только капсула поиска, док остаётся внизу */
+@media(max-width:700px){
+  #rail{transition:bottom .22s cubic-bezier(.2,.9,.25,1)}
+  body.kb #rail{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--kb,0px) + 10px);z-index:7}
+}
 </style>
-</head><body>
 <canvas id="cv"></canvas>
 <div id="top" class="ui">
   <div id="title" class="panel"><h1>Солнечная система</h1><div class="sub" id="viewsub">Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.</div></div>
@@ -388,7 +404,7 @@ body.mus #topr #dsea{display:none!important}
 <div id="bottom">
   <div id="info" class="ui panel" hidden></div>
   <div id="rail" class="ui panel" hidden></div>
-  <div id="dock" class="panel"><div id="sbt">Aphelion</div><button id="dsys" title="Вся система (Home)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/></svg>Вся система</button><button id="dsea" title="Поиск ( / )"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Поиск</button><button id="dmus" title="Музыка (M)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Музыка</button><button id="dsim" title="Симуляция (B)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1"/></svg>Симуляция</button></div><button id="sbtog" class="panel" aria-label="Боковая панель"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M9.5 5v14"/></svg></button><div id="dockR" class="panel"></div>
+  <div id="dock" class="panel"><div id="sbt">Солнечная система</div><button id="dsys" title="Вся система (Home)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/></svg>Вся система</button><button id="dsea" title="Поиск ( / )"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Поиск</button><button id="dmus" title="Музыка (M)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Музыка</button><button id="dsim" title="Симуляция (B)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1"/></svg>Симуляция</button></div><button id="sbtog" class="panel" aria-label="Боковая панель"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M9.5 5v14"/></svg></button><div id="dockR" class="panel"></div>
   <div id="stub" hidden><span id="scale"></span><span id="dist"></span><span id="rate"></span><div id="rtrack"><div id="cursor"></div></div>
     <button id="oortbtn">К облаку Оорта</button><button id="acbtn">К α Центавра</button><button id="pp"></button><button id="auto"></button><button id="now"></button><button data-sp="1"></button></div>
 </div>
@@ -2231,18 +2247,42 @@ let HAP=true;try{HAP=localStorage.getItem('ss_hap')!=='0';}catch(_){}
 const hapSw=document.createElement('label');hapSw.setAttribute('aria-hidden','true');
 hapSw.style.cssText='position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden';
 hapSw.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(hapSw);
-function haptic(ms){
+function hapFire(l){ // l: 1 лёгкий, 2 средний, 3 сильный
+  try{const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Haptics;if(H){H.impact({style:l>2?'HEAVY':l>1?'MEDIUM':'LIGHT'});return;}}catch(_){}
+  try{if(navigator.vibrate&&navigator.vibrate(l>2?34:l>1?22:12))return;}catch(_){}
+  try{hapSw.click();if(l>1)setTimeout(()=>{try{hapSw.click();}catch(_){}},34);if(l>2)setTimeout(()=>{try{hapSw.click();}catch(_){}},68);}catch(_){}
+}
+function haptic(ms){if(!HAP)return;hapFire((ms||9)>=24?3:(ms||9)>=12?2:1);}
+// музыкальная тактильность: отклик в такт кикам, клэпам и басам (звук планируется заранее, поэтому ждём нужный момент)
+let _mbT=0;
+function musBeat(kind,t){
   if(!HAP)return;
-  try{const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Haptics;if(H){H.impact({style:'LIGHT'});return;}}catch(_){}
-  try{if(navigator.vibrate&&navigator.vibrate(ms||9))return;}catch(_){}
-  try{hapSw.click();}catch(_){}
+  const c=window.MUS&&MUS.ctx;const d=c?Math.max(0,(t-c.currentTime)*1000):0;
+  setTimeout(()=>{const n=performance.now();if(n-_mbT<45)return;_mbT=n;hapFire(kind==='k'?3:2);},d);
 }
 $('hapbtn').classList.toggle('on',HAP);
-$('hapbtn').addEventListener('click',()=>{HAP=!HAP;try{localStorage.setItem('ss_hap',HAP?'1':'0');}catch(_){}$('hapbtn').classList.toggle('on',HAP);if(HAP)haptic(18);});
-document.addEventListener('click',e=>{if(e.target.closest('#hapbtn'))return;if(e.target.closest('button,.tick'))haptic(9);},true);
+$('hapbtn').addEventListener('click',()=>{HAP=!HAP;try{localStorage.setItem('ss_hap',HAP?'1':'0');}catch(_){}$('hapbtn').classList.toggle('on',HAP);if(HAP)haptic(28);});
+document.addEventListener('click',e=>{if(e.target.closest('#hapbtn'))return;if(e.target.closest('button,.tick'))haptic(16);},true);
 
 // компьютер: клик вне выпадающего поиска закрывает его
 document.addEventListener('pointerdown',e=>{});
+
+// ---- экранная клавиатура: страница не уезжает, поиск поднимается над клавиатурой ----
+(function(){
+  try{const m=document.querySelector('meta[name=viewport]');if(m&&!/interactive-widget/.test(m.content))m.content+=',interactive-widget=overlays-content';}catch(_){}
+  const vv=window.visualViewport;if(!vv)return;
+  const root=document.documentElement;
+  const upd=()=>{
+    const k=Math.max(0,Math.round(innerHeight-vv.height)),on=k>80;
+    // iOS сдвигает видимую область вверх (offsetTop): возвращаем страницу на место обратным сдвигом
+    root.style.setProperty('--kb',(on?k:0)+'px');root.style.setProperty('--vt',(on?Math.max(0,Math.round(vv.offsetTop)):0)+'px');
+    document.body.classList.toggle('kb',on);
+    if(on&&(scrollY||document.scrollingElement.scrollTop))scrollTo(0,0);
+  };
+  vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);
+  addEventListener('scroll',()=>{if(document.body.classList.contains('kb'))scrollTo(0,0);},{passive:true});
+  document.addEventListener('focusout',()=>setTimeout(upd,120));upd();
+})();
 // ===== Фоновая музыка: 6 генеративных космических треков (Web Audio), запускается кнопкой =====
 const MUS={ctx:null,master:null,fx:null,cur:null,idx:0,on:false,paused:false,auto:null};
 const mtof=m=>440*Math.pow(2,(m-69)/12);
@@ -2266,9 +2306,9 @@ function beat(name,cf){return{n:name,d:cf.d,vol:cf.vol||.55,run(T){
   const P=(arr,bar,s)=>{if(!arr)return null;const ch=arr[bar%arr.length][s];return ch&&ch!=='.'?ch:null;};
   const noise=(t,dur,type,f,vol,q)=>{const s=c.createBufferSource();s.buffer=MUS.nb;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=c.createGain();
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(T.out);s.start(t,Math.random()*2,dur+.05);};
-  const kick=(t,v)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(cf.kf||140,t);o.frequency.exponentialRampToValueAtTime(42,t+.2);g.gain.setValueAtTime(.5*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+.45);};
-  const snare=t=>{noise(t,.22,'bandpass',1900,.3);noise(t,.1,'highpass',5000,.1);const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(140,t+.1);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+.2);};
-  const clap=t=>{for(let i=0;i<3;i++)noise(t+i*.011,.07,'bandpass',1500,.16,1.2);noise(t+.033,.2,'bandpass',1500,.14,1.2);};
+  const kick=(t,v)=>{musBeat('k',t);const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(cf.kf||140,t);o.frequency.exponentialRampToValueAtTime(42,t+.2);g.gain.setValueAtTime(.5*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+.45);};
+  const snare=t=>{musBeat('c',t);noise(t,.22,'bandpass',1900,.3);noise(t,.1,'highpass',5000,.1);const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(140,t+.1);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+.2);};
+  const clap=t=>{musBeat('c',t);for(let i=0;i<3;i++)noise(t+i*.011,.07,'bandpass',1500,.16,1.2);noise(t+.033,.2,'bandpass',1500,.14,1.2);};
   const b808=(t,m,d)=>{const o=c.createOscillator(),g=c.createGain(),f=mtof(m);o.frequency.setValueAtTime(f*1.4,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.42,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+d+.05);};
   const reese=(t,m,d)=>{const f=mtof(m);tone(T,f,t,d,.16,{type:'sawtooth',att:.02,lp:380,det:[-14,14]});tone(T,f/2,t,d,.18,{type:'sine',att:.02,lp:200,det:[0]});};
@@ -2292,7 +2332,7 @@ function beat(name,cf){return{n:name,d:cf.d,vol:cf.vol||.55,run(T){
       const h=P(cf.h,bar,s);if(h)noise(t,h==='o'?.2:.035,'highpass',7500,h==='o'?.06:(s%4===2?.06:.04));
       if(cf.roll&&s>=12&&!h&&Math.random()<cf.roll)noise(t,.03,'highpass',8000,.045);
       if(P(cf.sh,bar,s))noise(t,.05,'bandpass',6200,.07,1.5);
-      const b=P(cf.b,bar,s);if(b)bassF(t,ROOT[bar]-12+(b==='5'?7:0),s16*(cf.bd||5));
+      const b=P(cf.b,bar,s);if(b)musBeat('b',t),bassF(t,ROOT[bar]-12+(b==='5'?7:0),s16*(cf.bd||5));
       if(cf.mel){const n=cf.mel[bar%cf.mel.length][s];if(n)voice(t,n,.06);}
       else if(cf.arp!==false&&s%(cf.arpStep||2)===0)voice(t,CH[bar][AR[(s/(cf.arpStep||2))%AR.length]%4],.05);
       if(cf.lh&&P(cf.lh,bar,s)){voice(t,CH[bar][0]-12,.05);voice(t+.01,CH[bar][2]-12,.04);}
@@ -2475,7 +2515,7 @@ $('musp').addEventListener('click',e=>{
 $('dmus').onclick=()=>{tourStop();showDock(dockMode==='mus'?null:'mus');};
 musUI();
 document.addEventListener('visibilitychange',()=>{if(!MUS.ctx||!MUS.on||MUS.paused)return;document.hidden?MUS.ctx.suspend():MUS.ctx.resume();});
-// ===== Конструктор трека: свайпаемые паттерны (клэпы, хэты, кики, басы, мелодии, пады) + дрампад =====
+// ===== Конструктор трека: свайпаемые паттерны (клэпы, хэты, кики, басы, мелодии, пады) =====
 const BKEYS=[['Am',45],['Cm',48],['Dm',50],['Fm',41],['Gm',43]];
 const BROOT=[0,-4,3,-2];                              // i – VI – III – VII
 const BCH=[[0,3,7,10],[-4,0,3,7],[3,7,10,14],[-2,2,5,10]];
@@ -2524,10 +2564,10 @@ const distC=(()=>{const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const 
 // --- голоса ---
 function bNoise(T,t,dur,type,f,vol,q){const c=MUS.ctx;if(!MUS.nb)MUS.nb=noiseBuf(c);const s=c.createBufferSource();s.buffer=MUS.nb;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=c.createGain();
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(T.out);s.start(t,Math.random()*2,dur+.05);}
-function bKick(T,t,v){const c=MUS.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);g.gain.setValueAtTime(.55*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.34);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+.4);}
-function bClap(T,t,v){for(let i=0;i<3;i++)bNoise(T,t+i*.011,.07,'bandpass',1500,.17*v,1.2);bNoise(T,t+.033,.2,'bandpass',1500,.15*v,1.2);}
+function bKick(T,t,v){musBeat('k',t);const c=MUS.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);g.gain.setValueAtTime(.55*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.34);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+.4);}
+function bClap(T,t,v){musBeat('c',t);for(let i=0;i<3;i++)bNoise(T,t+i*.011,.07,'bandpass',1500,.17*v,1.2);bNoise(T,t+.033,.2,'bandpass',1500,.15*v,1.2);}
 function bHat(T,t,ch,s){const o=ch==='o';bNoise(T,t,o?.2:.035,'highpass',7500,o?.07:(ch==='X'?.075:.045));}
-function bBass(T,t,m,d,kind){const c=MUS.ctx,f=mtof(m);
+function bBass(T,t,m,d,kind){musBeat('b',t);const c=MUS.ctx,f=mtof(m);
   if(kind==='reese'){tone(T,f,t,d,.17,{type:'sawtooth',att:.02,lp:380,det:[-14,14]});tone(T,f/2,t,d,.18,{type:'sine',att:.02,lp:200,det:[0]});return;}
   if(kind==='sub'){tone(T,f,t,d,.32,{type:'sine',att:.02,exp:1,lp:300,det:[0]});return;}
   if(kind==='pluck'){tone(T,f,t,d,.2,{type:'sawtooth',att:.006,exp:1,lp:750,det:[0]});return;}
@@ -2597,41 +2637,41 @@ function bldCard(c,it,i){
   if(pat&&c.id==='mel'){for(let s=0;s<16;s++){const ch=pat[s];g+='<u'+(ch&&ch!=='.'?' class="h" style="height:'+(24+parseInt(ch,10)*8)+'%"':'')+'></u>';}}
   else if(pat){for(let s=0;s<16;s++)g+='<u'+(pat[s]&&pat[s]!=='.'?' class="h"':'')+'></u>';}
   else g='<u class="h w"></u><u class="h w"></u><u class="h w"></u><u class="h w"></u>';
-  return '<button class="bc'+(BLD.sel[c.id]===i?' on':'')+'" data-c="'+c.id+'" data-i="'+i+'"><b>'+it.n+'</b><span>'+it.d+'</span><div class="bg'+(c.id==='mel'?' m':'')+'">'+g+'</div></button>';
+  return '<button class="bc'+(BLD.sel[c.id]===i?' on':'')+'" data-c="'+c.id+'" data-i="'+i+'"><div class="bt"><b>'+it.n+'</b><span>'+it.d+'</span></div><div class="bg'+(c.id==='mel'?' m':'')+'">'+g+'</div></button>';
 }
-const BPADS=[['Кик','k'],['Клэп','c'],['Хэт','h'],['Откр. хэт','o'],['Бас 808','b'],['Вокал «Хэй»','v'],['Колокол','l'],['Лазер','z']];
 function bldBuild(){
   const w=$('bldw');if(!w)return;
   let h='<div class="bq">Конструктор трека</div><div class="bctl"><button id="bplay" class="bp"></button><label>Темп <input id="bbpm" type="range" min="70" max="170" value="'+BLD.bpm+'"><b id="bbpmv">'+BLD.bpm+'</b></label><button id="brnd" class="bs">Случайно</button></div>';
   h+='<div class="bkeys" id="bkeys">'+BKEYS.map((k,i)=>'<button class="bk'+(BLD.key===i?' on':'')+'" data-k="'+i+'">'+k[0]+'</button>').join('')+'</div><div id="bdots">'+'<i></i>'.repeat(16)+'</div>';
-  for(const c of BCATS)h+='<div class="bh">'+c.t+'</div><div class="brow">'+c.items.map((it,i)=>bldCard(c,it,i)).join('')+'</div>';
-  h+='<div class="bh">Дрампад</div><div class="bpads">'+BPADS.map((p,i)=>'<button class="pd" data-p="'+i+'">'+p[0]+'</button>').join('')+'</div>';
+  for(const c of BCATS)h+='<div class="bh">'+c.t+'<span class="dts" data-c="'+c.id+'">'+c.items.map((_,i)=>'<i'+(BLD.sel[c.id]===i?' class="on"':'')+'></i>').join('')+'</span></div><div class="brow" data-c="'+c.id+'">'+c.items.map((it,i)=>bldCard(c,it,i)).join('')+'</div>';
   w.innerHTML=h;bldUI();
+  w.querySelectorAll('.brow').forEach(r=>{
+    const id=r.dataset.c,step=()=>{const a=r.children[0],b=r.children[1];return b?b.offsetLeft-a.offsetLeft:r.clientWidth;};
+    const place=()=>{if(r.clientWidth>0&&BLD.sel[id]>0){r.style.scrollBehavior='auto';r.scrollLeft=BLD.sel[id]*step();return true;}return r.clientWidth>0;};
+    if(!place()&&window.ResizeObserver){const ro=new ResizeObserver(()=>{if(r.clientWidth>0){place();ro.disconnect();}});ro.observe(r);}
+    let tm=0;
+    r.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{
+      const st=step();if(!st)return;const i=Math.max(0,Math.min(BCATS.find(x=>x.id===id).items.length-1,Math.round(r.scrollLeft/st)));
+      bldDots2(id,i);
+      if(BLD.sel[id]===i)return;
+      BLD.sel[id]=i;
+      w.querySelectorAll('.bc[data-c="'+id+'"]').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+      if(!BLD.on&&id!=='pad')bldStart();
+      if(typeof haptic==='function')haptic(16);
+    },90);},{passive:true});
+  });
 }
+function bldDots2(id,i){document.querySelectorAll('.dts[data-c="'+id+'"] i').forEach((d,k)=>d.classList.toggle('on',k===i));}
 function bldUI(){const b=$('bplay');if(b){b.textContent=BLD.on?'❚❚ Стоп':'▶ Играть';b.classList.toggle('on',BLD.on);}}
-function padHit(i){
-  if(!bldInitCtx())return;const c=MUS.ctx;c.resume();if(typeof silentUnlock==='function')silentUnlock();
-  if(MUS.master.gain.value<.3){MUS.master.gain.cancelScheduledValues(c.currentTime);MUS.master.gain.setValueAtTime(MUS.master.gain.value,c.currentTime);MUS.master.gain.linearRampToValueAtTime(.8,c.currentTime+.2);}
-  if(!MUS.padT){MUS.padT={out:c.createGain(),tm:[],stop:[],dead:false};MUS.padT.out.gain.value=.9;MUS.padT.out.connect(MUS.master);}
-  const T=MUS.padT,t=c.currentTime+.01,K=BKEYS[BLD.key][1];
-  switch(BPADS[i][1]){
-   case 'k':bKick(T,t,1.1);break;case 'c':bClap(T,t,1);break;case 'h':bHat(T,t,'x');break;case 'o':bHat(T,t,'o');break;
-   case 'b':bBass(T,t,K-12,.8,'b808');break;
-   case 'v':bPad(T,t,[K+12,K+19],.55,'aa');break;
-   case 'l':bMel(T,t,K+36,'bell',.1);break;
-   case 'z':{const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(2400,t);o.frequency.exponentialRampToValueAtTime(180,t+.28);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(T.out);o.start(t);o.stop(t+.35);break;}
-  }
-}
 document.addEventListener('click',e=>{
   const w=e.target.closest('#bldw');if(!w)return;
   const card=e.target.closest('.bc'),k=e.target.closest('.bk');
   if(card){const c=card.dataset.c,i=+card.dataset.i;BLD.sel[c]=BLD.sel[c]===i?-1:i;
-    w.querySelectorAll('.bc[data-c="'+c+'"]').forEach(x=>x.classList.toggle('on',BLD.sel[c]===+x.dataset.i));
+    w.querySelectorAll('.bc[data-c="'+c+'"]').forEach(x=>x.classList.toggle('on',BLD.sel[c]===+x.dataset.i));bldDots2(c,BLD.sel[c]);
     if(!BLD.on&&c!=='pad'&&BLD.sel[c]>=0)bldStart();return;}
   if(k){BLD.key=+k.dataset.k;w.querySelectorAll('.bk').forEach(x=>x.classList.toggle('on',+x.dataset.k===BLD.key));return;}
   if(e.target.closest('#bplay')){BLD.on?bldStop():bldStart();return;}
   if(e.target.closest('#brnd')){for(const c of BCATS)BLD.sel[c.id]=(Math.random()<.12&&c.id!=='kick')?-1:(Math.random()*c.items.length)|0;BLD.key=(Math.random()*BKEYS.length)|0;BLD.bpm=80+((Math.random()*80)|0);bldBuild();if(!BLD.on)bldStart();return;}
-  const pd=e.target.closest('.pd');if(pd){padHit(+pd.dataset.p);pd.classList.add('hit');setTimeout(()=>pd.classList.remove('hit'),120);if(typeof haptic==='function')haptic(12);}
 });
 document.addEventListener('input',e=>{if(e.target.id==='bbpm'){BLD.bpm=+e.target.value;$('bbpmv').textContent=BLD.bpm;}});
 bldBuild();
@@ -3096,4 +3136,5 @@ function simStop(){simRun=false;}
 simTop.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)simSet(b.dataset.s);});
 addEventListener('resize',()=>{if(simRun){SW=innerWidth;SH=innerHeight;glSize();}});
 </script>
+
 </body></html>
