@@ -3,5 +3,24 @@
   "appName": "Aphelion",
   "webDir": "www",
   "backgroundColor": "#000000",
-  "ios": { "contentInset": "never" }
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "none"
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK",
+      "backgroundColor": "#00000000"
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK"
+    }
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
 }

@@ -1,6 +1,7 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Солнечная система</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aphelion</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -8,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Система"><meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
+:root{--sat:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--sab:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));--sal:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px));--sar:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))}
+
 /* Layout: full-screen map; iOS-style glass panels: time capsule on top, object list on the left, info sheet on the right, distance ruler at the bottom */
 :root{
   --bg:#000; --glass:rgba(40,40,46,.32); --hair:rgba(255,255,255,.16);
@@ -20,7 +23,7 @@
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--f-body);overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+  padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar));padding-block:0}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;z-index:0}
 #gl,#fg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 #cv.drag{cursor:grabbing}
@@ -30,7 +33,7 @@ h1{font:700 17px var(--f-body);margin:0;letter-spacing:-.01em}
 .panel{background:var(--glass);border-radius:var(--r);-webkit-backdrop-filter:blur(26px) saturate(1.6) brightness(1.05);backdrop-filter:blur(26px) saturate(1.6) brightness(1.05);
   background-image:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));
   box-shadow:0 8px 32px rgba(0,0,0,.3),inset 0 0 0 .5px var(--hair),inset 0 .5px 0 rgba(255,255,255,.22)}
-#top{top:calc(12px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));
+#top{top:calc(12px + var(--sat));left:max(16px,var(--sal));right:max(16px,var(--sar));
   display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;pointer-events:none}
 #top{z-index:4}
 #top>*{pointer-events:auto}
@@ -49,7 +52,7 @@ button.on{background:var(--tint);color:#111}
 #menubtn{width:44px;height:44px;padding:0;font-size:22px;line-height:1;border-radius:999px;display:grid;place-items:center}
 #infobtn.panel,#menubtn{height:44px;min-height:44px;box-sizing:border-box}
 #infobtn.panel{padding:0 16px;white-space:nowrap;font-size:13px;border-radius:999px;display:flex;align-items:center}
-#tools{position:fixed;z-index:4;right:max(16px,env(safe-area-inset-right,0px));top:calc(68px + env(safe-area-inset-top,0px));width:272px;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;gap:2px;border-radius:28px}
+#tools{position:fixed;z-index:4;right:max(16px,var(--sar));top:calc(68px + var(--sat));width:272px;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;gap:2px;border-radius:28px}
 #tools button{white-space:nowrap;width:100%;text-align:left;padding:10px 16px;min-height:40px;font:400 17px var(--f-body)}
 #dock{align-self:center;display:flex;gap:4px;padding:4px;border-radius:999px}
 #dock button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:92px;min-height:0;padding:8px 14px 7px;border-radius:21px;font:600 11px/1.1 var(--f-body)}
@@ -58,7 +61,7 @@ button.on{background:var(--tint);color:#111}
 #tools button.on{background:var(--tint);color:#111}
 #musp button{border-radius:999px!important}
 #musp{position:fixed;inset:0;z-index:2;box-sizing:border-box;overflow-y:auto;scrollbar-width:none;background:#000;
-  padding:calc(76px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(120px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px}
+  padding:calc(76px + var(--sat)) max(16px,var(--sar)) calc(120px + var(--sab)) max(16px,var(--sal));display:flex;flex-direction:column;gap:6px}
 #musp::-webkit-scrollbar{display:none}
 #musp>*{width:min(560px,100%);margin-inline:auto;box-sizing:border-box}
 #musp .mtitle{font:700 34px var(--f-body);letter-spacing:-.02em;padding:4px 6px 0}
@@ -74,7 +77,7 @@ button.on{background:var(--tint);color:#111}
 #mlist{display:flex;flex-direction:column;gap:6px}
 body.mus #menubtn,body.mus #tools,body.mus #title,body.mus #clock,body.mus #infobtn,body.mus #info,body.mus #rail,body.mus #cap{display:none!important}
 #dock button{min-width:72px}
-#rail{left:max(16px,env(safe-area-inset-left,0px));top:calc(84px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;padding:8px;width:188px;box-sizing:border-box;max-height:calc(100% - 110px);overflow:hidden}
+#rail{left:max(16px,var(--sal));top:calc(84px + var(--sat));display:flex;flex-direction:column;gap:8px;padding:8px;width:188px;box-sizing:border-box;max-height:calc(100% - 110px);overflow:hidden}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #tabs button{padding:6px 4px;font-size:12px;background:var(--fill2)}
 #tabs button.sel{background:rgba(255,255,255,.9);color:#111}
@@ -84,7 +87,7 @@ body.mus #menubtn,body.mus #tools,body.mus #title,body.mus #clock,body.mus #info
 #rail #list button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;border-radius:12px;font-weight:500;padding:8px 10px}
 #rail #list button.on{background:rgba(100,210,255,.26);color:var(--fg)}
 .dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3)}
-#info{right:max(16px,env(safe-area-inset-right,0px));top:calc(124px + env(safe-area-inset-top,0px));width:310px;max-width:calc(100% - 32px);padding:18px 20px 16px;border-radius:28px;box-sizing:border-box;max-height:calc(100% - 124px - 24px);overflow-y:auto;scrollbar-width:none}
+#info{right:max(16px,var(--sar));top:calc(124px + var(--sat));width:310px;max-width:calc(100% - 32px);padding:18px 20px 16px;border-radius:28px;box-sizing:border-box;max-height:calc(100% - 124px - 24px);overflow-y:auto;scrollbar-width:none}
 
 #cmp{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));box-sizing:border-box;padding:18px 20px 20px;border-radius:28px;max-height:calc(100% - 40px);overflow-y:auto}
 #cmp h2{font:700 20px var(--f-body);margin:0 0 12px;letter-spacing:-.02em}
@@ -156,10 +159,10 @@ button:active,#infobtn:active,#menubtn:active{transform:scale(.92);transition-du
 #info .x{float:right;width:28px;height:28px;padding:0;margin:-2px -4px 0 10px;background:var(--fill);color:var(--dim);font-size:13px;display:grid;place-items:center}
 body.clean #title,body.clean #clock,body.clean #rail,body.clean #bottom,body.clean #zoom,body.clean #info,body.clean #infobtn,body.clean #infobtn.panel{display:none!important}
 body.clean #top{justify-content:flex-end}
-#bottom{position:fixed;z-index:3;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#bottom{position:fixed;z-index:3;left:max(16px,var(--sal));right:max(16px,var(--sar));bottom:calc(12px + var(--sab));display:flex;flex-direction:column;gap:8px;pointer-events:none}
 #bottom>*{pointer-events:auto}
 #ruler{position:static;padding:10px 14px 8px}
-#zoom{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;padding:4px;border-radius:24px}
+#zoom{right:max(16px,var(--sar));bottom:calc(24px + var(--sab));display:flex;flex-direction:column;padding:4px;border-radius:24px}
 #zoom button{width:44px;height:44px;font-size:24px;font-weight:400;line-height:1;padding:0;border-radius:20px}
 #zout{border-top:.5px solid var(--hair);border-radius:0 0 20px 20px!important}
 #zin{border-radius:20px 20px 0 0!important}
@@ -197,7 +200,7 @@ body.clean #top{justify-content:flex-end}
   #rail #list button{flex:none;width:auto;white-space:nowrap;min-height:40px;background:var(--fill2);border-radius:999px}
   #rail #list button.on{background:var(--tint);color:#111}
   #info{max-height:34vh;overflow-y:auto;border-radius:28px}
-  #zoom{bottom:auto;top:calc(76px + env(safe-area-inset-top,0px));transform:none}
+  #zoom{bottom:auto;top:calc(76px + var(--sat));transform:none}
   .tick span{display:none}
   #rhead{font-size:11px;gap:6px}
   #dist{display:none}
@@ -210,7 +213,7 @@ button,#rail #list button,#tools button,#dock button,#tabs button,#infobtn.panel
 #q{width:100%;box-sizing:border-box;border:0;outline:0;border-radius:999px;background:var(--fill2);color:var(--fg);font:400 17px var(--f-body);padding:12px 16px}
 #q::placeholder{color:var(--dim)}
 #q:focus{box-shadow:0 0 0 2px var(--blue)}
-#cap{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:min(560px,calc(100% - 32px));padding:14px 20px 16px;border-radius:28px;text-align:center;font-size:14px;line-height:1.4;pointer-events:none;overflow:hidden}
+#cap{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(88px + var(--sab));max-width:min(560px,calc(100% - 32px));padding:14px 20px 16px;border-radius:28px;text-align:center;font-size:14px;line-height:1.4;pointer-events:none;overflow:hidden}
 #cap .cn{display:block;font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--tint);margin-bottom:4px}
 #cap .cp{position:absolute;left:0;bottom:0;height:3px;background:var(--tint);width:0;border-radius:0 3px 3px 0}
 #cap .cp.run{width:100%;transition:width var(--tt,8.5s) linear}
@@ -229,13 +232,13 @@ button,#rail #list button,#tools button,#dock button,#tabs button,#infobtn.panel
   #dock{padding:5px;gap:6px}
   #dock button{min-width:116px;padding:10px 18px 9px;font-size:13px;gap:4px}
   #dock button svg{width:26px;height:26px}
-  #rail{left:50%;transform:translateX(-50%);top:auto;bottom:calc(112px + env(safe-area-inset-bottom,0px));width:480px;max-height:min(50vh,460px);padding:10px;border-radius:28px}
+  #rail{left:50%;transform:translateX(-50%);top:auto;bottom:calc(112px + var(--sab));width:480px;max-height:min(50vh,460px);padding:10px;border-radius:28px}
   #rail #list button{font-size:16px;padding:11px 16px;border-radius:999px}
   #rail #q{font-size:16px}
-  #info{width:380px;font-size:14.5px;padding:22px 24px 20px;top:calc(88px + env(safe-area-inset-top,0px));max-height:calc(100% - 88px - 124px)}
-  #tools{width:300px;top:calc(76px + env(safe-area-inset-top,0px))}
+  #info{width:380px;font-size:14.5px;padding:22px 24px 20px;top:calc(88px + var(--sat));max-height:calc(100% - 88px - 124px)}
+  #tools{width:300px;top:calc(76px + var(--sat))}
   #tools button{font-size:16px}
-  #cap{max-width:620px;bottom:calc(112px + env(safe-area-inset-bottom,0px));font-size:15px}
+  #cap{max-width:620px;bottom:calc(112px + var(--sab));font-size:15px}
   #cap b{font-size:19px}
   #musp>*{width:min(640px,100%)}
   #musp .mtitle{font-size:40px}
@@ -244,13 +247,13 @@ button,#rail #list button,#tools button,#dock button,#tabs button,#infobtn.panel
   /* компьютер: «Вся система» и «Музыка» слева, поиск кружком справа, часы по центру */
   #title{display:none!important}
   #topr{margin-left:auto}
-  #clock{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px))}
+  #clock{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + var(--sat))}
   #dock{align-self:flex-start}
   #dock button{min-width:112px}
-  #dockR{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:5px;border-radius:999px;pointer-events:auto;z-index:3}
+  #dockR{position:fixed;right:max(16px,var(--sar));bottom:calc(12px + var(--sab));padding:5px;border-radius:999px;pointer-events:auto;z-index:3}
   #dockR button{width:62px;height:62px;min-width:0;padding:0;font-size:0;gap:0;justify-content:center;border-radius:999px!important;display:flex;flex-direction:column;align-items:center}
   #dockR button svg{width:27px;height:27px}
-  #rail{left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;bottom:calc(100px + env(safe-area-inset-bottom,0px));width:440px}
+  #rail{left:auto;right:max(16px,var(--sar));transform:none;bottom:calc(100px + var(--sab));width:440px}
 }
 
 /* ===== iOS 27: плотное жидкое стекло ===== */
@@ -267,7 +270,7 @@ button,#rail #list button,#tools button,#dock button,#tabs button,#infobtn.panel
 .sub2{padding-left:10px!important;font-size:.94em}
 @media(min-width:701px){
  /* компьютер как macOS: док слева по центру, кнопки справа сверху, поиск раскрывается под своей кнопкой */
- #dock{position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:0;bottom:0;margin:auto 0;height:fit-content;flex-direction:column;padding:8px;gap:4px;border-radius:32px;z-index:5;pointer-events:auto;align-self:auto}
+ #dock{position:fixed;left:max(14px,var(--sal));top:0;bottom:0;margin:auto 0;height:fit-content;flex-direction:column;padding:8px;gap:4px;border-radius:32px;z-index:5;pointer-events:auto;align-self:auto}
  #dock button{min-width:80px;width:80px;padding:11px 4px 9px;font-size:11.5px;border-radius:24px}
  #dock button svg{width:28px;height:28px}
  #topr{gap:10px}
@@ -283,13 +286,13 @@ button,#rail #list button,#tools button,#dock button,#tabs button,#infobtn.panel
 /* симуляции */
 #simp{position:fixed;inset:0;z-index:2;background:#000}
 #simcv{position:absolute;inset:0;width:100%;height:100%;display:block}
-#simtop{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));display:flex;gap:8px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;padding:2px}
+#simtop{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(14px + var(--sat));display:flex;gap:8px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;padding:2px}
 #simtop button{flex:none;min-height:44px;padding:0 18px;border-radius:999px;font:600 14px var(--f-body);color:var(--fg);background-color:rgba(24,27,38,.55);-webkit-backdrop-filter:blur(30px) saturate(2);backdrop-filter:blur(30px) saturate(2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.1);white-space:nowrap}
 #simtop button.on{background-color:var(--tint);color:#04202b}
-#simcap{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(172px + env(safe-area-inset-bottom,0px));width:min(620px,calc(100% - 32px));box-sizing:border-box;text-align:center;font-size:14px;line-height:1.45;color:var(--fg);text-shadow:0 1px 8px #000;pointer-events:none}
+#simcap{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(172px + var(--sab));width:min(620px,calc(100% - 32px));box-sizing:border-box;text-align:center;font-size:14px;line-height:1.45;color:var(--fg);text-shadow:0 1px 8px #000;pointer-events:none}
 #simcap b{display:block;font-size:19px;margin-bottom:4px}
 #simcap .cn{display:block;font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--tint);margin-bottom:4px}
-#simctl{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;width:min(620px,calc(100% - 32px));justify-content:center}
+#simctl{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(104px + var(--sab));display:flex;gap:10px;align-items:center;width:min(620px,calc(100% - 32px));justify-content:center}
 #simctl button{min-height:44px;padding:0 18px;border-radius:999px;font:600 14px var(--f-body);color:var(--fg)}
 #simctl input[type=range]{flex:1;min-width:80px;accent-color:var(--tint)}
 #simctl .sl{display:flex;align-items:center;gap:10px;font:500 13px var(--f-body);color:var(--dim);flex:1}
@@ -305,22 +308,18 @@ body.mus #topr #dsea{display:none!important}
 #sbt,#sbtog,#topsea{display:none}
 @media(min-width:701px){
  :root{--sbw:272px}
- #dock{left:max(12px,env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));margin:0;height:auto;width:var(--sbw);box-sizing:border-box;padding:62px 10px 0;gap:2px;border-radius:30px;flex-direction:column;justify-content:flex-start;align-items:stretch;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
+ #dock{left:max(12px,var(--sal));top:calc(12px + var(--sat));bottom:calc(12px + var(--sab));margin:0;height:auto;width:var(--sbw);box-sizing:border-box;padding:62px 10px 0;gap:2px;border-radius:30px;flex-direction:column;justify-content:flex-start;align-items:stretch;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
  #dock button{flex-direction:row;justify-content:flex-start;gap:13px;width:100%;min-width:0;height:44px;padding:0 14px;font:500 15.5px var(--f-body);border-radius:15px!important;flex:none}
  #dock button svg{width:22px;height:22px;flex:none}
  #dock button.on{color:var(--tint)}
  #dind{border-radius:15px!important}
  #sbt{display:block;position:absolute;left:20px;top:19px;font:700 17px var(--f-body);letter-spacing:-.01em;pointer-events:none}
- #sbtog{display:flex;align-items:center;justify-content:center;position:fixed;z-index:6;top:calc(20px + env(safe-area-inset-top,0px));left:calc(max(12px,env(safe-area-inset-left,0px)) + var(--sbw) - 46px);width:34px;height:34px;padding:0;border-radius:999px!important;background:none;box-shadow:none;transition:left .45s cubic-bezier(.2,.9,.25,1)}
+ #sbtog{display:flex;align-items:center;justify-content:center;position:fixed;z-index:6;top:calc(20px + var(--sat));left:calc(max(12px,var(--sal)) + var(--sbw) - 46px);width:34px;height:34px;padding:0;border-radius:999px!important;background:none;box-shadow:none;transition:left .45s cubic-bezier(.2,.9,.25,1)}
  #sbtog svg{width:20px;height:20px}
- #rail{display:flex!important;position:fixed;z-index:6;left:calc(max(12px,env(safe-area-inset-left,0px)) + 10px);width:calc(var(--sbw) - 20px);top:calc(12px + env(safe-area-inset-top,0px) + 62px + 4*46px + 12px);bottom:calc(24px + env(safe-area-inset-bottom,0px));right:auto;max-height:none;padding:10px 0 0;border-radius:0;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:1px solid rgba(255,255,255,.14);transform:none;animation:none!important;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
- #rail #q{font-size:14.5px;border-radius:12px}
- #rail #list{overflow-y:auto;scrollbar-width:none;flex:1}
- #rail #list button{border-radius:12px!important;font-size:14.5px;padding:9px 10px}
- body.sbc #dock,body.sbc #rail{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
- body.sbc #sbtog{left:max(14px,env(safe-area-inset-left,0px))}
+ body.sbc #dock{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+ body.sbc #sbtog{left:max(14px,var(--sal))}
  #sbtog.panel{background-color:transparent}
- body.sbc #sbtog{background-color:rgba(24,27,38,.52);width:46px;height:46px;top:calc(12px + env(safe-area-inset-top,0px))}
+ body.sbc #sbtog{background-color:rgba(24,27,38,.52);width:46px;height:46px;top:calc(12px + var(--sat))}
  #topr{gap:10px}
  #topr #dsea{display:none!important}
  #topsea,#menubtn,#infobtn.panel{height:46px;min-height:46px}
@@ -336,7 +335,6 @@ body.mus #topr #dsea{display:none!important}
  #simtop{left:50%}
  #cap{margin-left:calc(var(--sbw)/2)}
  body.sbc #cap,body.sbc #simtop,body.sbc #simcap,body.sbc #simctl{margin-left:0}
- body.mus #rail{display:flex!important;opacity:1}
 }
 #tiltl{display:flex;align-items:center;gap:10px;padding:8px 14px;font:500 14px var(--f-body);color:var(--dim)}#tiltl input{flex:1;accent-color:var(--tint);min-width:70px}
 
@@ -388,23 +386,77 @@ body.kb{transform:translateY(var(--vt,0px))}
 /* клавиатура на телефоне: поднимается только капсула поиска, док остаётся внизу */
 @media(max-width:700px){
   #rail{transition:bottom .22s cubic-bezier(.2,.9,.25,1)}
-  body.kb #rail{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--kb,0px) + 10px);z-index:7}
+  body.kb #rail{position:fixed;left:max(16px,var(--sal));right:max(16px,var(--sar));bottom:calc(var(--kb,0px) + 10px);z-index:7}
 }
+
+/* ===== Страница «Настройки» ===== */
+#setp{position:fixed;inset:0;z-index:2;box-sizing:border-box;overflow-y:auto;scrollbar-width:none;background:#000;
+  padding:calc(76px + var(--sat)) max(16px,var(--sar)) calc(130px + var(--sab)) max(16px,var(--sal));display:flex;flex-direction:column;gap:6px}
+#setp::-webkit-scrollbar{display:none}
+#setp>*{width:min(560px,100%);margin-inline:auto;box-sizing:border-box}
+#setp .mtitle{font:700 34px var(--f-body);letter-spacing:-.02em;padding:4px 6px 0}
+#setp .msub{color:var(--dim);font:400 15px var(--f-body);padding:0 6px 10px}
+#setp .mh{padding:14px 8px 4px;font:600 13px var(--f-body);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+#setp .grp{display:flex;flex-direction:column;gap:6px;transition:opacity .2s}
+#setp .grp.dis .seg{opacity:.38;pointer-events:none}
+#setp .grp>button{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:12px;text-align:left;min-height:56px;padding:8px 18px 8px 22px;background:var(--fill2);color:var(--fg);border:0;border-radius:999px!important;font:400 17px var(--f-body)}
+#setp .grp>button .st{display:flex;flex-direction:column;min-width:0;flex:1}
+#setp .grp>button b{font-weight:600;font-size:17px}
+#setp .grp>button i{font-style:normal;font-size:13px;opacity:.6}
+#setp .grp>button.tg::after{content:"";flex:none;width:50px;height:30px;border-radius:15px;
+  background:radial-gradient(circle,#fff 0 12px,transparent 12.5px) no-repeat 2px 50%/26px 26px,rgba(255,255,255,.18);transition:background-position .2s,background-color .2s}
+#setp .grp>button.tg.on::after{background-position:22px 50%;background-color:var(--tint)}
+#setp .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--fill2);transition:opacity .2s}
+#setp .seg button{flex:1;min-height:42px;border:0;border-radius:999px!important;background:transparent;color:var(--fg);font:500 15px var(--f-body);opacity:.7}
+#setp .seg button.on{background:rgba(255,255,255,.16);opacity:1;font-weight:600}
+#setp .note{color:var(--dim);font:400 13px/1.4 var(--f-body);padding:2px 10px 0}
+@media(min-width:701px){#setp{padding-left:calc(var(--sbw) + 24px)}body.sbc #setp{padding-left:max(16px,var(--sal))}}
+@media(max-width:700px){#dock{gap:2px;padding:4px;width:min(440px,calc(100% - 16px));box-sizing:border-box}
+ #dock button{flex:1 1 0;min-width:0;padding:7px 0;font-size:10.5px;white-space:normal;line-height:1.1}
+ #dock button svg{width:21px;height:21px}}
+#setp .grp>button{white-space:normal}#setp .grp>button i{line-height:1.3}
+
+/* ===== Верх: единая высота, поиск рядом с «⋯», список как выпадающее окно ===== */
+:root{--tb:44px}
+@media(min-width:701px){:root{--tb:46px}}
+#dock #dsea{display:none!important}
+#topsea{display:flex!important;align-items:center;justify-content:center;width:var(--tb);height:var(--tb);min-height:var(--tb);padding:0;box-sizing:border-box;border-radius:999px!important}
+#topsea svg{width:21px;height:21px}
+#topsea.on{color:var(--tint)}
+#menubtn,#infobtn.panel{height:var(--tb);min-height:var(--tb)}
+#menubtn{width:var(--tb)}
+#clock{padding:0!important;height:var(--tb);box-sizing:border-box}
+#date{height:var(--tb)!important;padding:0 18px!important;gap:3px!important}
+#date b{font-size:15px!important}
+#date i{font-size:11px!important}
+@media(min-width:701px){
+  #rail{display:flex;position:fixed;z-index:8;left:auto;right:max(16px,var(--sar));top:calc(12px + var(--sat) + var(--tb) + 10px);bottom:auto;transform:none;width:400px;max-height:calc(100vh - 110px);overflow:hidden;padding:10px;border-radius:28px;flex-direction:column;gap:8px}
+  #rail #list{overflow-y:auto;scrollbar-width:none;flex:1;min-height:0}
+  #rail #list::-webkit-scrollbar{display:none}
+  #rail:not([hidden]){animation:dropIn .28s cubic-bezier(.2,.9,.25,1);transform-origin:top right}
+  #rail[hidden]{display:none!important}
+}
+#rail #list .grp{white-space:normal;line-height:1.35}
+#menubtn.on{background-color:var(--tint)!important;background-image:none!important;color:#04202b!important;-webkit-text-fill-color:#04202b}
+#simcap{font-variant-numeric:tabular-nums}
+#simcap .cn{min-height:2.9em;display:flex;align-items:flex-end;justify-content:center;text-align:center}
+@media(min-width:701px){#simcap .cn{min-height:0;display:block}}
 </style>
 <canvas id="cv"></canvas>
 <div id="top" class="ui">
   <div id="title" class="panel"><h1>Солнечная система</h1><div class="sub" id="viewsub">Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.</div></div>
   <div id="clock" class="panel"><span id="date"></span></div>
   <div id="topr"><button id="infobtn" class="panel" hidden>ⓘ О планете</button><button id="topsea" class="panel" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button><button id="menubtn" class="panel" aria-label="Меню" aria-expanded="false">⋯</button></div>
-  <div id="tools" class="panel" hidden><button id="tourbtn">Экскурсия</button><label id="tiltl" class="tl">Наклон<input id="tiltr" type="range" min="0" max="90" value="0"></label><button id="sidebtn">Вид сбоку</button><button id="trbtn" class="on">Следы</button><button id="cmpbtn">Сравнение размеров</button><button id="hapbtn" class="on">Вибрация</button><button id="nbbtn" class="on" hidden>Физика N тел</button><button id="hidebtn" hidden>Скрыть интерфейс</button></div>
+  <div id="tools" class="panel" hidden><button id="tourbtn">Экскурсия</button><label id="tiltl" class="tl">Наклон<input id="tiltr" type="range" min="0" max="90" value="0"></label><button id="sidebtn">Вид сбоку</button><button id="trbtn" class="on">Следы</button><button id="cmpbtn">Сравнение размеров</button><button id="hidebtn" hidden>Скрыть интерфейс</button></div>
 </div>
 <div id="cap" class="panel" hidden></div>
 <div id="cmp" class="panel" hidden></div>
 <div id="musp" hidden></div>
+<div id="setp" hidden></div>
 <div id="bottom">
   <div id="info" class="ui panel" hidden></div>
   <div id="rail" class="ui panel" hidden></div>
-  <div id="dock" class="panel"><div id="sbt">Солнечная система</div><button id="dsys" title="Вся система (Home)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/></svg>Вся система</button><button id="dsea" title="Поиск ( / )"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Поиск</button><button id="dmus" title="Музыка (M)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Музыка</button><button id="dsim" title="Симуляция (B)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1"/></svg>Симуляция</button></div><button id="sbtog" class="panel" aria-label="Боковая панель"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M9.5 5v14"/></svg></button><div id="dockR" class="panel"></div>
+  <div id="dock" class="panel"><div id="sbt">Солнечная система</div><button id="dsys" title="Вся система (Home)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/></svg>Вся система</button><button id="dsea" title="Поиск ( / )"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Поиск</button><button id="dmus" title="Музыка (M)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Музыка</button><button id="dsim" title="Симуляция (B)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1"/></svg>Симуляция</button><button id="dset" title="Настройки"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button></div><button id="sbtog" class="panel" aria-label="Боковая панель"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M9.5 5v14"/></svg></button><div id="dockR" class="panel"></div>
   <div id="stub" hidden><span id="scale"></span><span id="dist"></span><span id="rate"></span><div id="rtrack"><div id="cursor"></div></div>
     <button id="oortbtn">К облаку Оорта</button><button id="acbtn">К α Центавра</button><button id="pp"></button><button id="auto"></button><button id="now"></button><button data-sp="1"></button></div>
 </div>
@@ -1014,6 +1066,11 @@ class NBody{
       a[i][0]+=gm[j]*dx*inv;a[i][1]+=gm[j]*dy*inv;a[i][2]+=gm[j]*dz*inv;
       a[j][0]-=gm[i]*dx*inv;a[j][1]-=gm[i]*dy*inv;a[j][2]-=gm[i]*dz*inv;
     }
+    // приливное влияние далёкого тела (Солнца) в системе, летящей вместе с центром масс подсистемы
+    const T=this.tide;
+    if(T){const R=T.R,R2=R[0]*R[0]+R[1]*R[1]+R[2]*R[2],Ri=1/(R2*Math.sqrt(R2));
+      for(let i=0;i<n;i++){const dx=R[0]-x[i][0],dy=R[1]-x[i][1],dz=R[2]-x[i][2],d2=dx*dx+dy*dy+dz*dz,di=1/(d2*Math.sqrt(d2));
+        a[i][0]+=T.gm*(dx*di-R[0]*Ri);a[i][1]+=T.gm*(dy*di-R[1]*Ri);a[i][2]+=T.gm*(dz*di-R[2]*Ri);}}
   }
   drift(h){for(let i=0;i<this.n;i++)for(let k=0;k<3;k++)this.x[i][k]+=this.v[i][k]*h;}
   kick(h){
@@ -1026,7 +1083,7 @@ class NBody{
     this.drift(c1*dt);this.kick(NB_W1*dt);this.drift(c2*dt);this.kick(NB_W0*dt);this.drift(c2*dt);this.kick(NB_W1*dt);this.drift(c1*dt);
     this.t+=dt;
   }
-  advanceTo(tEnd,dt){while(this.t<tEnd){this.step(Math.min(tEnd-this.t,dt));}}
+  advanceTo(tEnd,dt){while(tEnd-this.t>1e-10){this.step(Math.min(tEnd-this.t,dt));}}
   energy(){
     let e=0;
     for(let i=0;i<this.n;i++){
@@ -1038,25 +1095,120 @@ class NBody{
 }
 if(typeof module!=='undefined')module.exports={NBody,NB_GMSUN};
 
-// ---- подключение к странице: планеты движутся под взаимным притяжением, начальное состояние берётся из элементов орбит ----
-const NBS={on:true,eng:null,idx:{}};
+// ---- подключение к странице ----
+// Все тела движутся только под действием взаимного притяжения (N тел). Из орбитальных элементов берётся лишь начальное состояние
+// на момент запуска, дальше работает интегратор Йошиды 4-го порядка. Подсистемы:
+//  1) Солнечная система: Солнце, планеты, карликовые планеты (с массами), кометы и зонды (пробные тела);
+//  2) спутники каждой планеты: в системе центра масс планеты с приливным влиянием Солнца, большие луны притягивают друг друга;
+//  3) двойная Альфа Центавра и экзопланеты/компаньоны около других звёзд (каждая система отдельно);
+//  4) пояса астероидов и Койпера: частицы-пробники в поле Солнца и планет.
+// Не учитывается: сплюснутость планет (J2), приливное трение, релятивизм, давление света, выбросы газа у комет, орбитальные манёвры.
+const NBS={on:true,eng:null,idx:{},has:{},subs:[],bin:null,belt:null};
+const KMS2AUD=86400*86400/Math.pow(149597870.7,3);
+const MOON_GM={moon:4902.8,io:5959.9,europa:3202.7,ganymede:9887.8,callisto:7179.3,titan:8978.1,rhea:153.9,iapetus:120.5,dione:73.1,tethys:41.2,enceladus:7.2,mimas:2.5,triton:1427.6,charon:105.9,titania:228.2,oberon:205.3,ariel:90.3,umbriel:78.2,miranda:4.4,phobos:7.1e-4,deimos:9.8e-5};
+const NB_STEP=.02,NB_GAP=.004; // максимальный шаг; разрыв по времени больше NB_GAP (сон вкладки) → состояние заново берётся из элементов
+function nbSet(o,x,s){o.pos=[x[0]-s[0],x[1]-s[1]];o.z=x[2]-s[2];NBS.has[o.id]=1;}
 function nbInit(d){
-  const e=new NBody(),h=.05;NBS.idx={};
+  const e=new NBody(),h=.05;NBS.idx={};NBS.has={};
   e.add(NB_GMSUN,[0,0,0],[0,0,0]);
   for(const b of OBJS){
-    if(b.fixed||!NB_RATIO[b.id]||(b.Lr===undefined&&b.cat!=='dwarf'))continue;
-    const pl=x=>{if(b.mode==='kep'){b.pos=kepPos(b,x);}else place(b,x);return [b.pos[0],b.pos[1],b.z||0];};
+    if(b.fixed)continue;
+    const massive=NB_RATIO[b.id]&&(b.Lr!==undefined||b.cat==='dwarf');
+    const test=!massive&&(b.cat==='comet'||(b.cat==='craft'&&(b.mode==='kep'||b.mode==='fixed')));
+    if(!massive&&!test)continue;
+    const pl=x=>{if(b.mode==='kep'||b.mode==='fixed')placeObj(b,x);else place(b,x);return [b.pos[0],b.pos[1],b.z||0];};
     const a=pl(d-h),c=pl(d+h),p=pl(d);
-    NBS.idx[b.id]=e.add(NB_GMSUN/NB_RATIO[b.id],p,[(c[0]-a[0])/(2*h),(c[1]-a[1])/(2*h),(c[2]-a[2])/(2*h)]);
+    NBS.idx[b.id]=e.add(massive?NB_GMSUN/NB_RATIO[b.id]:0,p,[(c[0]-a[0])/(2*h),(c[1]-a[1])/(2*h),(c[2]-a[2])/(2*h)]);
   }
   e.barycentre();e.t=d;NBS.eng=e;
+  nbInitSubs(d);nbInitBelt(d);
+}
+// положение центра подсистемы в гелиоцентрической системе
+function nbSysBase(host,s){const k=NBS.idx[host.id];return k===undefined?null:[NBS.eng.x[k][0]-s[0],NBS.eng.x[k][1]-s[1],NBS.eng.x[k][2]-s[2]];}
+function nbInitSubs(d){
+  NBS.subs=[];NBS.bin=null;
+  // двойная Альфа Центавра A + B
+  const A=byId.acA,B=byId.acB;
+  if(A&&B){
+    const ps=t=>{placeBinary(A,t);placeBinary(B,t);return [[A.pos[0],A.pos[1],A.z],[B.pos[0],B.pos[1],B.z]];};
+    const hh=30,m=ps(d-hh),n=ps(d+hh),c=ps(d),e=new NBody();
+    const T=BIN.P*365.25,GM=Math.pow(2*Math.PI/T,2)*Math.pow(BIN.a,3);
+    [A,B].forEach((o,i)=>e.add(GM*(i?BIN.fA:1-BIN.fA),c[i],[0,1,2].map(k=>(n[i][k]-m[i][k])/(2*hh)))); // A тяжелее: доля массы B = fA
+    e.t=d;NBS.bin={e,A,B,dt:30};
+  }
+  const groups=new Map();
+  for(const o of OBJS)if(o.mode==='moon'&&o.parent){if(!groups.has(o.parent))groups.set(o.parent,[]);groups.get(o.parent).push(o);}
+  const s=NBS.eng.x[0];
+  for(const [host,sats] of groups){
+    const base=nbSysBase(host,s),e=new NBody();
+    let gmH,gms=sats.map(o=>(MOON_GM[o.id]||0)*KMS2AUD),sum=gms.reduce((u,v)=>u+v,0);
+    if(base){gmH=NB_GMSUN/NB_RATIO[host.id]-sum;}
+    else{let k=0,n=0;for(const o of sats)if(o.P&&o.aAU){k+=Math.pow(2*Math.PI/o.P,2)*Math.pow(o.aAU,3);n++;}gmH=n?k/n:1e-12;}
+    if(!base){ if(host.mode==='bin'){/* позиция берётся из двойной ниже */} else placeObj(host,d); }
+    e.add(gmH,[0,0,0],[0,0,0]);
+    let Pmin=1e9;
+    const hp=host.pos.slice(),hz=host.z||0;
+    for(const o of sats){
+      const Po=Math.abs(o.P||1),hh=Po/2000;Pmin=Math.min(Pmin,Po);
+      const rel=t=>{placeObj(o,t);return [o.pos[0]-hp[0],o.pos[1]-hp[1],(o.z||0)-hz];};
+      host.pos=hp;host.z=hz; // родитель не двигается, пока считаем «рельсы»
+      const a=rel(d-hh),c=rel(d+hh),p=rel(d);
+      e.add(gms[sats.indexOf(o)],p,[(c[0]-a[0])/(2*hh),(c[1]-a[1])/(2*hh),(c[2]-a[2])/(2*hh)]);
+    }
+    e.barycentre();e.t=d;
+    if(base)e.tide={gm:NB_GMSUN,R:[-base[0],-base[1],-base[2]]};
+    NBS.subs.push({host,sats,e,dt:Math.min(NB_STEP,Pmin/50),helio:!!base});
+  }
+}
+function nbInitBelt(d){
+  const parts=[].concat(asteroids,kuiper),n=parts.length,x=new Float64Array(n*3),v=new Float64Array(n*3);
+  parts.forEach((p,i)=>{const th=p.th+p.w*d,r=p.a,vc=Math.sqrt(NB_GMSUN/r),w=p.w;
+    x[i*3]=r*Math.cos(th);x[i*3+1]=r*Math.sin(th);x[i*3+2]=p.z;
+    v[i*3]=-vc*Math.sin(th);v[i*3+1]=vc*Math.cos(th);v[i*3+2]=0;});
+  NBS.belt={x,v,n,t:d};
+}
+function nbBeltStep(dt,s){
+  const B=NBS.belt,e=NBS.eng,x=B.x,v=B.v,n=B.n;
+  // планеты: положения относительно Солнца
+  const P=[];for(const id in NBS.idx){const k=NBS.idx[id],g=e.gm[k];if(g>1e-9)P.push([e.x[k][0]-s[0],e.x[k][1]-s[1],e.x[k][2]-s[2],g,1/Math.pow(Math.hypot(e.x[k][0]-s[0],e.x[k][1]-s[1],e.x[k][2]-s[2]),3)]);}
+  const acc=(i,out)=>{
+    const X=x[i*3],Y=x[i*3+1],Z=x[i*3+2],r2=X*X+Y*Y+Z*Z,ri=1/(r2*Math.sqrt(r2));
+    let ax=-NB_GMSUN*X*ri,ay=-NB_GMSUN*Y*ri,az=-NB_GMSUN*Z*ri;
+    for(const p of P){const dx=p[0]-X,dy=p[1]-Y,dz=p[2]-Z,d2=dx*dx+dy*dy+dz*dz,di=1/(d2*Math.sqrt(d2));
+      ax+=p[3]*(dx*di-p[0]*p[4]);ay+=p[3]*(dy*di-p[1]*p[4]);az+=p[3]*(dz*di-p[2]*p[4]);}
+    out[0]=ax;out[1]=ay;out[2]=az;};
+  const a=[0,0,0];
+  for(let i=0;i<n;i++){acc(i,a);v[i*3]+=a[0]*dt/2;v[i*3+1]+=a[1]*dt/2;v[i*3+2]+=a[2]*dt/2;
+    x[i*3]+=v[i*3]*dt;x[i*3+1]+=v[i*3+1]*dt;x[i*3+2]+=v[i*3+2]*dt;
+    acc(i,a);v[i*3]+=a[0]*dt/2;v[i*3+1]+=a[1]*dt/2;v[i*3+2]+=a[2]*dt/2;}
 }
 function nbApply(d){
-  if(!NBS.on)return;
-  if(!NBS.eng||Math.abs(d-NBS.eng.t)>2)nbInit(d);
-  const e=NBS.eng;e.advanceTo(d,.02);
+  if(!NBS.eng||Math.abs(d-NBS.eng.t)>NB_GAP)nbInit(d);
+  const e=NBS.eng;e.advanceTo(d,NB_STEP);
   const s=e.x[0];
-  for(const id in NBS.idx){const b=byId[id],x=e.x[NBS.idx[id]];b.pos=[x[0]-s[0],x[1]-s[1]];b.z=x[2]-s[2];}
+  for(const id in NBS.idx){nbSet(byId[id],e.x[NBS.idx[id]],s);}
+  // двойная звезда
+  const Bn=NBS.bin;
+  if(Bn){Bn.e.advanceTo(d,Bn.dt);nbSet(Bn.A,Bn.e.x[0],[0,0,0]);nbSet(Bn.B,Bn.e.x[1],[0,0,0]);}
+  // подсистемы спутников
+  for(const S of NBS.subs){
+    const e2=S.e;
+    let base;
+    if(S.helio){base=nbSysBase(S.host,s);e2.tide.R=[-base[0],-base[1],-base[2]];}
+    else{ if(S.host.mode!=='bin')placeObj(S.host,d); base=[S.host.pos[0],S.host.pos[1],S.host.z||0]; }
+    e2.advanceTo(d,S.dt);
+    const hb=base;
+    const put=(o,x)=>{o.pos=[hb[0]+x[0],hb[1]+x[1]];o.z=hb[2]+x[2];NBS.has[o.id]=1;};
+    if(S.helio)put(S.host,e2.x[0]);
+    S.sats.forEach((o,i)=>{
+      const x=e2.x[i+1];put(o,x);
+      const rx=x[0]-e2.x[0][0],ry=x[1]-e2.x[0][1],rz=x[2]-e2.x[0][2],b=o.basis,c=b?rx*b.u[0]+ry*b.u[1]+rz*b.u[2]:rx,q=b?rx*b.v[0]+ry*b.v[1]+rz*b.v[2]:ry;
+      o.th=Math.atan2(q,c);
+    });
+  }
+  // пояса
+  const B=NBS.belt;
+  if(B){if(Math.abs(d-B.t)>NB_GAP)nbInitBelt(d);else{const dt=d-NBS.belt.t;if(dt>0)nbBeltStep(dt,s);NBS.belt.t=d;}}
 }
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -1076,7 +1228,7 @@ for(let i=0;i<6500;i++){
   const inner=i<2600, r1=inner?OORT_IN:20000, r2=inner?20000:OORT_OUT;
   const r=Math.cbrt(R()*(r2**3-r1**3)+r1**3), th=R()*Math.PI*2;
   const cz=inner?(R()*2-1)*.35:(R()*2-1), k=Math.sqrt(1-cz*cz);
-  oort.push([r*k*Math.cos(th),r*k*Math.sin(th),r*cz]);
+  oort.push([r*k*Math.cos(th),r*k*Math.sin(th),r*cz,R(),R()]); // [x,y,z, яркость/размер, оттенок]
 }
 // пояс астероидов и пояс Койпера (частицы вращаются по закону Кеплера)
 function belt(n,a1,a2,zs){return Array.from({length:n},()=>{const a=a1+R()*(a2-a1);return{a,th:R()*6.283,w:6.283/365.256/Math.pow(a,1.5),z:(R()+R()+R()-1.5)*a*zs};});}
@@ -1119,7 +1271,7 @@ function niceBar(){
 
 function drawBackground(){
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-  for(const s of stars){ctx.globalAlpha=s.a;ctx.fillStyle='#fff';ctx.fillRect(s.x*W,s.y*H,s.s,s.s);}
+  if(!PTS.ok)for(const s of stars){ctx.globalAlpha=s.a;ctx.fillStyle='#fff';ctx.fillRect(s.x*W,s.y*H,s.s,s.s);}
   ctx.globalAlpha=1;
 }
 function ring(r,color,dash,label,lw=1){
@@ -1132,13 +1284,30 @@ function ring(r,color,dash,label,lw=1){
     if(ly>20&&ly<H-90&&lx>0&&lx<W){ctx.fillStyle=color;ctx.font='11px IBM Plex Mono,monospace';ctx.textAlign='center';ctx.fillText(label,lx,ly-6);}
   }
 }
+// мягкие круглые «ледяные» частицы: спрайты трёх оттенков, рисуются в родном разрешении холста
+const OORT_SP=[];
+function oortSprites(){
+  const d=Math.max(1,Math.round(DPR*2))/1,S=Math.round(16*d);
+  if(OORT_SP.key===S)return;OORT_SP.length=0;OORT_SP.key=S;
+  for(const [c0,c1] of [['255,255,255','150,195,255'],['235,242,255','120,160,255'],['255,225,235','190,150,255']]){
+    const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+    const gr=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+    gr.addColorStop(0,'rgba('+c0+',1)');gr.addColorStop(.22,'rgba('+c0+',.85)');gr.addColorStop(.5,'rgba('+c1+',.28)');gr.addColorStop(1,'rgba('+c1+',0)');
+    g.fillStyle=gr;g.fillRect(0,0,S,S);OORT_SP.push(c);
+  }
+}
 function drawOort(){
-  const a=clamp(1-Math.log10(Math.max(cam.ppa,1e-6)/0.02)/1.8,0,1)*.9+(cam.ppa<0.3?.1:0);
-  if(cam.ppa<3){
-    ctx.fillStyle='#8fb8ff';
-    const al=clamp(0.9-Math.log10(cam.ppa/0.003)*.18,0.15,.9);
-    ctx.globalAlpha=al;
-    for(const p of oort){const x=toX(p[0]),y=toY(tY(p[1],p[2]));if(x>=0&&y>=0&&x<W&&y<H)ctx.fillRect(x,y,1.2,1.2);}
+  if(cam.ppa<3&&!PTS.ok){
+    oortSprites();
+    const al=clamp(0.95-Math.log10(cam.ppa/0.003)*.18,0.2,.95);
+    const sz=clamp(3.2+Math.log10(1/Math.max(cam.ppa,1e-4))*.35,3,5.2);
+    for(const p of oort){
+      const x=toX(p[0]),y=toY(tY(p[1],p[2]));
+      if(x<-8||y<-8||x>W+8||y>H+8)continue;
+      const s=sz*(.55+.9*p[3]);
+      ctx.globalAlpha=al*(.35+.65*p[3]);
+      ctx.drawImage(OORT_SP[p[4]<.6?0:p[4]<.85?1:2],x-s/2,y-s/2,s,s);
+    }
     ctx.globalAlpha=1;
   }
   ring(OORT_IN,'rgba(127,178,255,.55)',[3,6],'Внутренний край ≈ 2 000 а.е.');
@@ -1146,13 +1315,16 @@ function drawOort(){
   ring(120,'rgba(100,210,255,.4)',[4,5],cam.ppa>0.3&&cam.ppa<20?'Гелиопауза ≈ 120 а.е.':'');
 }
 function drawBelts(){
-  const draw=(arr,col,al)=>{
+  const B=NBS.belt,na=asteroids.length;
+  const draw=(arr,i0,col,al)=>{
     ctx.fillStyle=col;ctx.globalAlpha=al;
-    for(const p of arr){const th=p.th+p.w*tsim,x=toX(p.a*Math.cos(th)),y=toY(tY(p.a*Math.sin(th),p.z));if(x>=0&&y>=0&&x<W&&y<H)ctx.fillRect(x,y,1.3,1.3);}
+    if(B){const X=B.x;for(let k=0;k<arr.length;k++){const j=(i0+k)*3,x=toX(X[j]),y=toY(tY(X[j+1],X[j+2]));if(x>=0&&y>=0&&x<W&&y<H)ctx.fillRect(x,y,1.3,1.3);}}
+    else for(const p of arr){const th=p.th+p.w*tsim,x=toX(p.a*Math.cos(th)),y=toY(tY(p.a*Math.sin(th),p.z));if(x>=0&&y>=0&&x<W&&y<H)ctx.fillRect(x,y,1.3,1.3);}
     ctx.globalAlpha=1;
   };
-  if(cam.ppa>1.5)draw(asteroids,'#a79d90',.7);
-  if(cam.ppa>.08&&cam.ppa<60)draw(kuiper,'#9aa4b8',.55);
+  if(PTS.ok)return;
+  if(cam.ppa>1.5)draw(asteroids,0,'#a79d90',.7);
+  if(cam.ppa>.08&&cam.ppa<60)draw(kuiper,na,'#9aa4b8',.55);
 }
 // ===== Карта материков Земли: упрощённые береговые линии (долгота, широта), рисуются в текстуру 1024×512 =====
 const EARTH_POLYS=[
@@ -1223,7 +1395,7 @@ function placeObj(o,d){
 function placeAll(d){
   for(const b of BODIES)place(b,d);
   nbApply(d);
-  for(let i=BODIES.length;i<OBJS.length;i++){if(NBS.on&&NBS.idx[OBJS[i].id]!==undefined)continue;placeObj(OBJS[i],d);}
+  for(let i=BODIES.length;i<OBJS.length;i++){if(NBS.has[OBJS[i].id])continue;placeObj(OBJS[i],d);}
   // истинные 3D-координаты; в виде сбоку на экран идут (x, z), а y становится глубиной
   for(const o of OBJS){o.P3=[o.pos[0],o.pos[1],o.z||0];if(TILT>1e-4){o.pos=[o.P3[0],tY(o.P3[1],o.P3[2])];o.z=-o.P3[1]*TS+o.P3[2]*TC;}}
 }
@@ -1248,6 +1420,11 @@ float fbm(vec3 p){float a=.5,s=0.,n=0.;for(int i=0;i<10;i++){if(i>=uOct)break;s+
 vec3 txs(sampler2D s,vec2 uv){ // выборка без шва по долготе
  vec2 b=vec2(fract(uv.x+.5)-.5,uv.y);vec2 a=uv;
  vec2 dxa=dFdx(a),dya=dFdy(a),dxb=dFdx(b),dyb=dFdy(b);
+ // при увеличении вместо «лесенки» билинейной выборки — плавная кривая между текселями (без ромбов и пикселей)
+ vec2 sz=vec2(textureSize(s,0));float tpp=max(length(dxa*sz),length(dya*sz));float sm=clamp(1.-tpp,0.,1.);
+ vec2 fa=a*sz-.5,fb=b*sz-.5;vec2 ia=floor(fa),ib=floor(fb);
+ vec2 ra=fa-ia,rb=fb-ib;ra=mix(ra,ra*ra*ra*(ra*(ra*6.-15.)+10.),sm);rb=mix(rb,rb*rb*rb*(rb*(rb*6.-15.)+10.),sm);
+ a=(ia+.5+ra)/sz;b=(ib+.5+rb)/sz;
  bool useB=(abs(dxb.x)+abs(dyb.x))<(abs(dxa.x)+abs(dya.x));
  return textureGrad(s,a,useB?dxb:dxa,useB?dyb:dya).rgb;}
 // ячейки Вороного: x — расстояние до ближайшей точки, y — случайное число ячейки, z — второе число
@@ -1272,6 +1449,9 @@ mat3 rotA(vec3 a,float ang){float c=cos(ang),s=sin(ang);float t=1.-c;
  return mat3(t*a.x*a.x+c,t*a.x*a.y+s*a.z,t*a.x*a.z-s*a.y, t*a.x*a.y-s*a.z,t*a.y*a.y+c,t*a.y*a.z+s*a.x, t*a.x*a.z+s*a.y,t*a.y*a.z-s*a.x,t*a.z*a.z+c);}
 float rockH(vec3 p){
  float h=fbm(p*2.2)*.9+fbm(p*70.)*.07*smoothstep(120.,700.,uR);
+ float zd=smoothstep(250.,1100.,uR); // мелкая зернистость: неподвижные октавы, плавно проявляются при приближении
+ if(zd>0.){float L=log2(uR/38.),fl=floor(L),fr=L-fl,f=exp2(fl);
+  for(int i=0;i<4;i++){float w=(i==0)?1.-fr:(i==3?fr:1.);h+=zd*w*(vn(p*f*exp2(float(i)*1.3))-.5)*.16*pow(.5,float(i));}}
  if(uP.x>0.){h+=craters(p,uP.x*3.2,uP.y)+craters(p+4.,uP.x*8.,uP.y*.7)*.6+craters(p+9.,uP.x*20.,uP.y*.5)*.35;}
  return h;}
 void main(){
@@ -1346,7 +1526,8 @@ void main(){
   float t=fbm(vec3(p.x*2.,lat*5.,p.z*2.));col=mix(uC1,uC2,t);col*=.92+.1*fbm(p*10.);rim=1.;
  }else if(uTm==2){ // каменные тела с настоящей картой: рельеф берётся из яркости карты
   vec2 uv=vec2(fract(lon/6.2831853+.5),.5-asin(clamp(lat,-1.,1.))/3.1415927);vec3 tc=txs(uTx,uv);col=tc*1.12;float h=dot(tc,vec3(.33));
-  nn=normalize(n-vec3(dFdx(h),dFdy(h),0.)*uR*.02);rim=.6;
+  float mg=6.2832/float(textureSize(uTx,0).x)*uR; // при увеличении производные карты ступенчатые (блоки 2×2) — рельеф ослабляем, мелочь добавляет шум
+  nn=normalize(n-vec3(dFdx(h),dFdy(h),0.)*uR*.02*clamp(1.5/mg,.04,1.));rim=.6;
  }else{ // каменные и ледяные тела
   p+=uSeed;
   float h=rockH(p);
@@ -1385,6 +1566,13 @@ void main(){
  vec3 L=normalize(uL);
  if(uTm==3){vec2 uv=vec2(fract(lon/6.2831853+.5),.5-asin(clamp(lat,-1.,1.))/3.1415927);col=txs(uTx,uv)*(uTm==2?1.12:1.);}
  if(uTm==4){vec2 uv=vec2(fract(lon/6.2831853+.5),.5-asin(clamp(lat,-1.,1.))/3.1415927);float mu0=z;col=mix(col,txs(uTx,uv)*1.05,.78);col=mix(col,vec3(1.,.93,.75)*max(col.r,.85),pow(mu0,3.)*.25);col*=1.-.5*(1.-mu0);}
+ if(uTm>0){ // мелкая деталь при сильном приближении: карта растянута, поэтому добавляем мягкий шум масштаба 5–40 пикселей
+  float tw=float(textureSize(uTx,0).x);float mag=6.2832/tw*uR;
+  if(mag>1.){float k=smoothstep(1.,4.,mag),dn=0.,L=log2(uR/44.),fl=floor(L),fr=L-fl,f=exp2(fl);
+   // октавы неподвижны относительно тела; при приближении тонкая плавно проявляется, грубая гаснет — картинка не «играет» от жеста
+   for(int i=0;i<5;i++){float w=(i==0)?1.-fr:(i==4?fr:1.);dn+=w*pow(.55,float(i))*(vn(p*f*exp2(float(i)))-.5);}
+   col*=1.+k*dn*(uK==3?.2:uTm==3?.2:.32);}
+ }
  float dif=clamp(dot(nn,L)*.8+.3,0.,1.);dif=smoothstep(0.,.9,dif);
  float ndl=dot(n,L);
  float term=smoothstep(-.55,.4,ndl);
@@ -1435,19 +1623,32 @@ function spinOf(b){
   return b.ph||0;
 }
 const TEXFILES=['earth','clouds','earthnight','moon','mars','mercury','neptune','sun','uranus','venus','jupiter','saturn'],TEXS={};
-const TEXMAP={earth:1,moon:2,mars:2,mercury:2,venus:3,uranus:3,neptune:3,jupiter:3,saturn:3,sun:4};
+const TEXMAP={earth:1,moon:2,mars:2,mercury:2,venus:3,uranus:3,neptune:3,jupiter:3,saturn:3};
 // Реальные оси вращения (J2000): направление полюса в эклиптических координатах переводится в систему шейдера
 // (x вправо, y вверх = нормаль к орбитам, z к зрителю), поэтому наклон и сезоны у всех тел настоящие
 const AXN={};
 (()=>{
   const q=(a,d)=>{a*=D2R;d*=D2R;return eq2ecl([Math.cos(d)*Math.cos(a),Math.cos(d)*Math.sin(a),Math.sin(d)]);};
   for(const id in PB)AXN[id]=PB[id].n;
-  AXN.sun=q(286.13,63.87);AXN.ceres=q(291.42,66.76);AXN.moon=[0,.0269,.99964];
+  AXN.sun=q(286.13,63.87);AXN.venus=q(272.76,67.16);AXN.ceres=q(291.42,66.76);AXN.moon=[0,.0269,.99964];
   for(const o of OBJS)if(o.mode==='moon'&&!AXN[o.id]&&o.parent&&PB[o.parent.id]&&!o.isCraft&&o.cat==='moon')AXN[o.id]=PB[o.parent.id].n;
 })();
+// Система камеры: x вправо, y вверх, z к зрителю. При TILT=0 камера смотрит на эклиптику сверху (север к зрителю),
+// при TILT=90° — сбоку (север вверх). Вращение вокруг оси x: y'=y·cos+z·sin, z'=−y·sin+z·cos (то же, что tY и o.z).
+function axisView(b,g){
+  let N=AXN[b.id];
+  if(!N){const f=(g&&g.axis)||[0,.955,.3];N=[f[0],-f[2],f[1]];} // запасной вариант записан в осях шейдера (сбоку) → в эклиптические
+  const x=N[0],y=N[1]*TC+N[2]*TS,z=-N[1]*TS+N[2]*TC,l=Math.hypot(x,y,z)||1;
+  return [x/l,y/l,z/l];
+}
+function lightView(b){ // единичный вектор от тела к Солнцу в системе камеры
+  const x=-b.pos[0],y=-b.pos[1],z=-(b.z||0),l=Math.hypot(x,y,z)||1;
+  return [x/l,y/l,z/l];
+}
 const SPECIAL={mars:1,iapetus:2,pluto:3,charon:4,europa:5,ceres:6,moon:7,triton:8,mercury:0,eris:9,ganymede:9};
 function glSpheres(list){
   GL.viewport(0,0,glc.width,glc.height);GL.clearColor(0,0,0,0);GL.clear(GL.COLOR_BUFFER_BIT);
+  ptsDraw();
   if(!list.length)return;
   const t=performance.now()/1000;
   GL.uniform2f(GLU.uRes,W,H);GL.uniform1f(GLU.uTime,t);
@@ -1458,12 +1659,12 @@ function glSpheres(list){
     GL.uniform1i(GLU.uOct,Math.max(3,Math.min(10,Math.floor(Math.log2(Math.max(s.R,8))-.5))));
     GL.uniform3fv(GLU.uC1,g.c1);GL.uniform3fv(GLU.uC2,g.c2);GL.uniform3fv(GLU.uC3,g.c3||[0,0,0]);
     GL.uniform4fv(GLU.uP,g.P||[0,0,0,0]);GL.uniform4fv(GLU.uGlow,g.glow||[0,0,0,0]);
-    const N3=AXN[b.id],ax=N3?[N3[0],N3[2],-N3[1]]:(g.axis||[0,.955,.3]);const al=Math.hypot(ax[0],ax[1],ax[2]);
-    GL.uniform3f(GLU.uAxis,ax[0]/al,ax[1]/al,ax[2]/al);
+    const ax=axisView(b,g);
+    GL.uniform3f(GLU.uAxis,ax[0],ax[1],ax[2]);
     GL.uniform1f(GLU.uSpin,spinOf(b));
     const zn=ZON[b.id]||[0,0];GL.uniform1i(GLU.uZm,zn[0]);GL.uniform1f(GLU.uZon,zn[1]);GL.uniform1f(GLU.uTs,tsim);
-    const lx=-b.pos[0],ly=-b.pos[1],ll=Math.hypot(lx,ly)||1;
-    GL.uniform3f(GLU.uL,lx/ll,ly/ll,.85);
+    const Lv=lightView(b);
+    GL.uniform3f(GLU.uL,Lv[0],Lv[1],Lv[2]+.3); // реальное направление на Солнце + небольшая подсветка со стороны зрителя
     const tm=TEXMAP[b.id]||0,tk=TEXS[b.id==='moon'?'moon':b.id];
     if(tm&&tk&&(tm!==1||(TEXS.clouds&&TEXS.earthnight))){GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tk);
       if(tm===1){GL.activeTexture(GL.TEXTURE2);GL.bindTexture(GL.TEXTURE_2D,TEXS.clouds);GL.activeTexture(GL.TEXTURE3);GL.bindTexture(GL.TEXTURE_2D,TEXS.earthnight);}
@@ -1471,13 +1672,146 @@ function glSpheres(list){
     GL.drawArrays(GL.TRIANGLE_STRIP,0,4);
   }
 }
+// ===== Частицы карты на видеокарте: облако Оорта, пояса астероидов и Койпера =====
+// Положения передаются в мировых координатах (а.е.), проекция и наклон камеры считаются в вершинном шейдере.
+const PTS={ok:false,fail:false};
+function ptsRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function ptsInit(){
+  if(PTS.ok||PTS.fail||!GL)return PTS.ok;
+  try{
+    const sh=(t,s)=>{const o=GL.createShader(t);GL.shaderSource(o,s);GL.compileShader(o);if(!GL.getShaderParameter(o,GL.COMPILE_STATUS))throw new Error(GL.getShaderInfoLog(o));return o;};
+    const p=GL.createProgram();
+    GL.attachShader(p,sh(GL.VERTEX_SHADER,`#version 300 es
+in vec3 aP;in vec3 aV;in vec2 aS;uniform vec2 uCam,uRes;uniform float uPpa,uTC,uTS,uDpr,uAl,uSz;out vec3 vC;out float vA;out float vH;
+void main(){float sy=aP.y*uTC+aP.z*uTS;vec2 px=vec2((aP.x-uCam.x)*uPpa+uRes.x*.5,uRes.y*.5-(sy-uCam.y)*uPpa);
+ gl_Position=vec4(px.x/uRes.x*2.-1.,1.-px.y/uRes.y*2.,0.,1.);gl_PointSize=max(1.,aS.x*uSz*uDpr);vC=aV;vA=aS.y*uAl;vH=aS.x;}`));
+    GL.attachShader(p,sh(GL.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec3 vC;in float vA;in float vH;out vec4 o;
+void main(){vec2 d=gl_PointCoord*2.-1.;float r2=dot(d,d);if(r2>1.)discard;
+ float core=exp(-r2*6.),halo=exp(-r2*1.7)*(vH>12.?1.:.22);float g=core+halo*(vH>12.?1.:.55);
+ float a=vA*g;o=vec4(vC*a,a);}`));
+    GL.linkProgram(p);if(!GL.getProgramParameter(p,GL.LINK_STATUS))throw new Error(GL.getProgramInfoLog(p));
+    PTS.p=p;PTS.u={};for(const n of ['uCam','uRes','uPpa','uTC','uTS','uDpr','uAl','uSz'])PTS.u[n]=GL.getUniformLocation(p,n);
+    PTS.loc={P:GL.getAttribLocation(p,'aP'),V:GL.getAttribLocation(p,'aV'),S:GL.getAttribLocation(p,'aS')};
+    // ---- облако Оорта: внутреннее (диск Хиллса) + внешнее (шар) + дымка + редкие яркие ядра комет ----
+    const R=ptsRng(20260229),P=[],A=[];
+    const pal=[[.62,.78,1],[.85,.92,1],[.7,.95,.95],[.78,.7,1],[1,.86,.78],[.55,.7,1]];
+    const add=(x,y,z,c,s,a)=>{P.push(x,y,z);A.push(c[0],c[1],c[2],s,a);};
+    const sg=()=>{let u=0;for(let i=0;i<4;i++)u+=R();return(u-2)*1.2;};
+    // внутреннее облако 2 000–20 000 а.е.: уплощённое, со слабыми спиральными гребнями
+    for(let i=0;i<9000;i++){
+      const u=R(),r=OORT_IN*Math.pow(20000/OORT_IN,Math.pow(u,.85)),th=R()*6.2832+Math.log(r/OORT_IN)*.9*(R()<.5?1:-1)*.0+Math.sin(R()*6.2832)*.0;
+      const arm=Math.sin(2*th-Math.log(r)*1.6),k=.55+.45*arm;if(R()>k)continue;
+      const z=sg()*r*.16;const c=pal[(R()*pal.length)|0];
+      add(r*Math.cos(th),r*Math.sin(th),z,c,1.8+R()*R()*2.6,.35+.65*R());
+    }
+    // внешнее облако 20 000–100 000 а.е.: шар, плотность падает наружу, лёгкая кластеризация
+    for(let i=0;i<16000;i++){
+      const r=20000*Math.pow(OORT_OUT/20000,Math.pow(R(),1.35)),cz=R()*2-1,k=Math.sqrt(1-cz*cz),th=R()*6.2832;
+      const c=pal[(R()*pal.length)|0];
+      add(r*k*Math.cos(th),r*k*Math.sin(th),r*cz,c,1.6+R()*R()*2.4,.25+.6*R());
+    }
+    // яркие редкие ядра
+    for(let i=0;i<70;i++){const r=OORT_IN*Math.pow(OORT_OUT/OORT_IN,R()),cz=(R()*2-1)*(R()<.5?.35:1),k=Math.sqrt(1-cz*cz),th=R()*6.2832;
+      add(r*k*Math.cos(th),r*k*Math.sin(th),r*cz,[.9,.96,1],5.5+R()*2.5,.95);}
+    // дымка: крупные мягкие пятна
+    for(let i=0;i<420;i++){const r=OORT_IN*1.2*Math.pow(OORT_OUT/OORT_IN/1.2,Math.sqrt(R())),cz=(R()*2-1)*.8,k=Math.sqrt(1-cz*cz),th=R()*6.2832;
+      const c=R()<.5?[.35,.5,.95]:[.5,.4,.9];add(r*k*Math.cos(th),r*k*Math.sin(th),r*cz,c,34+R()*50,.028+.03*R());}
+    const mk=(pos,att)=>{const b1=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,b1);GL.bufferData(GL.ARRAY_BUFFER,pos,GL.STATIC_DRAW);const b2=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,b2);GL.bufferData(GL.ARRAY_BUFFER,att,GL.STATIC_DRAW);return[b1,b2];};
+    PTS.oort={n:P.length/3,b:mk(new Float32Array(P),new Float32Array(A))};
+    PTS.oort.vao=ptsVao(PTS.oort.b);
+    // ---- пояса: положения обновляются каждый кадр ----
+    const nb=asteroids.length+kuiper.length,BA=[];
+    for(let i=0;i<nb;i++){const ast=i<asteroids.length,r=R();
+      if(ast)BA.push(.66+.2*r,.62+.15*r,.56+.1*r,1.5+R()*1.7,.45+.5*R());else BA.push(.6+.1*r,.68+.12*r,.85+.15*r,1.5+R()*1.5,.4+.5*R());}
+    const bp=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,bp);GL.bufferData(GL.ARRAY_BUFFER,nb*12,GL.DYNAMIC_DRAW);
+    const ba=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,ba);GL.bufferData(GL.ARRAY_BUFFER,new Float32Array(BA),GL.STATIC_DRAW);
+    PTS.belt={n:nb,na:asteroids.length,pos:new Float32Array(nb*3),b:[bp,ba]};PTS.belt.vao=ptsVao(PTS.belt.b);
+    GL.bindVertexArray(null);GL.bindBuffer(GL.ARRAY_BUFFER,null);
+    // ---- плоский слой: фоновые звёзды (точки) и следы объектов (полосы) в экранных пикселях ----
+    const q=GL.createProgram();
+    GL.attachShader(q,sh(GL.VERTEX_SHADER,`#version 300 es
+in vec2 aP;in vec4 aC;in float aS;uniform vec2 uRes,uMul;uniform float uDpr;out vec4 vC;
+void main(){vec2 px=aP*uMul;gl_Position=vec4(px.x/uRes.x*2.-1.,1.-px.y/uRes.y*2.,0.,1.);gl_PointSize=max(1.,aS*uDpr);vC=aC;}`));
+    GL.attachShader(q,sh(GL.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec4 vC;uniform float uPt;out vec4 o;
+void main(){float g=1.;if(uPt>.5){vec2 d=gl_PointCoord*2.-1.;float r2=dot(d,d);if(r2>1.)discard;g=exp(-r2*2.2);}float a=vC.a*g;o=vec4(vC.rgb*a,a);}`));
+    GL.linkProgram(q);if(!GL.getProgramParameter(q,GL.LINK_STATUS))throw new Error(GL.getProgramInfoLog(q));
+    PTS.q=q;PTS.qu={};for(const n of ['uRes','uMul','uDpr','uPt'])PTS.qu[n]=GL.getUniformLocation(q,n);
+    const ql={P:GL.getAttribLocation(q,'aP'),C:GL.getAttribLocation(q,'aC'),S:GL.getAttribLocation(q,'aS')};
+    const flatVao=(buf)=>{const v=GL.createVertexArray();GL.bindVertexArray(v);GL.bindBuffer(GL.ARRAY_BUFFER,buf);
+      GL.enableVertexAttribArray(ql.P);GL.vertexAttribPointer(ql.P,2,GL.FLOAT,false,28,0);
+      GL.enableVertexAttribArray(ql.C);GL.vertexAttribPointer(ql.C,4,GL.FLOAT,false,28,8);
+      GL.enableVertexAttribArray(ql.S);GL.vertexAttribPointer(ql.S,1,GL.FLOAT,false,28,24);GL.bindVertexArray(null);return v;};
+    // звёзды: координаты 0..1, умножаются на размер окна
+    const SD=new Float32Array(stars.length*7);stars.forEach((s,i)=>{SD.set([s.x,s.y,1,1,1,s.a,Math.max(1,s.s*1.2)],i*7);});
+    const sb=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,sb);GL.bufferData(GL.ARRAY_BUFFER,SD,GL.STATIC_DRAW);
+    PTS.st={n:stars.length,vao:flatVao(sb)};
+    // следы: до 40000 вершин за кадр, каждый кадр заполняются заново
+    const tb=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,tb);GL.bufferData(GL.ARRAY_BUFFER,40000*28,GL.DYNAMIC_DRAW);
+    PTS.tr={buf:tb,vao:flatVao(tb),data:new Float32Array(40000*7),n:0};
+    GL.bindBuffer(GL.ARRAY_BUFFER,null);
+    PTS.ok=true;
+  }catch(e){console.warn('pts',e);PTS.fail=true;PTS.ok=false;}
+  return PTS.ok;
+}
+function ptsVao(b){
+  const v=GL.createVertexArray();GL.bindVertexArray(v);const L=PTS.loc;
+  GL.bindBuffer(GL.ARRAY_BUFFER,b[0]);GL.enableVertexAttribArray(L.P);GL.vertexAttribPointer(L.P,3,GL.FLOAT,false,12,0);
+  GL.bindBuffer(GL.ARRAY_BUFFER,b[1]);GL.enableVertexAttribArray(L.V);GL.vertexAttribPointer(L.V,3,GL.FLOAT,false,20,0);
+  GL.enableVertexAttribArray(L.S);GL.vertexAttribPointer(L.S,2,GL.FLOAT,false,20,12);
+  GL.bindVertexArray(null);return v;
+}
+// прозрачность облака Оорта в зависимости от масштаба (как раньше), для беловатого общего свечения
+function oortAlpha(){return Math.max(.2,Math.min(1,1.05-Math.log10(cam.ppa/.003)*.2));}
+function ptsDraw(){
+  if(!ptsInit())return;
+  const ppa=cam.ppa,wantO=ppa<3,wantA=ppa>1.5,wantK=ppa>.08&&ppa<60,dpr=glc.width/W;
+  // фоновые звёзды
+  GL.useProgram(PTS.q);const qu=PTS.qu;GL.uniform2f(qu.uRes,W,H);GL.uniform2f(qu.uMul,W,H);GL.uniform1f(qu.uDpr,dpr);GL.uniform1f(qu.uPt,1);
+  GL.bindVertexArray(PTS.st.vao);GL.drawArrays(GL.POINTS,0,PTS.st.n);
+  GL.useProgram(PTS.p);const u=PTS.u;
+  GL.uniform2f(u.uCam,cam.x,cam.y);GL.uniform2f(u.uRes,W,H);GL.uniform1f(u.uPpa,ppa);GL.uniform1f(u.uTC,TC);GL.uniform1f(u.uTS,TS);GL.uniform1f(u.uDpr,glc.width/W);
+  if(wantO){GL.uniform1f(u.uAl,oortAlpha());GL.uniform1f(u.uSz,1);GL.bindVertexArray(PTS.oort.vao);GL.drawArrays(GL.POINTS,0,PTS.oort.n);}
+  if(wantA||wantK){
+    const B=NBS.belt,Bt=PTS.belt;
+    if(B){const X=B.x,o=Bt.pos;for(let i=0;i<Bt.n*3;i++)o[i]=X[i];}
+    else{for(let i=0;i<asteroids.length;i++){const p=asteroids[i],th=p.th+p.w*tsim;Bt.pos[i*3]=p.a*Math.cos(th);Bt.pos[i*3+1]=p.a*Math.sin(th);Bt.pos[i*3+2]=p.z;}
+      for(let i=0;i<kuiper.length;i++){const p=kuiper[i],th=p.th+p.w*tsim,j=(asteroids.length+i)*3;Bt.pos[j]=p.a*Math.cos(th);Bt.pos[j+1]=p.a*Math.sin(th);Bt.pos[j+2]=p.z;}}
+    GL.bindBuffer(GL.ARRAY_BUFFER,Bt.b[0]);GL.bufferSubData(GL.ARRAY_BUFFER,0,Bt.pos);
+    GL.bindVertexArray(Bt.vao);GL.uniform1f(u.uSz,1);
+    if(wantA){GL.uniform1f(u.uAl,.85);GL.drawArrays(GL.POINTS,0,Bt.na);}
+    if(wantK){GL.uniform1f(u.uAl,.7);GL.drawArrays(GL.POINTS,Bt.na,Bt.n-Bt.na);}
+  }
+  // следы объектов
+  const T=PTS.tr;
+  if(T.n>0){GL.useProgram(PTS.q);GL.uniform2f(qu.uMul,1,1);GL.uniform1f(qu.uPt,0);
+    GL.bindBuffer(GL.ARRAY_BUFFER,T.buf);GL.bufferSubData(GL.ARRAY_BUFFER,0,T.data,0,T.n*7);
+    GL.bindVertexArray(T.vao);GL.drawArrays(GL.TRIANGLES,0,T.n);T.n=0;}
+  GL.bindVertexArray(null);GL.useProgram(GLP);
+}
+// полоса толщиной w между двумя точками (в пикселях экрана); a — прозрачность
+function ptsSeg(x0,y0,x1,y1,w,r,g,b,a){
+  const T=PTS.tr;if(T.n+6>40000)return;
+  let dx=x1-x0,dy=y1-y0;const L=Math.hypot(dx,dy);if(L<1e-3)return;dx=dx/L*w;dy=dy/L*w;const nx=-dy,ny=dx;
+  const d=T.data;let o=T.n*7;
+  const v=(x,y)=>{d[o]=x;d[o+1]=y;d[o+2]=r;d[o+3]=g;d[o+4]=b;d[o+5]=a;d[o+6]=1;o+=7;};
+  // небольшое продление концов закрывает стыки между сегментами
+  const ax=x0-dx*.5,ay=y0-dy*.5,bx=x1+dx*.5,by=y1+dy*.5;
+  v(ax+nx,ay+ny);v(ax-nx,ay-ny);v(bx+nx,by+ny);v(ax-nx,ay-ny);v(bx-nx,by-ny);v(bx+nx,by+ny);
+  T.n+=6;
+}
 // ===== Слои, рисование и подписи =====
 document.body.insertBefore(glc,cv.nextSibling);document.body.insertBefore(fgc,glc.nextSibling);
 let GLOK=false;try{GLOK=initGL();}catch(e){GLOK=false;console.warn(e);}
+let FDPR=1; // слой подписей и маркеров всегда рисуется в родном разрешении экрана, независимо от адаптивного DPR карты
 function resizeLayers(){
-  glc.width=fgc.width=Math.round(W*DPR);glc.height=fgc.height=Math.round(H*DPR);
-  fctx.setTransform(DPR,0,0,DPR,0,0);
+  FDPR=Math.min(Math.max(window.devicePixelRatio||1,1),3);
+  glc.width=Math.round(W*DPR);glc.height=Math.round(H*DPR);
+  fgc.width=Math.round(W*FDPR);fgc.height=Math.round(H*FDPR);
+  fctx.setTransform(FDPR,0,0,FDPR,0,0);
 }
+const snap=v=>Math.round(v*FDPR)/FDPR;
 const HIT=[];
 const CATCOL={meteor:'#ffd27a',star:'#ffd9a0',dwarf:'#b9c4d8',comet:'#9fdcff',craft:'#5ee7a8',scope:'#ffd36b',moon:'#cfcfcf',exo:'#9ad0ff'};
 function visible(o){
@@ -1566,6 +1900,10 @@ function drawTrails(){
     const span=Math.min(120/px,Math.PI*.66);if(span*px<6)continue;
     const col=o===follow?'100,210,255':(o.cat==='comet'?'159,220,255':(o.cat==='craft'||o.cat==='scope'?'94,231,168':'235,235,235'));
     const N=22;let px0=x0,py0=y0;
+    if(PTS.ok){const cc=col.split(',').map(v=>v/255);
+      for(let i=1;i<=N;i++){const p=s.fn(s.E0-dir*span*i/N),x=toX(p[0]),y=toY(p[1]);
+        ptsSeg(px0,py0,x,y,.9,cc[0],cc[1],cc[2],.55*Math.pow(1-(i-1)/N,1.6));px0=x;py0=y;}
+      continue;}
     for(let i=1;i<=N;i++){
       const p=s.fn(s.E0-dir*span*i/N),x=toX(p[0]),y=toY(p[1]);
       ctx.strokeStyle='rgba('+col+','+(.55*Math.pow(1-(i-1)/N,1.6)).toFixed(3)+')';
@@ -1597,22 +1935,36 @@ function drawOrbits2(){
 // Кольца Сатурна в радиусах планеты: кольцо C, яркое B, щель Кассини, кольцо A со щелью Энке, тонкое F
 const RSEG=[[0.0018,0.09,255,255,255],[0.0055,0.19,255,253,255],[0.0091,0.2,253,251,255],[0.0128,0.17,255,255,255],[0.0164,0.18,255,255,255],[0.0201,0.16,255,255,255],[0.0237,0.31,236,234,240],[0.0274,0.39,224,222,228],[0.031,0.21,250,251,255],[0.0347,0.18,255,254,255],[0.0383,0.32,235,233,239],[0.042,0.37,227,225,231],[0.0456,0.28,239,240,243],[0.0493,0.15,255,255,255],[0.0529,0.32,235,232,238],[0.0566,0.41,222,219,225],[0.0602,0.38,225,224,229],[0.0639,0.41,222,219,226],[0.0675,0.43,220,217,223],[0.0712,0.47,213,212,217],[0.0748,0.39,224,224,227],[0.0785,0.42,222,218,224],[0.0821,0.53,205,203,210],[0.0858,0.52,206,203,211],[0.0894,0.49,211,207,215],[0.0931,0.55,202,201,208],[0.0967,0.56,201,199,206],[0.1004,0.48,212,209,216],[0.104,0.43,220,216,222],[0.1077,0.55,202,199,207],[0.1113,0.59,198,194,202],[0.115,0.59,198,194,202],[0.1186,0.5,209,207,213],[0.1223,0.54,203,201,208],[0.1259,0.56,202,200,206],[0.1296,0.55,203,200,206],[0.1332,0.56,201,199,205],[0.1369,0.51,208,206,212],[0.1405,0.51,208,204,211],[0.1442,0.56,202,199,205],[0.1478,0.57,200,198,204],[0.1515,0.58,199,196,203],[0.1551,0.68,186,181,190],[0.1588,0.67,186,185,192],[0.1624,0.56,202,199,205],[0.1661,0.5,209,207,212],[0.1697,0.59,197,196,202],[0.1734,0.53,205,202,209],[0.177,0.51,209,206,211],[0.1807,0.85,166,159,171],[0.1843,0.55,201,203,207],[0.188,0.46,215,215,218],[0.1916,0.5,210,207,213],[0.1953,0.39,226,223,229],[0.1989,0.57,199,199,204],[0.2026,0.47,214,211,218],[0.2062,0.55,202,200,207],[0.2099,0.7,184,179,187],[0.2135,0.7,183,182,188],[0.2172,0.45,216,216,219],[0.2208,0.57,202,196,204],[0.2245,0.6,194,195,199],[0.2281,0.48,213,210,215],[0.2318,0.78,175,169,177],[0.2354,0.74,178,174,182],[0.2391,0.66,188,186,191],[0.2427,0.89,160,157,161],[0.2464,0.64,192,190,192],[0.25,0.75,178,175,179],[0.2536,0.8,173,169,172],[0.2573,0.86,166,162,165],[0.2609,0.87,164,161,162],[0.2646,0.93,161,151,153],[0.2682,0.94,155,145,144],[0.2719,0.94,151,144,142],[0.2755,0.94,152,146,144],[0.2792,0.94,154,147,144],[0.2828,0.94,154,148,146],[0.2865,0.94,155,148,145],[0.2901,0.94,154,148,145],[0.2938,0.94,155,149,145],[0.2974,0.94,153,145,143],[0.3011,0.94,153,146,143],[0.3047,0.94,155,149,146],[0.3084,0.94,151,146,145],[0.312,0.94,152,147,144],[0.3157,0.94,152,144,143],[0.3193,0.94,152,147,144],[0.323,0.94,152,146,144],[0.3266,0.94,150,145,144],[0.3303,0.94,153,145,145],[0.3339,0.94,152,141,140],[0.3376,0.94,153,147,143],[0.3412,0.94,154,146,143],[0.3449,0.94,152,146,143],[0.3485,0.94,152,145,143],[0.3522,0.94,150,145,142],[0.3558,0.94,152,145,143],[0.3595,0.94,151,144,143],[0.3631,0.94,151,143,143],[0.3668,0.94,151,142,141],[0.3704,0.94,157,143,141],[0.3741,0.94,157,145,138],[0.3777,0.94,158,147,146],[0.3814,0.94,157,150,145],[0.385,0.94,152,141,139],[0.3887,0.94,160,149,137],[0.3923,0.94,159,147,138],[0.396,0.94,162,147,137],[0.3996,0.94,164,152,144],[0.4033,0.94,160,145,142],[0.4069,0.91,163,156,153],[0.4106,0.94,152,141,137],[0.4142,0.94,162,149,145],[0.4179,0.92,164,155,150],[0.4215,0.94,158,149,150],[0.4252,0.94,158,152,152],[0.4288,0.93,164,152,151],[0.4325,0.94,152,145,144],[0.4361,0.94,157,149,148],[0.4398,0.94,156,148,141],[0.4434,0.94,158,144,135],[0.4471,0.94,154,141,132],[0.4507,0.94,157,145,134],[0.4544,0.94,162,148,137],[0.458,0.94,161,145,137],[0.4617,0.94,164,150,139],[0.4653,0.94,165,152,140],[0.469,0.94,161,148,137],[0.4726,0.94,163,150,138],[0.4763,0.94,166,151,139],[0.4799,0.94,160,148,135],[0.4836,0.94,157,147,134],[0.4872,0.94,165,155,139],[0.4909,0.93,167,155,143],[0.4945,0.92,168,156,144],[0.4982,0.85,175,165,156],[0.5018,0.94,165,154,143],[0.5055,0.92,167,155,145],[0.5091,0.94,158,148,138],[0.5128,0.94,159,151,138],[0.5164,0.94,163,153,143],[0.5201,0.92,168,157,146],[0.5237,0.83,175,167,162],[0.5274,0.89,168,159,153],[0.531,0.92,165,155,149],[0.5347,0.94,163,152,142],[0.5383,0.94,161,151,139],[0.542,0.94,158,147,137],[0.5456,0.94,156,145,136],[0.5493,0.94,157,146,136],[0.5529,0.94,156,146,135],[0.5566,0.94,158,146,137],[0.5602,0.94,158,149,140],[0.5639,0.94,158,148,142],[0.5675,0.94,153,146,136],[0.5712,0.93,165,157,146],[0.5748,0.94,160,149,145],[0.5785,0.94,160,151,143],[0.5821,0.92,164,156,147],[0.5858,0.94,156,147,140],[0.5894,0.94,159,148,145],[0.5931,0.94,156,148,141],[0.5967,0.94,161,154,144],[0.6004,0.94,156,148,139],[0.604,0.94,160,150,144],[0.6077,0.94,157,146,141],[0.6113,0.94,159,150,144],[0.615,0.94,158,147,143],[0.6186,0.94,157,153,140],[0.6223,0.91,166,155,152],[0.6259,0.94,158,150,144],[0.6296,0.85,171,163,161],[0.6332,0.94,158,149,150],[0.6369,0.94,149,142,145],[0.6405,0.94,146,141,142],[0.6442,0.94,143,138,144],[0.6478,0.93,157,155,153],[0.6515,0.25,245,242,248],[0.6551,0.43,218,220,220],[0.6588,0.65,188,188,192],[0.6624,0.5,209,208,212],[0.6661,0.46,214,214,218],[0.6697,0.48,212,210,215],[0.6734,0.45,214,216,218],[0.677,0.51,209,207,212],[0.6807,0.32,235,233,237],[0.6843,0.23,247,247,250],[0.688,0.42,219,221,222],[0.6916,0.48,212,211,215],[0.6953,0.71,180,183,186],[0.6989,0.94,143,142,151],[0.7026,0.71,182,180,185],[0.7062,0.79,172,172,176],[0.7099,0.85,163,165,167],[0.7135,0.89,159,159,162],[0.7172,0.92,156,156,157],[0.7208,0.94,143,141,146],[0.7245,0.94,141,139,142],[0.7281,0.94,143,139,142],[0.7318,0.94,144,141,142],[0.7354,0.94,146,143,144],[0.7391,0.94,145,143,143],[0.7427,0.94,146,142,142],[0.7464,0.94,146,141,144],[0.75,0.94,148,145,147],[0.7536,0.94,146,144,146],[0.7573,0.94,158,154,152],[0.7609,0.92,160,155,154],[0.7646,0.88,164,163,159],[0.7682,0.92,160,155,153],[0.7719,0.9,162,159,157],[0.7755,0.88,165,161,158],[0.7792,0.91,162,157,155],[0.7828,0.89,165,160,156],[0.7865,0.87,166,163,159],[0.7901,0.86,166,165,160],[0.7938,0.86,166,165,160],[0.7974,0.88,165,163,159],[0.8011,0.88,165,162,158],[0.8047,0.87,166,163,160],[0.8084,0.88,164,162,159],[0.812,0.88,165,160,158],[0.8157,0.89,164,159,158],[0.8193,0.88,165,160,158],[0.823,0.88,163,162,159],[0.8266,0.87,166,161,159],[0.8303,0.88,166,161,159],[0.8339,0.86,167,163,160],[0.8376,0.89,163,160,158],[0.8412,0.88,165,160,159],[0.8449,0.87,166,162,159],[0.8485,0.91,159,158,154],[0.8522,0.9,162,160,156],[0.8558,0.87,166,162,159],[0.8595,0.89,164,159,158],[0.8631,0.87,166,163,159],[0.8668,0.89,164,159,157],[0.8704,0.87,166,163,158],[0.8741,0.94,157,153,151],[0.8777,0.89,162,161,157],[0.8814,0.88,166,161,157],[0.885,0.88,163,163,158],[0.8887,0.87,166,159,161],[0.8923,0.12,255,255,255],[0.896,0.87,165,165,157],[0.8996,0.94,153,148,148],[0.9033,0.94,150,147,144],[0.9069,0.94,148,147,145],[0.9106,0.94,150,145,146],[0.9142,0.94,147,145,144],[0.9179,0.94,146,145,143],[0.9215,0.94,144,145,143],[0.9252,0.94,144,145,143],[0.9288,0.94,144,144,144],[0.9325,0.94,140,141,143],[0.9361,0.94,138,138,143],[0.9398,0.91,156,153,165],[0.9434,0.06,255,255,255],[0.9471,0,255,255,255],[0.9507,0,255,255,255],[0.9544,0,255,255,255],[0.958,0,255,255,255],[0.9617,0,255,255,255],[0.9653,0,255,255,255],[0.969,0,255,255,255],[0.9726,0,255,255,255],[0.9763,0,255,255,255],[0.9799,0,255,255,255],[0.9836,0,255,255,255],[0.9872,0,255,255,255],[0.9909,0,255,255,255],[0.9945,0.13,255,255,255],[0.9982,0.06,255,255,255]];
 const RING_ST=RSEG.map(([t,a,r,g,b])=>[t,'rgba('+r+','+g+','+b+','+a+')']);
-function drawRings2(c,x,y,R,front){
-  // кольца рисуются одним радиальным градиентом, поэтому нет швов между отдельными линиями
-  c.save();c.translate(x,y);c.scale(1,.3);
+function drawRings2(c,x,y,R,front,o){
+  // Кольца лежат в экваториальной плоскости планеты. Плоскость задаётся осью вращения в системе камеры:
+  // сверху кольца видны почти кругом, сбоку — тонкой линией. Рисуем в координатах плоскости и проецируем аффинно.
+  const n=o?axisView(o,GP[o.id]):[0,.955,.3];
+  const s=Math.hypot(n[0],n[1]);
+  let e1=s>1e-4?[n[1]/s,-n[0]/s,0]:[1,0,0];                       // большая ось: n × z
+  const e2=[n[1]*e1[2]-n[2]*e1[1],n[2]*e1[0]-n[0]*e1[2],n[0]*e1[1]-n[1]*e1[0]]; // n × e1
+  c.save();c.translate(x,y);
+  c.transform(e1[0],-e1[1],e2[0],-e2[1],0,0);                    // y экрана направлен вниз
   const g=c.createRadialGradient(0,0,1.24*R,0,0,2.34*R);
   for(const [t,col] of RING_ST)g.addColorStop(t,col);
   c.fillStyle=g;c.beginPath();
-  const a0=front?-.004:Math.PI-.004,a1=front?Math.PI+.004:2*Math.PI+.004;
+  // ближняя к зрителю половина кольца: точки с z>0, при этом z(α)=−s·sinα, значит это α∈(π,2π)
+  const a0=front?Math.PI-.004:-.004,a1=front?2*Math.PI+.004:Math.PI+.004;
   c.arc(0,0,2.34*R,a0,a1);c.arc(0,0,1.24*R,a1,a0,true);c.closePath();c.fill();
-  // тень планеты на кольцах: цилиндр радиуса R в направлении от Солнца (в плоскости колец масштаб по y равен .3)
-  {const sx=toX(0)-x,sy=(toY(0)-y)/.3,sl=Math.hypot(sx,sy);
-   if(sl>1e-3){
-    c.save();c.clip();c.rotate(Math.atan2(-sy,-sx));
-    const sg=c.createLinearGradient(0,-1.12*R,0,1.12*R);
-    sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(.14,'rgba(2,3,6,.78)');sg.addColorStop(.86,'rgba(2,3,6,.78)');sg.addColorStop(1,'rgba(0,0,0,0)');
-    c.fillStyle=sg;c.fillRect(0,-1.12*R,2.5*R,2.24*R);
-    c.restore();}}
+  // тень планеты: цилиндр радиуса R вдоль направления от Солнца, пересечённый с плоскостью колец (эллипс, у тела на стороне, противоположной Солнцу)
+  if(o){
+    const L=lightView(o),l1=L[0]*e1[0]+L[1]*e1[1]+L[2]*e1[2],l2=L[0]*e2[0]+L[1]*e2[1]+L[2]*e2[2],q=Math.hypot(l1,l2);
+    if(q>1e-3){
+      const ln=Math.sqrt(Math.max(1e-4,1-q*q)),U=Math.min(R/ln,3*R),th=Math.atan2(l2,l1);
+      c.save();c.clip();c.rotate(th+Math.PI);  // локальная ось +x направлена от Солнца
+      const pts=[];for(let i=0;i<=24;i++){const u=U*i/24,f=Math.sqrt(Math.max(0,1-(u*ln/R)*(u*ln/R)));pts.push([u,R*1.0*f]);}
+      const sg=c.createLinearGradient(0,-1.12*R,0,1.12*R);
+      sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(.14,'rgba(2,3,6,.78)');sg.addColorStop(.86,'rgba(2,3,6,.78)');sg.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=sg;c.beginPath();c.moveTo(0,-R*1.12);
+      for(const [u,v] of pts)c.lineTo(u,-v*1.12);
+      for(let i=pts.length-1;i>=0;i--)c.lineTo(pts[i][0],pts[i][1]*1.12);
+      c.lineTo(0,R*1.12);c.closePath();c.fill();
+      c.restore();}
+  }
   c.restore();
 }
 // Круги расстояния в световых годах от Солнца: видны, когда на экране помещаются звёзды
@@ -1653,15 +2005,41 @@ function drawMarker(o,x,y,sel){
   }
 }
 function drawTail(o,x,y){
-  const r=sunDist(o);if(r>6)return;
-  const sx=toX(0),sy=toY(0),dx=x-sx,dy=y-sy,L=Math.hypot(dx,dy);if(L<1)return;
-  const len=Math.min(130,Math.max(10,.35*cam.ppa/Math.max(r,.5)));
-  const ex=x+dx/L*len,ey=y+dy/L*len;
-  const g=fctx.createLinearGradient(x,y,ex,ey);g.addColorStop(0,'rgba(159,220,255,.75)');g.addColorStop(1,'rgba(159,220,255,0)');
-  fctx.strokeStyle=g;fctx.lineWidth=3;fctx.lineCap='round';fctx.beginPath();fctx.moveTo(x,y);fctx.lineTo(ex,ey);fctx.stroke();
-  // пылевой хвост чуть шире и в сторону движения
-  fctx.lineWidth=1.2;fctx.strokeStyle='rgba(255,230,190,.35)';
-  fctx.beginPath();fctx.moveTo(x,y);fctx.quadraticCurveTo(x+dx/L*len*.6+4,y+dy/L*len*.6-6,ex*.9+x*.1,ey*.9+y*.1);fctx.stroke();
+  // Хвост имеет реальную длину в а.е. и направлен от Солнца: при приближении он остаётся хвостом, а не плашкой фиксированного размера
+  const P=o.P3;if(!P)return;const r=Math.hypot(P[0],P[1],P[2]);if(r>5.5||r<.02)return;
+  const act=Math.min(1,(5.5-r)/2.2),Lw=.3*Math.pow(Math.max(r,.3),-1.25)*act;   // а.е.
+  const ux=P[0]/r,uy=P[1]/r,uz=P[2]/r;
+  const sp=(a)=>[toX(P[0]+ux*Lw*a),toY(tY(P[1]+uy*Lw*a,P[2]+uz*Lw*a))];
+  let [ex,ey]=sp(1);
+  let dx=ex-x,dy=ey-y,Lpx=Math.hypot(dx,dy);if(Lpx<.5)return;
+  const MAXL=Math.max(W,H)*2.5;let fade=1;
+  if(Lpx>MAXL){fade=0.35;dx*=MAXL/Lpx;dy*=MAXL/Lpx;ex=x+dx;ey=y+dy;Lpx=MAXL;}
+  const nx=-dy/Lpx,ny=dx/Lpx;
+  // отставание пылевого хвоста: против скорости
+  let bx=0,by=0;const k=NBS.idx&&NBS.idx[o.id];
+  if(k!==undefined&&NBS.eng){const v=NBS.eng.v[k],m=Math.hypot(v[0],v[1],v[2])||1;const q=[toX(P[0]-v[0]/m*Lw*.22+ux*Lw*.5),toY(tY(P[1]-v[1]/m*Lw*.22+uy*Lw*.5,P[2]-v[2]/m*Lw*.22+uz*Lw*.5))];bx=q[0]-(x+dx*.5);by=q[1]-(y+dy*.5);}
+  const comaR=Math.max(3.5,Math.min(40,Lpx*.05,.04*Lw*cam.ppa+3));
+  const wHead=Math.max(1.2,comaR*.5),wEnd=Math.max(wHead*2,Lpx*.06);
+  const c=fctx;c.save();c.lineCap='round';
+  // слои разной ширины с малой прозрачностью дают мягкий поперечный профиль без резких краёв
+  const SC=[1,.78,.58,.42,.29,.18,.1];
+  // пылевой хвост: широкий, изогнутый, тёплый
+  let g=c.createLinearGradient(x,y,ex+bx,ey+by);g.addColorStop(0,'rgba(255,236,205,'+.1*fade+')');g.addColorStop(.35,'rgba(255,226,190,'+.045*fade+')');g.addColorStop(1,'rgba(255,220,180,0)');
+  c.fillStyle=g;
+  for(const s of SC){const wE=wEnd*1.5*s,wH=wHead*s;
+    c.beginPath();c.moveTo(x+nx*wH,y+ny*wH);
+    c.quadraticCurveTo(x+dx*.55+bx*1.6+nx*wE*.8,y+dy*.55+by*1.6+ny*wE*.8,ex+bx*2+nx*wE*1.5,ey+by*2+ny*wE*1.5);
+    c.lineTo(ex+bx*2-nx*wE*.2,ey+by*2-ny*wE*.2);
+    c.quadraticCurveTo(x+dx*.5+bx-nx*wE*.1,y+dy*.5+by-ny*wE*.1,x-nx*wH,y-ny*wH);c.closePath();c.fill();}
+  // ионный хвост: узкий, прямой, голубой
+  g=c.createLinearGradient(x,y,ex,ey);g.addColorStop(0,'rgba(150,215,255,'+.22*fade+')');g.addColorStop(.5,'rgba(120,190,255,'+.1*fade+')');g.addColorStop(1,'rgba(110,170,255,0)');
+  c.fillStyle=g;
+  for(const s of SC){const w0=wHead*.8*s,w1=wEnd*.3*s;
+    c.beginPath();c.moveTo(x+nx*w0,y+ny*w0);c.lineTo(ex+nx*w1,ey+ny*w1);c.lineTo(ex-nx*w1,ey-ny*w1);c.lineTo(x-nx*w0,y-ny*w0);c.closePath();c.fill();}
+  // кома
+  g=c.createRadialGradient(x,y,0,x,y,comaR*2.2);g.addColorStop(0,'rgba(235,248,255,.9)');g.addColorStop(.25,'rgba(190,230,255,.35)');g.addColorStop(.6,'rgba(170,220,255,.08)');g.addColorStop(1,'rgba(160,215,255,0)');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,comaR*2.2,0,6.2832);c.fill();
+  c.restore();
 }
 function drawScaleBar2(){
   const len=niceBar(),px=len*cam.ppa;
@@ -1680,7 +2058,7 @@ function render(){
     const x=toX(o.pos[0]),y=toY(o.pos[1]),R=o.isCraft?0:o.r*cam.ppa;
     if(x+R<-60||x-R>W+60||y+R<-60||y-R>H+60)continue;
     if(o.glowC)drawGlowSun(x,y,R,o.glowC);
-    if(o.rings&&R>4&&R<4000)drawRings2(ctx,x,y,R,false);
+    if(o.rings&&R>4&&R<4000)drawRings2(ctx,x,y,R,false,o);
     const sphere=!o.isCraft&&R>=6&&R<2e7;
     if(sphere)spheres.push({b:o,x,y,R});
     HIT.push({o,x,y,r:sphere?R:0});
@@ -1691,16 +2069,16 @@ function render(){
   else for(const s of spheres){if(s.b.tex)drawSphere(s.b,s.x,s.y,s.R);else{ctx.fillStyle=s.b.color;ctx.beginPath();ctx.arc(s.x,s.y,Math.min(s.R,6000),0,6.2832);ctx.fill();}}
   const rects=[];
   const tryLabel=(txt,x,y,col)=>{
-    fctx.font='12px Inter,sans-serif';const w=fctx.measureText(txt).width,h=14;
+    fctx.font='500 12.5px Inter,-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif';const w=fctx.measureText(txt).width,h=14;x=snap(x);y=snap(y);
     const r={x:x,y:y-h+3,w,h};
     for(const q of rects)if(r.x<q.x+q.w+4&&r.x+r.w+4>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y)return;
-    rects.push(r);fctx.fillStyle=col||'#dfe6f5';fctx.textAlign='left';fctx.fillText(txt,x,y);
+    rects.push(r);fctx.textBaseline='alphabetic';fctx.fillStyle='rgba(0,0,0,.55)';fctx.textAlign='left';fctx.fillText(txt,x+.5,y+.9);fctx.fillStyle=col||'#e8edf8';fctx.fillText(txt,x,y);
   };
   const prio={planet:0,star:1,exo:1.5,dwarf:2,moon:3,scope:4,craft:5,comet:6,meteor:7};
   labels.sort((a,b)=>((b.o===follow)-(a.o===follow))||(prio[a.o.cat]-prio[b.o.cat]));
   for(const l of labels){
     const o=l.o,x=l.x,y=l.y,R=l.R,sel=o===follow;
-    if(o.rings&&R>4&&R<4000)drawRings2(fctx,x,y,R,true);
+    if(o.rings&&R>4&&R<4000)drawRings2(fctx,x,y,R,true,o);
     if(o.cat==='comet')drawTail(o,x,y);
     if(!l.sphere)drawMarker(o,x,y,sel);
     if(sel){fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();fctx.arc(x,y,l.sphere?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();}
@@ -1815,7 +2193,7 @@ function renderInfo(b){
     h+=row('Положение',b.sign>0?'точка L2, за Землёй':'точка L1, перед Землёй')+row('От Земли',fmtLen(b.off));
   }else if(b.id!=='sun'){
     h+=row('От Солнца','','i-d')+row('Свет идёт','','i-l')+row('К эклиптике','','i-z')+(b.isCraft&&b.cat!=='meteor'?row('Сигнал до Земли','','i-s'):'');
-    if(NBS.idx[b.id]!==undefined)h+=row('Модель','притяжение N тел');
+    if(NBS.has[b.id])h+=row('Модель','N тел: взаимное притяжение');
     if(b.incDeg!=null)h+=row('Наклон орбиты',Math.abs(b.incDeg).toLocaleString('ru-RU',{maximumFractionDigits:1})+'°'+(b.incDeg>90?' (обратное вращение)':''));
     if(b.mode==='kep')h+=row('Ближе всего',fmtLen(b.a*(1-b.e)))+row('Дальше всего',fmtLen(b.a*(1+b.e)))+row('Период',fmtP(b.P)+(b.retro?' (обратное вращение)':''));
     else if(b.P&&!b.isCraft)h+=row('Период обращения',fmtP(b.P));
@@ -1906,7 +2284,7 @@ listEl.addEventListener('click',e=>{
   tourStop();setTimeout(()=>showDock(null),0);
   if(bt.dataset.id==='all')goSystem();else focusBody(byId[bt.dataset.id]);
 });
-buildList();qEl.hidden=!mqWide.matches;
+buildList();qEl.hidden=true;
 $('oortbtn').onclick=goOort;
 function goAC(){
   follow=null;setActive('');showCat('star');
@@ -2027,12 +2405,12 @@ let last=performance.now(),frame=0;
 function loop(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   // автоматическое облегчение: если кадры долго идут медленнее ~25 к/с, снижаем разрешение отрисовки
-  if(dt>0&&dt<.1){ftEma+=(dt*1000-ftEma)*.05;if(ftEma>40&&DPRCAP>1){if(++slowN>90){DPRCAP=Math.max(1,DPRCAP-.5);slowN=0;ftEma=16;lastW=0;resize();}}else slowN=0;}
+  if(dt>0&&dt<.1){ftEma+=(dt*1000-ftEma)*.05;if(ftEma>40&&DPRCAP>1){if(++slowN>90){DPRCAP=Math.max(QSAVE?1:1.5,DPRCAP-.5);slowN=0;ftEma=16;lastW=0;resize();}}else slowN=0;}
   // скорость времени меняется плавно, чтобы смена объекта не давала рывка
   rateS=1/86400; // время всегда реальное: 1 секунда за секунду
-  tsim=dayNow();stepTilt(dt);
+  camTrack();tsim=dayNow();stepTilt(dt);
   placeAll(tsim);
-  stepOffset(dt);stepCamera(now);render();
+  stepOffset(dt);stepCamera(now);camLastY=cam.y;if(follow&&follow.P3){camWy=follow.P3[1];camWz=follow.P3[2];}render();
   if(frame++%4===0){
     $('rate').textContent=paused?'пауза':'≈ '+fmtRate(rateS);
     dateEl.innerHTML=dtxt();
@@ -2059,11 +2437,14 @@ requestAnimationFrame(loop);
 function tiltUI(){const s=TILT_T>.6;SIDE=s;$('sidebtn').classList.toggle('on',s);$('viewsub').textContent=s?'Вид сбоку: плоскость орбит видна с ребра.':(TILT_T>.02?'Наклон камеры: '+Math.round(TILT_T*180/Math.PI)+'°':'Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.');$('sidebtn').textContent=s?'Вид сверху':'Вид сбоку';$('tiltr').value=Math.round(TILT_T*180/Math.PI);}
 $('sidebtn').onclick=()=>{TILT_T=TILT_T>.6?0:Math.PI/2;tiltUI();flight=null;};
 $('tiltr').oninput=e=>{TILT_T=+e.target.value*Math.PI/180;tiltUI();flight=null;};
+// Центр обзора, когда камера свободна, хранится как точка (wy, wz) в мировых координатах: так наклон камеры не уводит её с цели
+let camWy=0,camWz=0,camLastY=0;
+function camTrack(){if(follow)return;const d=cam.y-camLastY;if(d){camWy+=d*TC;camWz+=d*TS;}}
 function stepTilt(dt){
   if(Math.abs(TILT_T-TILT)<1e-4){if(TILT!==TILT_T){TILT=TILT_T;TC=Math.cos(TILT);TS=Math.sin(TILT);}return;}
   const oc=TC;TILT+=(TILT_T-TILT)*Math.min(1,dt*6);if(Math.abs(TILT_T-TILT)<.002)TILT=TILT_T;
   TC=Math.cos(TILT);TS=Math.sin(TILT);
-  if(!follow){if(oc>.02)cam.y*=TC/oc;else cam.y=0;}
+  if(!follow)cam.y=camWy*TC+camWz*TS; // центр обзора — точка в пространстве: при наклоне камеры она остаётся на месте
 }
 $('trbtn').onclick=()=>{TRAILS=!TRAILS;$('trbtn').classList.toggle('on',TRAILS);};
 // ---- экскурсия: камера сама облетает главные объекты ----
@@ -2109,15 +2490,14 @@ tourBtn.onclick=()=>{
 cv.addEventListener('pointerdown',tourStop);
 cv.addEventListener('wheel',tourStop,{passive:true});
 
-$('nbbtn').onclick=()=>{NBS.on=!NBS.on;if(!NBS.on)NBS.eng=null;$('nbbtn').classList.toggle('on',NBS.on);placeAll(tsim);if(follow&&!flight){cam.x=follow.pos[0];cam.y=follow.pos[1];}};
 
 // ---- нижняя док-панель и меню «⋯» ----
 function showDock(m){
-  dockMode=m;rail.hidden=m!=='sea'&&!mqWide.matches;$('musp').hidden=m!=='mus';document.body.classList.toggle('mus',m==='mus'||m==='sim');
+  dockMode=m;rail.hidden=m!=='sea';$('musp').hidden=m!=='mus';$('setp').hidden=m!=='set';document.body.classList.toggle('mus',m==='mus'||m==='sim'||m==='set');
   {const sp=$('simp');if(sp){sp.hidden=m!=='sim';if(m==='sim')simStart();else simStop();}}
-  $('dsim').classList.toggle('on',m==='sim');
+  $('dsim').classList.toggle('on',m==='sim');$('dset').classList.toggle('on',m==='set');
   $('dsea').classList.toggle('on',m==='sea');$('dmus').classList.toggle('on',m==='mus');
-  tabsEl.hidden=true;qEl.hidden=m!=='sea'&&!mqWide.matches;
+  tabsEl.hidden=true;qEl.hidden=m!=='sea';$('topsea').classList.toggle('on',m==='sea');
   if(m==='sea'){qEl.value='';buildList();qEl.focus();
     }
   try{dockInd(true);}catch(_){}
@@ -2129,10 +2509,12 @@ $('dsys').onclick=()=>{
   if(dockMode!==null){showDock(null);return;}
   goSystem();
 }
-$('dsea').onclick=()=>{if(mqWide.matches){document.body.classList.remove('sbc');showDock('sea');qEl.focus();}else showDock(dockMode==='sea'?null:'sea');};
+$('dsea').onclick=()=>showDock(dockMode==='sea'?null:'sea');
+document.addEventListener('pointerdown',e=>{if(dockMode==='sea'&&!e.target.closest('#rail,#topsea'))showDock(null);});
 $('topsea').onclick=()=>$('dsea').onclick();
 $('sbtog').onclick=()=>document.body.classList.toggle('sbc');
 $('dsim').onclick=()=>showDock(dockMode==='sim'?null:'sim');
+$('dset').onclick=()=>showDock(dockMode==='set'?null:'set');
 tabsEl.hidden=true;qEl.hidden=true;
 const toolsEl=$('tools'),menuBtn=$('menubtn');
 function setMenu(o){vis(toolsEl,o);menuBtn.setAttribute('aria-expanded',o?'true':'false');menuBtn.classList.toggle('on',o);}
@@ -2198,7 +2580,8 @@ let dpress=false,dtarget=null,dstretch=0;
 function dockActive(){
   if(dockMode==='mus')return $('dmus');
   if(dockMode==='sim')return $('dsim');
-  if(dockMode==='sea')return $('dsea').parentNode===dockEl2?$('dsea'):null;
+  if(dockMode==='set')return $('dset');
+  if(dockMode==='sea')return null;
   return $('dsys');
 }
 function dockInd(anim,el){
@@ -2243,26 +2626,55 @@ try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
 
 // ---- вибрация (тактильный отклик) ----
 // Android/Chrome: navigator.vibrate. iPhone (Safari 18+): API вибрации нет, поэтому используется системный переключатель, который даёт лёгкий отклик.
-let HAP=true;try{HAP=localStorage.getItem('ss_hap')!=='0';}catch(_){}
+let HAP=true,HAPI=2,MHAP=true,MHI=2,QSAVE=false;
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(_){return d;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
+HAP=lsGet('ss_hap','1')!=='0';HAPI=Math.max(1,Math.min(3,+lsGet('ss_hapi','2')||2));MHAP=lsGet('ss_mhap','1')!=='0';MHI=Math.max(1,Math.min(3,+lsGet('ss_mhi','2')||2));QSAVE=lsGet('ss_q','0')==='1';
+if(QSAVE)DPRCAP=1;
 const hapSw=document.createElement('label');hapSw.setAttribute('aria-hidden','true');
 hapSw.style.cssText='position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden';
 hapSw.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(hapSw);
-function hapFire(l){ // l: 1 лёгкий, 2 средний, 3 сильный
-  try{const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Haptics;if(H){H.impact({style:l>2?'HEAVY':l>1?'MEDIUM':'LIGHT'});return;}}catch(_){}
-  try{if(navigator.vibrate&&navigator.vibrate(l>2?34:l>1?22:12))return;}catch(_){}
-  try{hapSw.click();if(l>1)setTimeout(()=>{try{hapSw.click();}catch(_){}},34);if(l>2)setTimeout(()=>{try{hapSw.click();}catch(_){}},68);}catch(_){}
+function hapFire(l){ // l: 1 лёгкий, 2 средний, 3 сильный, 4 максимальный
+  l=Math.max(1,Math.min(4,l|0));
+  try{const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Haptics;if(H){H.impact({style:l>2?'HEAVY':l>1?'MEDIUM':'LIGHT'});if(l>3)setTimeout(()=>{try{H.impact({style:'HEAVY'});}catch(_){}},45);return;}}catch(_){}
+  try{if(navigator.vibrate&&navigator.vibrate([12,22,34,48][l-1]))return;}catch(_){}
+  try{for(let i=0;i<l;i++)setTimeout(()=>{try{hapSw.click();}catch(_){}},i*34);}catch(_){}
 }
-function haptic(ms){if(!HAP)return;hapFire((ms||9)>=24?3:(ms||9)>=12?2:1);}
-// музыкальная тактильность: отклик в такт кикам, клэпам и басам (звук планируется заранее, поэтому ждём нужный момент)
+// вибрация интерфейса: уровень задаёт пользователь (слабая/средняя/сильная), крупные события (≥24) на ступень сильнее, мелкие (≤8) на ступень слабее
+function haptic(ms){if(!HAP)return;ms=ms||9;hapFire(HAPI+(ms>=24?1:0)-(ms<=8?1:0));}
+// музыкальная тактильность: отклик в такт кикам, клэпам и басам; включается и настраивается отдельно от вибрации интерфейса
 let _mbT=0;
 function musBeat(kind,t){
-  if(!HAP)return;
+  if(!MHAP)return;
   const c=window.MUS&&MUS.ctx;const d=c?Math.max(0,(t-c.currentTime)*1000):0;
-  setTimeout(()=>{const n=performance.now();if(n-_mbT<45)return;_mbT=n;hapFire(kind==='k'?3:2);},d);
+  setTimeout(()=>{if(!MHAP)return;const n=performance.now();if(n-_mbT<45)return;_mbT=n;hapFire(kind==='k'?MHI+1:MHI);},d);
 }
-$('hapbtn').classList.toggle('on',HAP);
-$('hapbtn').addEventListener('click',()=>{HAP=!HAP;try{localStorage.setItem('ss_hap',HAP?'1':'0');}catch(_){}$('hapbtn').classList.toggle('on',HAP);if(HAP)haptic(28);});
-document.addEventListener('click',e=>{if(e.target.closest('#hapbtn'))return;if(e.target.closest('button,.tick'))haptic(16);},true);
+document.addEventListener('click',e=>{if(e.target.closest('#setp .seg button,#sHap,#sMhap'))return;if(e.target.closest('button,.tick'))haptic(16);},true);
+
+// ---- страница «Настройки» ----
+const setp=$('setp');
+setp.innerHTML='<div class="mtitle">Настройки</div><div class="msub">Вибрация, качество и карта</div>'
++'<div class="mh">Вибрация интерфейса</div><div class="grp" id="gHap"><button class="tg" id="sHap"><span class="st"><b>Вибрация</b><i>Отклик при нажатиях и жестах</i></span></button>'
++'<div class="seg" id="sHapI"><button data-v="1">Слабая</button><button data-v="2">Средняя</button><button data-v="3">Сильная</button></div></div>'
++'<div class="mh">Вибрация музыки</div><div class="grp" id="gMhap"><button class="tg" id="sMhap"><span class="st"><b>В такт музыке</b><i>Кики, клэпы и басы отдаются в руку</i></span></button>'
++'<div class="seg" id="sMhi"><button data-v="1">Слабая</button><button data-v="2">Средняя</button><button data-v="3">Сильная</button></div></div>'
++'<div class="note">Вибрацию музыки можно выключить отдельно, не отключая отклик интерфейса. На iPhone в браузере сила имитируется числом тиков, в приложении Aphelion отклик настоящий.</div>'
++'<div class="mh">Качество</div><div class="grp"><button class="tg" id="sQ"><span class="st"><b>Экономия энергии</b><i>Ниже разрешение карты и симуляций, плавнее на слабых устройствах</i></span></button></div>'
++'<div class="mh">Карта</div><div class="grp" id="sMap"></div>';
+$('sMap').appendChild($('trbtn'));$('trbtn').classList.add('tg');$('trbtn').innerHTML='<span class="st"><b>Следы планет</b><i>Хвосты за движущимися телами</i></span>';
+function setUI(){
+  $('sHap').classList.toggle('on',HAP);$('gHap').classList.toggle('dis',!HAP);
+  $('sMhap').classList.toggle('on',MHAP);$('gMhap').classList.toggle('dis',!MHAP);
+  $('sQ').classList.toggle('on',QSAVE);
+  $('sHapI').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===HAPI));
+  $('sMhi').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===MHI));
+}
+function musSample(){hapFire(MHI+1);setTimeout(()=>hapFire(MHI),170);setTimeout(()=>hapFire(MHI+1),340);setTimeout(()=>hapFire(MHI),510);}
+$('sHap').onclick=()=>{HAP=!HAP;lsSet('ss_hap',HAP?'1':'0');setUI();if(HAP)hapFire(HAPI+1);};
+$('sMhap').onclick=()=>{MHAP=!MHAP;lsSet('ss_mhap',MHAP?'1':'0');setUI();if(MHAP)musSample();};
+$('sHapI').onclick=e=>{const b=e.target.closest('button');if(!b)return;HAPI=+b.dataset.v;lsSet('ss_hapi',HAPI);setUI();hapFire(HAPI);};
+$('sMhi').onclick=e=>{const b=e.target.closest('button');if(!b)return;MHI=+b.dataset.v;lsSet('ss_mhi',MHI);setUI();musSample();};
+$('sQ').onclick=()=>{QSAVE=!QSAVE;lsSet('ss_q',QSAVE?'1':'0');DPRCAP=QSAVE?1:2;slowN=0;lastW=0;try{resize();}catch(_){}try{if(gl&&simRun)glSize();}catch(_){}setUI();};
+setUI();
 
 // компьютер: клик вне выпадающего поиска закрывает его
 document.addEventListener('pointerdown',e=>{});
@@ -2282,6 +2694,25 @@ document.addEventListener('pointerdown',e=>{});
   vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);
   addEventListener('scroll',()=>{if(document.body.classList.contains('kb'))scrollTo(0,0);},{passive:true});
   document.addEventListener('focusout',()=>setTimeout(upd,120));upd();
+})();
+
+// ---- Нативная оболочка (Capacitor): контент под статус-баром и «островом», безопасные зоны для iOS и Android ----
+(function(){
+  const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return;
+  const P=C.Plugins||{},plat=C.getPlatform&&C.getPlatform();
+  const call=(pl,m,a)=>{try{const p=P[pl];if(p&&p[m])return p[m](a);}catch(e){}};
+  call('StatusBar','setOverlaysWebView',{overlay:true});call('StatusBar','setStyle',{style:'DARK'});call('StatusBar','setBackgroundColor',{color:'#00000000'});
+  call('SystemBars','setStyle',{style:'DARK'});
+  if(plat==='android'){
+    // если WebView не отдал отступы, измеряем и подставляем запасные значения (статус-бар ≈ 28 dp, жестовая панель ≈ 16 dp)
+    setTimeout(()=>{
+      const pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:1px;height:var(--sat);visibility:hidden;pointer-events:none';document.body.appendChild(pr);
+      const pb=document.createElement('div');pb.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:var(--sab);visibility:hidden;pointer-events:none';document.body.appendChild(pb);
+      if(pr.offsetHeight<1)document.documentElement.style.setProperty('--safe-area-inset-top','28px');
+      if(pb.offsetHeight<1)document.documentElement.style.setProperty('--safe-area-inset-bottom','16px');
+      pr.remove();pb.remove();
+    },600);
+  }
 })();
 // ===== Фоновая музыка: 6 генеративных космических треков (Web Audio), запускается кнопкой =====
 const MUS={ctx:null,master:null,fx:null,cur:null,idx:0,on:false,paused:false,auto:null};
@@ -2721,7 +3152,7 @@ function glInit(){
   GLX.cp=mkProg(VSQ,'#version 300 es\nprecision highp float;uniform sampler2D uS,uB1,uB2,uB3;uniform vec2 uRes;uniform float uK,uE;out vec4 o;\nvoid main(){vec2 uv=gl_FragCoord.xy/uRes;vec3 c=texture(uS,uv).rgb+uK*(texture(uB1,uv).rgb*.34+texture(uB2,uv).rgb*.42+texture(uB3,uv).rgb*.55);c=1.-exp(-c*uE);c=pow(c,vec3(.92));vec2 q=uv-.5;c*=1.-dot(q,q)*.45;o=vec4(c,1.);}');
   gl.bindVertexArray(null);
   GLX.vao=gl.createVertexArray();gl.bindVertexArray(GLX.vao);
-  GLX.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,GLX.buf);gl.bufferData(gl.ARRAY_BUFFER,8*4*44000,gl.DYNAMIC_DRAW);
+  GLX.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,GLX.buf);gl.bufferData(gl.ARRAY_BUFFER,8*4*90000,gl.DYNAMIC_DRAW);
   const L=(n,s,o)=>{const a=gl.getAttribLocation(GLX.pt.p,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,s,gl.FLOAT,false,32,o);};
   L('aP',3,0);L('aC',4,12);L('aS',1,28);
   GLX.empty=gl.createVertexArray();
@@ -2730,7 +3161,7 @@ function glInit(){
 }
 function glSize(){
   if(!gl)return;
-  const cap=simId==='bh'?1.1e6:2.6e6;
+  const cap=(simId==='bh'?1.1e6:2.6e6)*(QSAVE?.5:1);
   let d=Math.min(2,devicePixelRatio||1);if(SW*SH*d*d>cap)d=Math.sqrt(cap/(SW*SH));
   GW=Math.max(2,Math.round(SW*d));GH=Math.max(2,Math.round(SH*d));
   simcv.width=GW;simcv.height=GH;simcv.style.width=SW+'px';simcv.style.height=SH+'px';
@@ -2769,13 +3200,18 @@ function mView(){
 }
 
 // ---- отрисовка ----
-const PD=new Float32Array(8*44000);
+const PD=new Float32Array(8*90000);
+// подпись: обновляется не чаще 4 раз в секунду и только при изменении текста (иначе вёрстка дёргается)
+function setCap(h){const t=performance.now();if(h===SIMV._ch||t-(SIMV._ct||0)<250)return;SIMV._ch=h;SIMV._ct=t;simCap.innerHTML=h;}
 function putP(i,x,y,z,r,g,b,a,s){const o=i*8;PD[o]=x;PD[o+1]=y;PD[o+2]=z;PD[o+3]=r;PD[o+4]=g;PD[o+5]=b;PD[o+6]=a;PD[o+7]=s;}
 function sceneBegin(){gl.bindFramebuffer(gl.FRAMEBUFFER,GLX.sc.f);gl.viewport(0,0,GW,GH);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);}
-function drawPts(n){
-  gl.useProgram(GLX.pt.p);gl.bindVertexArray(GLX.vao);
+function ptSetup(){
+  gl.useProgram(GLX.pt.p);
   const VP=mMul(mPersp(CAM.fov,GW/GH,Math.max(.01,CAM.dist*.002),CAM.maxD*6),mView());
   gl.uniformMatrix4fv(GLX.pt.u.uVP,false,VP);gl.uniform1f(GLX.pt.u.uSc,GH/(2*Math.tan(CAM.fov/2)));
+}
+function drawPts(n){
+  ptSetup();gl.bindVertexArray(GLX.vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,GLX.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,PD,0,n*8);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);
 }
@@ -2868,7 +3304,7 @@ function simBhDraw(){
   gl.uniform1f(u.uT,SIMV.t);gl.uniform1f(u.uTan,Math.tan(CAM.fov/2));
   gl.drawArrays(GL_TRI,0,3);
   sceneEnd(.012,2.1);
-  simCap.innerHTML='<span class="cn">Трассировка лучей · метрика Шварцшильда</span><b>Чёрная дыра с аккреционным диском</b>Лучи света отклоняются по геодезическим. Тень горизонта, яркое фотонное кольцо и вторичное изображение задней части диска возникают сами. Сторона диска, летящая к нам, ярче (эффект Доплера), звёзды фона линзируются. Тяните — вращать, колесо — масштаб.';
+  setCap('<span class="cn">Трассировка лучей · метрика Шварцшильда</span><b>Чёрная дыра с аккреционным диском</b>Лучи света отклоняются по геодезическим. Тень горизонта, яркое фотонное кольцо и вторичное изображение задней части диска возникают сами. Сторона диска, летящая к нам, ярче (эффект Доплера), звёзды фона линзируются. Тяните — вращать, колесо — масштаб.');
 }
 const EPOCHS=[
  {t:'10⁻⁴³ с',n:'Эпоха Планка',d:'Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.'},
@@ -2888,7 +3324,7 @@ function aOf(u){u=Math.max(0,Math.min(8,u));const i=Math.min(7,Math.floor(u)),f=
   const ff=(i===1)?f*f*f*(f*(f*6-15)+10):sstep(f)*.5+f*.5; // инфляция — резкий скачок
   return Math.exp(BANG_KEYS[i]+(BANG_KEYS[i+1]-BANG_KEYS[i])*ff);}
 function simBangInit(){
-  const G=39,N0=G*G*G;const q=new Float32Array(N0*3),S=new Float32Array(N0),ps=new Float32Array(N0*3);
+  const G=QSAVE?36:48,N0=G*G*G;const q=new Float32Array(N0*3),S=new Float32Array(N0),ps=new Float32Array(N0*3);
   const K=46,W=[];let ws=0;
   for(let i=0;i<K;i++){let x,y,z,l;do{x=srnd()*2-1;y=srnd()*2-1;z=srnd()*2-1;l=x*x+y*y+z*z;}while(l>1||l<.05);l=Math.sqrt(l);
     const k=1.6+srnd()*6.4,w=Math.pow(k,-.8)*(.5+srnd());ws+=w;W.push({d:[x/l,y/l,z/l],k:k*6.2832,w,ph:srnd()*6.2832});}
@@ -2905,7 +3341,9 @@ function simBangInit(){
   const M=7000,sh=new Float32Array(M*4);
   for(let i=0;i<M;i++){const z=srnd()*2-1,t=srnd()*6.2832,r=Math.sqrt(1-z*z);sh[i*4]=r*Math.cos(t);sh[i*4+1]=z;sh[i*4+2]=r*Math.sin(t);
     sh[i*4+3]=.55+.45*(Math.sin(sh[i*4]*5+1)*Math.sin(sh[i*4+1]*4+2)*Math.sin(sh[i*4+2]*6)+sgauss()*.35);}
-  Object.assign(SIMV,{N:n,q,ps,S,sh,M,u:0});
+  // самые плотные узлы — места рождения первых звёзд и галактик
+  const idx=[...Array(n).keys()].sort((p,r)=>1/Math.max(.08,Math.abs(1+S[r]))-1/Math.max(.08,Math.abs(1+S[p]))),hi=idx.slice(0,1100);
+  Object.assign(SIMV,{N:n,q,ps,S,sh,M,u:0,hi});
   Object.assign(CAM,{yaw:.7,pitch:.35,dist:5.2,minD:.6,maxD:14,fov:.8,auto:true});
   ctl('<button id="sp" class="panel">Пауза</button><input id="sl" type="range" min="0" max="8" step="0.001" value="0"><button id="rs" class="panel">С начала</button>');
   $('sl').oninput=e=>{SIMV.u=+e.target.value;simPaused=true;$('sp').textContent='Играть';};
@@ -2923,9 +3361,20 @@ function simBangDraw(){
     const px=(x+D*V.ps[o])*sc+jx,py=(y+D*V.ps[o+1])*sc,pz=(z+D*V.ps[o+2])*sc;
     let rho=1/Math.max(.08,Math.abs(1+D*V.S[i]));rho=Math.min(rho,14);
     let r,g,b,al;
-    if(u<4){const t=u/4;r=1;g=.95-.4*t;b=.85-.65*t;al=.5*(1-t*.6);}
-    else{const dn=Math.min(1,rho/6);r=.35+.65*dn;g=.4+.5*dn;b=.55+.45*dn;al=(.05+.55*Math.min(1,Math.pow(rho,.8)/5))*(.35+.65*sstep((u-5)/3))*(1-.5*dark);}
+    if(u<4){const t=u/4,rr=Math.hypot(x,y,z),core=Math.exp(-rr*3.2),sw=.5+.5*Math.sin(i*.37+u*5+rr*14);
+      r=1;g=.95-.45*t+.1*core*(1-t);b=.85-.7*t+.15*core*(1-t)*sw;al=(.45+.25*core*(1-t))*(1-t*.55)*(.85+.15*sw);} // плазма: раскалённый белый центр, остывание к оранжевому
+    else{const dn=Math.min(1,rho/6),w=Math.min(1,dn*1.6);
+      // пустоты — глубокий индиго, нити — сине-белые, узлы — тёплое золото
+      r=(.22+.35*w+.5*Math.max(0,dn-.55)*2.2);g=(.28+.42*w+.25*Math.max(0,dn-.55)*2.2);b=(.55+.4*w-.2*Math.max(0,dn-.55)*2.2);
+      al=(.05+.55*Math.min(1,Math.pow(rho,.8)/5))*(.35+.65*sstep((u-5)/3))*(1-.5*dark);}
     putP(n++,px,py,pz,r,g,b,al,.012+.01*Math.min(1,rho/6));
+  }
+  if(u>5.2){ // первые звёзды (мерцают) и затем галактики в плотнейших узлах
+    const fs=sstep((u-5.2)/1.3),fg=sstep((u-6.6)/1.2);
+    for(let k=0;k<V.hi.length;k++){const i=V.hi[k],o=i*3,tw=.65+.35*Math.sin(k*1.7+u*9);
+      const px=(V.q[o]+D*V.ps[o])*sc,py=(V.q[o+1]+D*V.ps[o+1])*sc,pz=(V.q[o+2]+D*V.ps[o+2])*sc;
+      putP(n++,px,py,pz,.7,.85,1,fs*tw*(.7+.8*(k<250?1:0)),.014+.01*(k<250?1:0));
+      if(k<220&&fg>0)putP(n++,px,py,pz,1,.84,.58,fg*.55,.05+.03*(1-k/220));}
   }
   if(u>=4){ // оболочка CMB растёт вместе с масштабным фактором
     const R=1.45*a,fl=.9*Math.exp(-(u-4)*.6)+.18,ap=sstep((u-4)/.35);
@@ -2933,44 +3382,103 @@ function simBangDraw(){
   }
   if(u<1.4){const f=1-u/1.4;putP(n++,0,0,0,1,.95,.8,6*f,.12+.3*(1-f));}
   sceneBegin();drawPts(n);sceneEnd(.7+.5*hot,1.5);
-  simCap.innerHTML='<span class="cn">'+ep.t+' после Большого взрыва</span><b>'+ep.n+'</b>'+ep.d+'<br><span class="cn" style="margin-top:6px">Масштабный фактор a = '+a.toFixed(a<.01?4:3)+(u>=4?' · оболочка реликтового излучения расширяется как a(t)':'')+'</span>';
+  setCap('<span class="cn">'+ep.t+' после Большого взрыва</span><b>'+ep.n+'</b>'+ep.d+'<br><span class="cn" style="margin-top:6px">Масштабный фактор a = '+a.toFixed(a<.01?4:3)+(u>=4?' · оболочка реликтового излучения расширяется как a(t)':'')+'</span>');
 }
 
-// ---------- 2. Столкновение галактик: симплектический Yoshida-4 + динамическое трение ----------
+// ---------- 2. Столкновение галактик: частицы считаются на видеокарте (transform feedback), ядра — на процессоре ----------
+// Звёзды — пробные частицы в поле двух ядер (на ядра и друг на друга не действуют), поэтому каждая интегрируется независимо
+// и параллельно. Ядра (2 тела, симплектический Yoshida-4 + динамическое трение) считаются на CPU; их положения на каждой
+// стадии подшага передаются в шейдер массивом uC.
 const GAL={M:1,eps:.35,vh2:.34,rc:1.6,rt:7,kf:.05,sf:3.4};
+const GAL_MAXSTEPS=12;
+const GAL_VS=`#version 300 es
+precision highp float;
+in vec3 aX;in vec3 aV;
+uniform int uSteps;uniform float uH;uniform vec4 uC[${GAL_MAXSTEPS*6}];uniform vec4 uG;
+out vec3 vX;out vec3 vV;
+const float W1=1.3512071919596578,W0=-1.7024143839193153;
+vec3 acc(vec3 p,int b){vec3 a=vec3(0.);for(int j=0;j<2;j++){vec4 c=uC[b+j];vec3 d=p-c.xyz;float s2=dot(d,d);float q=s2+uG.x;
+  float k=c.w/(q*sqrt(q))+uG.y*c.w/((s2+uG.z)*(1.+s2/uG.w));a-=d*k;}return a;}
+void main(){
+  vec3 x=aX,v=aV;float h=uH;
+  for(int s=0;s<${GAL_MAXSTEPS};s++){
+    if(s>=uSteps)break;
+    int b=s*6;
+    x+=v*(W1*.5*h);v+=acc(x,b)*(W1*h);
+    x+=v*((W0+W1)*.5*h);v+=acc(x,b+2)*(W0*h);
+    x+=v*((W0+W1)*.5*h);v+=acc(x,b+4)*(W1*h);
+    x+=v*(W1*.5*h);
+  }
+  vX=x;vV=v;gl_Position=vec4(0.);
+}`;
+function mkProgTF(vs,fs,vary){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o;};
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  gl.transformFeedbackVaryings(p,vary,gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
+  const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name);}
+  return {p,u};
+}
 function simGalInit(){
-  const N=14000*2,x=new Float32Array(N*3),v=new Float32Array(N*3),a=new Float32Array(N*3),col=new Float32Array(N*5);
+  const per=matchMedia('(pointer:coarse)').matches?36000:56000,N=per*2;
+  const x=new Float32Array(N*3),v=new Float32Array(N*3),col=new Float32Array(N*5);
   const cores=[
     {p:[-9,0,3],v:[.2,0,-.17],m:GAL.M,inc:1.05,om:.4},
     {p:[9,0,-3],v:[-.2,0,.17],m:GAL.M,inc:.35,om:2.2}];
+  const alphaK=Math.pow(28000/N,.8);
   let n=0;
-  for(const c of cores){
+  for(let i=0;i<per;i++)for(let gi=0;gi<2;gi++){ // галактики чередуются: любой префикс буфера — равномерная выборка обеих
+    const c=cores[gi];
     const ci=Math.cos(c.inc),si=Math.sin(c.inc),co=Math.cos(c.om),so=Math.sin(c.om);
     const rot=(X,Y,Z)=>{let y1=Y*ci-Z*si,z1=Y*si+Z*ci;return [X*co+z1*so,y1,-X*so+z1*co];};
-    for(let i=0;i<14000;i++){
-      let r,th,z,bulge=srnd()<.2,arm=0;
-      if(bulge){r=Math.abs(sgauss())*.45+.05;const ph=srnd()*6.2832,ct=srnd()*2-1,s=Math.sqrt(1-ct*ct);}
-      let X,Y,Z;
-      if(bulge){const ph=srnd()*6.2832,ct=srnd()*2-1,s=Math.sqrt(1-ct*ct);X=r*s*Math.cos(ph);Z=r*s*Math.sin(ph);Y=r*ct*.8;th=Math.atan2(Z,X);}
-      else{
-        r=.35-1.15*Math.log(1-srnd()*.985);if(r>6)r=6*srnd()+.2;
-        arm=srnd()<.5?0:Math.PI;
-        th=Math.log(r/.3)/.31+arm+sgauss()*(.18+.55/(1+r));
-        X=r*Math.cos(th);Z=r*Math.sin(th);Y=sgauss()*.05*(1+r*.12);
-      }
-      const rr=Math.max(.05,Math.hypot(X,Z)),vc=Math.sqrt(rr*rr*(c.m/Math.pow(rr*rr+GAL.eps*GAL.eps,1.5)+GAL.vh2/((rr*rr+GAL.rc*GAL.rc)*(1+rr*rr/(GAL.rt*GAL.rt)))));
-      const VX=vc*Z/rr+sgauss()*.03,VZ=-vc*X/rr+sgauss()*.03,VY=sgauss()*.02;
-      const P=rot(X,Y,Z),Vv=rot(VX,VY,VZ);
-      x[n*3]=P[0]+c.p[0];x[n*3+1]=P[1]+c.p[1];x[n*3+2]=P[2]+c.p[2];
-      v[n*3]=Vv[0]+c.v[0];v[n*3+1]=Vv[1]+c.v[1];v[n*3+2]=Vv[2]+c.v[2];
-      let cr,cg,cb,ca,cs;
-      if(bulge){cr=1;cg=.82;cb=.55;ca=.55;cs=.07;}
-      else{const t=srnd();if(t<.05){cr=1;cg=.5;cb=.65;ca=1;cs=.11;}else if(t<.55){cr=.62;cg=.78;cb=1;ca=.6+.4*srnd();cs=.06;}else{cr=1;cg=.9;cb=.75;ca=.45;cs=.06;}
-        const inner=Math.exp(-r/1.5);cr=cr*(1-.3*inner)+.3*inner;cb*=1-.35*inner;}
-      col[n*5]=cr;col[n*5+1]=cg;col[n*5+2]=cb;col[n*5+3]=ca;col[n*5+4]=cs;n++;
+    let r,th,bulge=srnd()<.2,arm=0,X,Y,Z,armN=0;
+    if(bulge){r=Math.abs(sgauss())*.45+.05;const ph=srnd()*6.2832,ct=srnd()*2-1,s=Math.sqrt(1-ct*ct);X=r*s*Math.cos(ph);Z=r*s*Math.sin(ph);Y=r*ct*.8;}
+    else{
+      r=.35-1.15*Math.log(1-srnd()*.985);if(r>6)r=6*srnd()+.2;
+      arm=srnd()<.5?0:Math.PI;
+      {const sg=.18+.55/(1+r),dv=sgauss();th=Math.log(r/.3)/.31+arm+dv*sg;armN=Math.exp(-.5*dv*dv);} // armN: 1 на гребне рукава, к краю падает
+      X=r*Math.cos(th);Z=r*Math.sin(th);Y=sgauss()*.05*(1+r*.12);
     }
+    const rr=Math.max(.05,Math.hypot(X,Z)),vc=Math.sqrt(rr*rr*(c.m/Math.pow(rr*rr+GAL.eps*GAL.eps,1.5)+GAL.vh2/((rr*rr+GAL.rc*GAL.rc)*(1+rr*rr/(GAL.rt*GAL.rt)))));
+    const VX=vc*Z/rr+sgauss()*.03,VZ=-vc*X/rr+sgauss()*.03,VY=sgauss()*.02;
+    const P=rot(X,Y,Z),Vv=rot(VX,VY,VZ);
+    x[n*3]=P[0]+c.p[0];x[n*3+1]=P[1]+c.p[1];x[n*3+2]=P[2]+c.p[2];
+    v[n*3]=Vv[0]+c.v[0];v[n*3+1]=Vv[1]+c.v[1];v[n*3+2]=Vv[2]+c.v[2];
+    let cr,cg,cb,ca,cs;
+    const warm=gi?1:0; // у второй галактики чуть золотистее и старше, у первой голубее
+    if(bulge){const w=Math.exp(-Math.hypot(X,Y,Z)/.35);cr=1;cg=.80+.12*w-.04*warm;cb=.50+.30*w-.06*warm;ca=.5+.2*w;cs=.07;}
+    else{
+      const u=srnd(),young=armN*Math.min(1,.35+r/2.2),bl=Math.min(1,r/4.5);
+      if(u<.028*armN*(r>.7?1:.2)){cr=1;cg=.42+.1*srnd();cb=.58+.15*srnd();ca=1;cs=.13;}                   // розовые области HII
+      else if(u<.04+.55*young){cr=.66+.14*srnd();cg=.80+.1*srnd();cb=1;ca=.55+.45*srnd();cs=.06;}                // молодые голубые звёзды рукавов
+      else if(u<.07+.55*young&&r>.9){cr=.9;cg=.95;cb=1;ca=.9;cs=.075;}                                         // редкие яркие бело-голубые
+      else{cr=1;cg=.86+.06*srnd()-.05*warm;cb=.66+.14*srnd()-.08*warm;ca=.36+.12*srnd();cs=.055;}                // старый жёлто-оранжевый диск
+      const inner=Math.exp(-r/1.4);cr=cr*(1-.15*inner)+.15*inner;cg=cg*(1-.1*inner)+.1*inner*.9;cb*=1-.35*inner;
+      cb=cb*(1-.25*bl)+.25*bl;cr*=1-.12*bl;                                                                   // края диска голубее
+    }
+    col[n*5]=cr;col[n*5+1]=cg;col[n*5+2]=cb;col[n*5+3]=ca*alphaK;col[n*5+4]=cs;n++;
   }
-  Object.assign(SIMV,{N,x,v,a,col,cores,t:0,merged:false,ca:[0,0,0,0,0,0],cn:[]});
+  const V=SIMV;
+  // --- ресурсы видеокарты ---
+  if(!GLX.gp){
+    GLX.gp=mkProgTF(GAL_VS,'#version 300 es\nprecision highp float;out vec4 o;void main(){o=vec4(0.);}',['vX','vV']);
+    GLX.tf=gl.createTransformFeedback();GLX.gU=new Float32Array(GAL_MAXSTEPS*6*4);
+  }
+  if(V.gbuf)for(const b of V.gbuf)gl.deleteBuffer(b);
+  if(V.gcol)gl.deleteBuffer(V.gcol);
+  V.gbuf=[0,1].map(()=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,N*24,gl.DYNAMIC_COPY);return b;});
+  const inter=new Float32Array(N*6);for(let i=0;i<N;i++){inter.set(x.subarray(i*3,i*3+3),i*6);inter.set(v.subarray(i*3,i*3+3),i*6+3);}
+  gl.bindBuffer(gl.ARRAY_BUFFER,V.gbuf[0]);gl.bufferSubData(gl.ARRAY_BUFFER,0,inter);
+  V.gcol=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,V.gcol);gl.bufferData(gl.ARRAY_BUFFER,col,gl.STATIC_DRAW);
+  const aloc=(p,n)=>gl.getAttribLocation(p,n);
+  V.gvp=[0,1].map(i=>{const a=gl.createVertexArray();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,V.gbuf[i]);
+    const lx=aloc(GLX.gp.p,'aX'),lv=aloc(GLX.gp.p,'aV');gl.enableVertexAttribArray(lx);gl.vertexAttribPointer(lx,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(lv);gl.vertexAttribPointer(lv,3,gl.FLOAT,false,24,12);return a;});
+  V.gvd=[0,1].map(i=>{const a=gl.createVertexArray();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,V.gbuf[i]);
+    const lp=aloc(GLX.pt.p,'aP');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,3,gl.FLOAT,false,24,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,V.gcol);const lc=aloc(GLX.pt.p,'aC'),ls=aloc(GLX.pt.p,'aS');
+    gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,4,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(ls);gl.vertexAttribPointer(ls,1,gl.FLOAT,false,20,16);return a;});
+  gl.bindVertexArray(null);
+  Object.assign(V,{N,nd:N,cur:0,cores,t:0,merged:false,ca:[0,0,0,0,0,0],fe:.016,slow:0});
   Object.assign(CAM,{yaw:.5,pitch:.55,dist:26,minD:3,maxD:120,fov:.8,auto:true});
   ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Скорость<input id="sd" type="range" min="0.2" max="4" step="0.05" value="1"></label><button id="rs" class="panel">Заново</button>');
   $('sd').oninput=e=>{simSpeed=+e.target.value;};
@@ -2980,97 +3488,151 @@ function galField(px,py,pz,c,out,i){ // ускорение в поле ядра 
   const k=c.m/Math.pow(s2+GAL.eps*GAL.eps,1.5)+GAL.vh2*c.m/((s2+GAL.rc*GAL.rc)*(1+s2/(GAL.rt*GAL.rt)));
   out[i]-=dx*k;out[i+1]-=dy*k;out[i+2]-=dz*k;
 }
-function galAcc(){
-  const V=SIMV,x=V.x,a=V.a,C=V.cores;a.fill(0);
-  for(let i=0;i<V.N;i++){const o=i*3;for(const c of C)galField(x[o],x[o+1],x[o+2],c,a,o);}
-  V.ca.fill(0);
+function galCoreAcc(){
+  const V=SIMV,C=V.cores;V.ca.fill(0);
   C.forEach((c,j)=>{const d=C[1-j];if(V.merged&&j===1)return;galField(c.p[0],c.p[1],c.p[2],d,V.ca,j*3);});
 }
-function simGalStep(dt){
-  if(simPaused)return;const V=SIMV,x=V.x,v=V.v,C=V.cores;
+// один подшаг ядер; запись их положений на трёх стадиях толчка в U (для шейдера)
+function galCoreSub(h,U,s){
+  const V=SIMV,C=V.cores;
   const w1=1/(2-Math.cbrt(2)),w0=-Math.cbrt(2)*w1,cc=[w1/2,(w0+w1)/2,(w0+w1)/2,w1/2],dd=[w1,w0,w1];
-  const steps=Math.max(1,Math.round(simSpeed*3)),h=.045;
-  for(let s=0;s<steps;s++){
-    for(let st=0;st<4;st++){
-      for(let i=0;i<V.N*3;i++)x[i]+=v[i]*cc[st]*h;
-      for(const c of C){c.p[0]+=c.v[0]*cc[st]*h;c.p[1]+=c.v[1]*cc[st]*h;c.p[2]+=c.v[2]*cc[st]*h;}
-      if(st<3){galAcc();for(let i=0;i<V.N*3;i++)v[i]+=V.a[i]*dd[st]*h;
-        C.forEach((c,j)=>{c.v[0]+=V.ca[j*3]*dd[st]*h;c.v[1]+=V.ca[j*3+1]*dd[st]*h;c.v[2]+=V.ca[j*3+2]*dd[st]*h;});}
+  for(let st=0;st<4;st++){
+    for(const c of C){c.p[0]+=c.v[0]*cc[st]*h;c.p[1]+=c.v[1]*cc[st]*h;c.p[2]+=c.v[2]*cc[st]*h;}
+    if(st<3){
+      for(let j=0;j<2;j++){const o=((s*3+st)*2+j)*4,c=C[j];U[o]=c.p[0];U[o+1]=c.p[1];U[o+2]=c.p[2];U[o+3]=c.m;}
+      galCoreAcc();
+      C.forEach((c,j)=>{c.v[0]+=V.ca[j*3]*dd[st]*h;c.v[1]+=V.ca[j*3+1]*dd[st]*h;c.v[2]+=V.ca[j*3+2]*dd[st]*h;});
     }
-    // динамическое трение ядер в гало друг друга → слияние
-    const A=C[0],B=C[1];
-    if(!V.merged){
-      const d=[A.p[0]-B.p[0],A.p[1]-B.p[1],A.p[2]-B.p[2]],d2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2],f=GAL.kf*Math.exp(-d2/(2*GAL.sf*GAL.sf))*h;
-      const vr=[A.v[0]-B.v[0],A.v[1]-B.v[1],A.v[2]-B.v[2]];
-      for(let k=0;k<3;k++){A.v[k]-=vr[k]*f;B.v[k]+=vr[k]*f;}
-      if(d2<.3*.3&&Math.hypot(...vr)<.35){V.merged=true;const m=[0,0,0].map((_,k)=>(A.p[k]+B.p[k])/2),w=[0,0,0].map((_,k)=>(A.v[k]+B.v[k])/2);
-        A.p=m.slice();B.p=m.slice();A.v=w.slice();B.v=w.slice();A.m=2*GAL.M;B.m=0;}
-    }
-    V.t+=h;
   }
+  // динамическое трение ядер в гало друг друга → слияние
+  const A=C[0],B=C[1];
+  if(!V.merged){
+    const d=[A.p[0]-B.p[0],A.p[1]-B.p[1],A.p[2]-B.p[2]],d2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2],f=GAL.kf*Math.exp(-d2/(2*GAL.sf*GAL.sf))*h;
+    const vr=[A.v[0]-B.v[0],A.v[1]-B.v[1],A.v[2]-B.v[2]];
+    for(let k=0;k<3;k++){A.v[k]-=vr[k]*f;B.v[k]+=vr[k]*f;}
+    if(d2<.3*.3&&Math.hypot(...vr)<.35){V.merged=true;const m=[0,0,0].map((_,k)=>(A.p[k]+B.p[k])/2),w=[0,0,0].map((_,k)=>(A.v[k]+B.v[k])/2);
+      A.p=m.slice();B.p=m.slice();A.v=w.slice();B.v=w.slice();A.m=2*GAL.M;B.m=0;}
+  }
+  V.t+=h;
+}
+function galGpuStep(steps,h){
+  const V=SIMV,U=GLX.gU;
+  for(let s=0;s<steps;s++)galCoreSub(h,U,s);
+  gl.useProgram(GLX.gp.p);const u=GLX.gp.u;
+  gl.uniform1i(u.uSteps,steps);gl.uniform1f(u.uH,h);gl.uniform4fv(u['uC[0]'],U);
+  gl.uniform4f(u.uG,GAL.eps*GAL.eps,GAL.vh2,GAL.rc*GAL.rc,GAL.rt*GAL.rt);
+  gl.bindVertexArray(V.gvp[V.cur]);
+  gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,GLX.tf);
+  gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,V.gbuf[1-V.cur]);
+  gl.enable(gl.RASTERIZER_DISCARD);
+  gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,V.nd);gl.endTransformFeedback();
+  gl.disable(gl.RASTERIZER_DISCARD);
+  gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);
+  gl.bindVertexArray(null);
+  V.cur=1-V.cur;
+}
+function simGalStep(dt){
+  const V=SIMV;
+  // авто-качество: если кадры долгие, прореживаем частицы (буфер чередует галактики, поэтому префикс — честная выборка)
+  V.fe+=(dt-V.fe)*.06;
+  if(V.fe>.034&&V.nd>16000){if(++V.slow>45){V.nd=(V.nd*.8)&~1;V.slow=0;V.fe=.016;}}else V.slow=0;
+  if(simPaused)return;
+  galGpuStep(Math.min(GAL_MAXSTEPS,Math.max(1,Math.round(simSpeed*3))),.045);
 }
 function simGalDraw(){
-  const V=SIMV;let n=0;
-  for(let i=0;i<V.N;i++){const o=i*3,c=i*5;putP(n++,V.x[o],V.x[o+1],V.x[o+2],V.col[c],V.col[c+1],V.col[c+2],V.col[c+3],V.col[c+4]);}
-  for(const c of V.cores){if(c.m>0)putP(n++,c.p[0],c.p[1],c.p[2],1,.85,.55,2.4,c.m>GAL.M*1.5?.9:.6);}
-  sceneBegin();drawPts(n);sceneEnd(.9,1.3);
+  const V=SIMV;
+  sceneBegin();
+  ptSetup();gl.bindVertexArray(V.gvd[V.cur]);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,V.nd);gl.disable(gl.BLEND);
+  let n=0;for(const c of V.cores){if(c.m>0)putP(n++,c.p[0],c.p[1],c.p[2],1,.85,.55,2.4,c.m>GAL.M*1.5?.9:.6);}
+  drawPts(n);sceneEnd(.9,1.3);
   const d=Math.hypot(V.cores[0].p[0]-V.cores[1].p[0],V.cores[0].p[1]-V.cores[1].p[1],V.cores[0].p[2]-V.cores[1].p[2]);
   const st=V.merged?'Ядра слились в одно, остаток — эллиптическая галактика':d<5?'Сближение: приливные силы вытягивают хвосты':'Галактики сближаются';
-  simCap.innerHTML='<span class="cn">N-body · Yoshida-4 · '+V.N.toLocaleString('ru-RU')+' звёзд · '+(V.t*.9|0)+' млн лет</span><b>Слияние двух спиральных галактик</b>'+st+'. Динамическое трение тормозит ядра в гало друг друга, орбита сжимается, и они сливаются. Так через ~4 млрд лет произойдёт с Млечным Путём и Андромедой.';
+  setCap('<span class="cn">N-body · Yoshida-4 · на видеокарте · '+V.nd.toLocaleString('ru-RU')+' звёзд · '+(V.t*.9|0)+' млн лет</span><b>Слияние двух спиральных галактик</b>'+st+'. Динамическое трение тормозит ядра в гало друг друга, орбита сжимается, и они сливаются. Так через ~4 млрд лет произойдёт с Млечным Путём и Андромедой.');
 }
-// ---------- 3. Рождение Солнечной системы: пыль, планетезимали, миграция гигантов ----------
-const FM={nd:24000,md:4e-8,cell:.3,half:18};
+// ---------- 3. Рождение Солнечной системы: коллапс облака → протозвезда и диск → планетезимали → гиганты ----------
+// В начале никакой звезды нет: есть вращающееся облако газа и пыли. Его вещество падает к центру (притяжение — масса внутри радиуса:
+// вещество облака + уже упавшее на звезду). У вещества с большим моментом импульса падение останавливается центробежной силой,
+// оно оседает в диск; остальное попадает в протозвезду. Дальше в диске растут планетезимали и гиганты, газ рассеивается.
+const FM={nd:24000,md:4e-8,cell:.3,half:18,R0:30,T0:150,mp:1/24000,bin:.25,nb:200};
+const formSmall=()=>QSAVE||Math.min(innerWidth,innerHeight)<700;
 function simFormInit(){
+  FM.nd=formSmall()?12000:24000;FM.mp=1/FM.nd;
   const nd=FM.nd,dx=new Float32Array(nd*3),dv=new Float32Array(nd*3),al=new Uint8Array(nd).fill(1);
+  const cl=[];for(let k=0;k<70;k++){const r=FM.R0*Math.pow(srnd(),.7),c=srnd()*2-1,s=Math.sqrt(1-c*c),t=srnd()*6.2832;cl.push([r*s*Math.cos(t),r*c,r*s*Math.sin(t),1.2+3*srnd()]);}
+  const Om=.0039;
   for(let i=0;i<nd;i++){
-    const r=.5+15.5*Math.pow(srnd(),1.7),th=srnd()*6.2832,vc=Math.pow(r,-.5)*(1-.004);
-    dx[i*3]=r*Math.cos(th);dx[i*3+1]=sgauss()*.012*r;dx[i*3+2]=r*Math.sin(th);
-    dv[i*3]=-vc*Math.sin(th)+sgauss()*.02*vc;dv[i*3+1]=sgauss()*.006*vc;dv[i*3+2]=vc*Math.cos(th)+sgauss()*.02*vc;
+    let x,y,z;
+    if(srnd()<.45){const k=cl[(srnd()*cl.length)|0];x=k[0]+sgauss()*k[3];y=k[1]+sgauss()*k[3];z=k[2]+sgauss()*k[3];}
+    else{const r=FM.R0*Math.pow(srnd(),.62),c=srnd()*2-1,s=Math.sqrt(1-c*c),t=srnd()*6.2832;x=r*s*Math.cos(t);y=r*c;z=r*s*Math.sin(t);}
+    const rr=Math.hypot(x,y,z);if(rr>FM.R0*1.25){const f=FM.R0*1.25/rr;x*=f;y*=f;z*=f;}
+    dx[i*3]=x;dx[i*3+1]=y;dx[i*3+2]=z;
+    dv[i*3]=-Om*z*(1+sgauss()*.15)+sgauss()*.004;dv[i*3+1]=sgauss()*.004;dv[i*3+2]=Om*x*(1+sgauss()*.15)+sgauss()*.004;
   }
-  const M=420,px=new Float32Array(M*3),pv=new Float32Array(M*3),pm=new Float32Array(M);
-  for(let j=0;j<M;j++){
-    const r=.7+13.5*Math.pow(srnd(),1.3),th=srnd()*6.2832,vc=Math.pow(r,-.5);
-    px[j*3]=r*Math.cos(th);px[j*3+1]=sgauss()*.004*r;px[j*3+2]=r*Math.sin(th);
-    pv[j*3]=-vc*Math.sin(th)+sgauss()*.01*vc;pv[j*3+1]=0;pv[j*3+2]=vc*Math.cos(th)+sgauss()*.01*vc;pm[j]=2e-8*(1+srnd()*4);
-  }
+  const M=0,px=new Float32Array(500*3),pv=new Float32Array(500*3),pm=new Float32Array(500);
   const gi=[{m:1e-3,a0:5.2,a1:3.3,c:[.95,.78,.5]},{m:3e-4,a0:9,a1:7,c:[.9,.85,.6]},{m:6e-5,a0:12.5,a1:14.2,c:[.5,.75,1]},{m:6e-5,a0:15,a1:16.2,c:[.4,.6,1]}];
   gi.forEach(g=>{g.th=srnd()*6.2832;g.a=g.a0;g.mm=0;g.x=g.a0;g.z=0;});
-  Object.assign(SIMV,{dx,dv,al,M,px,pv,pm,gi,t:0,nAlive:nd});
-  Object.assign(CAM,{yaw:.4,pitch:.9,dist:14,minD:2,maxD:80,fov:.8,auto:true});
+  const jet=[];for(let k=0;k<700;k++)jet.push({p:srnd(),s:(srnd()<.5?1:-1),w:.04+.07*srnd(),a:srnd()*6.2832,v:.7+.6*srnd()});
+  Object.assign(SIMV,{q:1,fr:0,dx,dv,al,M,px,pv,pm,gi,jet,t:0,nAlive:nd,ms:.004,acc:0,enc:new Float32Array(FM.nb+2),cnt:new Float32Array(FM.nb+2)});
+  Object.assign(CAM,{yaw:.4,pitch:.5,dist:46,minD:2,maxD:120,fov:.8,auto:true});
   ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Скорость<input id="sd" type="range" min="0.2" max="4" step="0.05" value="1"></label><button id="rs" class="panel">Заново</button>');
   $('sd').oninput=e=>{simSpeed=+e.target.value;};
 }
-function formAcc(x,y,z,out,i){ // Солнце + гиганты
-  const r2=x*x+y*y+z*z+.0025,k=1/(r2*Math.sqrt(r2));let ax=-x*k,ay=-y*k,az=-z*k;
-  for(const g of SIMV.gi){const dx=x-g.x,dz=z-g.z,d2=dx*dx+y*y+dz*dz+(.45*g.a*Math.cbrt(g.mm/3))**2+1e-4,kk=g.mm/(d2*Math.sqrt(d2));ax-=dx*kk;ay-=y*kk;az-=dz*kk;}
+function formAcc(x,y,z,out,mc){ // центральная масса mc + гиганты
+  const r2=x*x+y*y+z*z+.0025,k=mc/(r2*Math.sqrt(r2));let ax=-x*k,ay=-y*k,az=-z*k;
+  for(const g of SIMV.gi){if(g.mm<1e-7)continue;const dx=x-g.x,dz=z-g.z,d2=dx*dx+y*y+dz*dz+(.45*g.a*Math.cbrt(g.mm/3))**2+1e-4,kk=g.mm/(d2*Math.sqrt(d2));ax-=dx*kk;ay-=y*kk;az-=dz*kk;}
   out[0]=ax;out[1]=ay;out[2]=az;
 }
+function formMenc(V,r){const f=r/FM.bin,b=Math.min(FM.nb,f|0),fr=f-(f|0);return V.ms+FM.mp*(V.enc[b]+fr*V.cnt[b]);}
 function simFormStep(dt){
-  if(simPaused)return;const V=SIMV,h=.02,steps=Math.max(1,Math.round(simSpeed*2));const A=[0,0,0];
+  if(simPaused)return;const V=SIMV,collapse=V.t<FM.T0,h=collapse?.08:.02;
+  // адаптация нагрузки: если кадр дольше ~26 мс — меньше шагов за кадр, если быстро — постепенно возвращаем
+  V.q=dt>.026?Math.max(.34,V.q*.94):Math.min(1,V.q*1.01);V.fr++;
+  const steps=Math.max(1,Math.round(simSpeed*2*V.q));const A=[0,0,0];
   for(let s=0;s<steps;s++){
-    const tt=V.t,mig=sstep(tt/95),grow=sstep(tt/26);
-    for(const g of V.gi){const a0=g.a;g.a=g.a0+(g.a1-g.a0)*mig;g.th+=Math.pow(g.a,-1.5)*h;g.mm=g.m*grow;g.x=g.a*Math.cos(g.th);g.z=g.a*Math.sin(g.th);}
-    // пыль
+    const tt=V.t-FM.T0,mig=sstep(tt/95),grow=sstep((tt-8)/40),disp=sstep((tt-90)/80);
+    for(const g of V.gi){g.a=g.a0+(g.a1-g.a0)*mig;g.th+=Math.pow(g.a,-1.5)*Math.sqrt(Math.max(V.ms,.05))*h;g.mm=tt>0?g.m*grow:0;g.x=g.a*Math.cos(g.th);g.z=g.a*Math.sin(g.th);}
+    // профиль массы внутри радиуса
+    if(V.t<FM.T0+30&&(V.fr+s)%3===0){ // профиль массы нужен при коллапсе; в диске звезда уже доминирует
+      V.cnt.fill(0);
+      for(let i=0;i<FM.nd;i++){if(!V.al[i])continue;const o=i*3,r=Math.sqrt(V.dx[o]**2+V.dx[o+1]**2+V.dx[o+2]**2),b=Math.min(FM.nb,(r/FM.bin)|0);V.cnt[b]++;}
+      let c=0;for(let b=0;b<=FM.nb;b++){V.enc[b]=c;c+=V.cnt[b];}}
+    const kd=.3*h;
     for(let i=0;i<FM.nd;i++){if(!V.al[i])continue;const o=i*3;
-      formAcc(V.dx[o],V.dx[o+1],V.dx[o+2],A,0);
+      const X=V.dx[o],Y=V.dx[o+1],Z=V.dx[o+2],r=Math.sqrt(X*X+Y*Y+Z*Z);
+      if(r<.3){V.al[i]=0;V.ms+=FM.mp;V.acc++;continue;}
+      formAcc(X,Y,Z,A,formMenc(V,r));
       V.dv[o]+=A[0]*h*.5;V.dv[o+1]+=A[1]*h*.5;V.dv[o+2]+=A[2]*h*.5;
       V.dx[o]+=V.dv[o]*h;V.dx[o+1]+=V.dv[o+1]*h;V.dx[o+2]+=V.dv[o+2]*h;
-      formAcc(V.dx[o],V.dx[o+1],V.dx[o+2],A,0);
+      const X2=V.dx[o],Y2=V.dx[o+1],Z2=V.dx[o+2],r2=Math.sqrt(X2*X2+Y2*Y2+Z2*Z2);
+      formAcc(X2,Y2,Z2,A,formMenc(V,r2));
       V.dv[o]+=A[0]*h*.5;V.dv[o+1]+=A[1]*h*.5;V.dv[o+2]+=A[2]*h*.5;
-      V.dv[o+1]-=V.dx[o+1]*.0006*h; // вертикальное оседание диска
+      // газ в диске: трение тянет вещество к круговой орбите и гасит вертикальное движение
+      const rc=Math.hypot(X2,Z2);
+      if(rc>.3&&rc<16&&Math.abs(Y2)<.3*rc+.2){
+        const vc=Math.sqrt(formMenc(V,r2)/rc)*(tt>-20&&rc<9?.9:1),tx=-Z2/rc*vc,tz=X2/rc*vc; // вязкость: внутренняя часть диска медленно стекает на звезду
+        V.dv[o]+=(tx-V.dv[o])*kd;V.dv[o+2]+=(tz-V.dv[o+2])*kd;V.dv[o+1]-=V.dv[o+1]*kd*2;V.dx[o+1]-=Y2*kd*.8;
+      }
+      if(tt>0&&rc>19&&srnd()<.004){V.al[i]=0;continue;}
+      if(disp>0&&srnd()<disp*8e-4){V.al[i]=0;if(rc<5){V.ms+=FM.mp;V.acc++;}}
     }
+    // зародыши планетезималей появляются в диске, когда он уже сформирован
+    if(tt>0&&V.M<500&&srnd()<.12){const j=V.M++,o=j*3,r=1.2+13*Math.pow(srnd(),1.3),th=srnd()*6.2832,vc=Math.sqrt(V.ms)*Math.pow(r,-.5);
+      V.px[o]=r*Math.cos(th);V.px[o+1]=sgauss()*.004*r;V.px[o+2]=r*Math.sin(th);
+      V.pv[o]=-vc*Math.sin(th)+sgauss()*.01*vc;V.pv[o+1]=0;V.pv[o+2]=vc*Math.cos(th)+sgauss()*.01*vc;V.pm[j]=2e-8*(1+srnd()*4);}
     for(let j=0;j<V.M;j++){const o=j*3;
-      formAcc(V.px[o],V.px[o+1],V.px[o+2],A,0);V.pv[o]+=A[0]*h*.5;V.pv[o+1]+=A[1]*h*.5;V.pv[o+2]+=A[2]*h*.5;
+      formAcc(V.px[o],V.px[o+1],V.px[o+2],A,V.ms);V.pv[o]+=A[0]*h*.5;V.pv[o+1]+=A[1]*h*.5;V.pv[o+2]+=A[2]*h*.5;
       V.px[o]+=V.pv[o]*h;V.px[o+1]+=V.pv[o+1]*h;V.px[o+2]+=V.pv[o+2]*h;
-      formAcc(V.px[o],V.px[o+1],V.px[o+2],A,0);V.pv[o]+=A[0]*h*.5;V.pv[o+1]+=A[1]*h*.5;V.pv[o+2]+=A[2]*h*.5;
+      formAcc(V.px[o],V.px[o+1],V.px[o+2],A,V.ms);V.pv[o]+=A[0]*h*.5;V.pv[o+1]+=A[1]*h*.5;V.pv[o+2]+=A[2]*h*.5;
     }
-    // расчистка щелей: радиальный толчок от орбиты гиганта (аналог гравитационных моментов)
-    for(const g of V.gi){const rh=g.a*Math.cbrt(g.mm/3),w=2.6*rh;if(w<.01)continue;
-      const kick=h*.012*g.mm/1e-3*Math.min(1,g.a/5);
+    // расчистка щелей гигантами
+    if((V.fr+s)%3===0)for(const g of V.gi){const rh=g.a*Math.cbrt(g.mm/3),w=2.6*rh;if(w<.01)continue;
+      const kick=3*h*.012*g.mm/1e-3*Math.min(1,g.a/5);
       for(let i=0;i<FM.nd;i++){if(!V.al[i])continue;const o=i*3,r=Math.hypot(V.dx[o],V.dx[o+2]),d=r-g.a;if(Math.abs(d)<w){const f=kick*(1-Math.abs(d)/w)*(d>=0?1:-1)/r;V.dv[o]+=V.dx[o]*f;V.dv[o+2]+=V.dx[o+2]*f;}}}
     V.t+=h;
+    if(V.t>=FM.T0&&V.t-h<FM.T0)Object.assign(CAM,{dist:Math.min(CAM.dist,30)});
   }
-  formAccrete();
+  if(V.M>0&&V.t>FM.T0&&V.fr%2===0)formAccrete();
 }
 function formAccrete(){
   const V=SIMV,C=FM.cell,H=FM.half,G=Math.ceil(2*H/C),head=new Int32Array(G*G).fill(-1),nx=new Int32Array(FM.nd);
@@ -3089,26 +3651,37 @@ function formAccrete(){
       const ma=V.pm[a],mb=V.pm[b],t=ma+mb;for(let k=0;k<3;k++){V.px[oa+k]=(V.px[oa+k]*ma+V.px[ob+k]*mb)/t;V.pv[oa+k]=(V.pv[oa+k]*ma+V.pv[ob+k]*mb)/t;}V.pm[a]=t;
       const L=V.M-1;if(b!==L){for(let k=0;k<3;k++){V.px[ob+k]=V.px[L*3+k];V.pv[ob+k]=V.pv[L*3+k];}V.pm[b]=V.pm[L];}V.M=L;b--;}
   }}
-  for(let j=V.M-1;j>=0;j--){const o=j*3,r=Math.hypot(V.px[o],V.px[o+2]);if(r<.18||r>34){const L=V.M-1;if(j!==L){for(let k=0;k<3;k++){V.px[o+k]=V.px[L*3+k];V.pv[o+k]=V.pv[L*3+k];}V.pm[j]=V.pm[L];}V.M=L;}}
+  for(let j=V.M-1;j>=0;j--){const o=j*3,r=Math.hypot(V.px[o],V.px[o+2]);if(r<.35||r>34){const L=V.M-1;if(j!==L){for(let k=0;k<3;k++){V.px[o+k]=V.px[L*3+k];V.pv[o+k]=V.pv[L*3+k];}V.pm[j]=V.pm[L];}V.M=L;}}
 }
 function simFormDraw(){
-  const V=SIMV;let n=0,alive=0;
-  putP(n++,0,0,0,1,.85,.5,6,.55);
-  for(let i=0;i<FM.nd;i++){if(!V.al[i])continue;alive++;const o=i*3,r=Math.hypot(V.dx[o],V.dx[o+2]),ice=sstep((r-2.6)/.8);
-    putP(n++,V.dx[o],V.dx[o+1],V.dx[o+2],1-.45*ice,.7+.0*ice+.0,.5+.5*ice,.9*(1/(.5+r*.12)),.04);}
+  const V=SIMV;let n=0,alive=0;const tt=V.t-FM.T0,cf=1-sstep((V.t-FM.T0+30)/70),disp=sstep((tt-90)/80);
+  // протозвезда: растёт по мере падения вещества
+  const sm=Math.sqrt(V.ms);
+  putP(n++,0,0,0,1,.72+.2*sm,.45+.4*sm,.5+5*sm,.08+.5*sm);
+  putP(n++,0,0,0,1,.6,.4,.08+.5*sm,.5+2.2*sm);
+  // биполярные струи: активны, пока идёт интенсивная аккреция
+  const ja=sstep((V.t-35)/40)*(1-sstep((tt-30)/80));
+  if(ja>.02)for(const q of V.jet){const S=14,s=((q.p+V.t*.012*q.v)%1)*S,w=q.w*(.4+s*.35);
+    putP(n++,Math.cos(q.a)*w,q.s*s,Math.sin(q.a)*w,.55,.78,1,ja*.5*(1-s/S),.07);}
+  for(let i=0;i<FM.nd;i++){if(!V.al[i])continue;alive++;const o=i*3,r=Math.hypot(V.dx[o],V.dx[o+1],V.dx[o+2]),rc=Math.hypot(V.dx[o],V.dx[o+2]),ice=sstep((rc-2.6)/.8);
+    const heat=Math.exp(-r/2.2);
+    // облако: холодная буро-красная пыль, ближе к центру теплее; диск: каменная внутри, ледяная снаружи
+    const cr=cf*(.62+.38*heat)+(1-cf)*(1-.45*ice),cg=cf*(.4+.4*heat)+(1-cf)*.7,cb=cf*(.36+.3*heat)+(1-cf)*(.5+.5*ice);
+    putP(n++,V.dx[o],V.dx[o+1],V.dx[o+2],cr,cg,cb,(cf*.05+(1-cf)*.04)*(1-.8*disp)*(1+2*heat),(cf*.55+(1-cf)*.9)/(.5+Math.min(r,14)*.12));}
   for(let j=0;j<V.M;j++){const o=j*3,r=Math.hypot(V.px[o],V.px[o+2]),ice=sstep((r-2.6)/.8),m=V.pm[j];
     putP(n++,V.px[o],V.px[o+1],V.px[o+2],1-.4*ice,.75+.1*ice,.62+.38*ice,.9,.045+6*Math.cbrt(m));}
-  for(const g of V.gi)putP(n++,g.x,0,g.z,g.c[0],g.c[1],g.c[2],2.2,.12+3.2*Math.cbrt(Math.max(g.mm,1e-9)));
+  if(tt>2)for(const g of V.gi)if(g.mm>1e-7)putP(n++,g.x,0,g.z,g.c[0],g.c[1],g.c[2],2.2,.12+3.2*Math.cbrt(g.mm));
   V.nAlive=alive;
   sceneBegin();drawPts(n);sceneEnd(.8,1.35);
-  const my=(V.t*.115),ph=V.t<20?'Пылевой диск, зёрна слипаются':V.t<50?'Рост планетезималей и планетарных зародышей':'Гиганты расчищают щели и мигрируют';
-  simCap.innerHTML='<span class="cn">Прошло около '+my.toFixed(1)+' млн лет · планетезималей: '+V.M+' · пыли: '+alive.toLocaleString('ru-RU')+'</span><b>Рождение Солнечной системы</b>'+ph+'. Планетезимали сталкиваются и сметают пыль, гиганты набирают массу, открывают щели и мигрируют (внутри ~2,7 а.е. — каменистые тела, дальше — ледяные). Масштаб упрощён.';
+  const my=V.t<FM.T0?.5*V.t/FM.T0:.5+tt*.2;
+  const ph=V.t<FM.T0*.45?'Холодное вращающееся облако газа и пыли начинает коллапсировать. Звезды ещё нет.':V.t<FM.T0?'В центре растёт протозвезда, вещество с большим моментом импульса оседает в диск, из полюсов бьют струи.':tt<30?'Протопланетный диск: пылинки слипаются в камни и глыбы.':tt<70?'Рост планетезималей и планетарных зародышей.':'Гиганты вырастают, расчищают щели и мигрируют, газ рассеивается звёздным ветром.';
+  setCap('<span class="cn">Прошло около '+my.toFixed(2)+' млн лет · масса протозвезды '+V.ms.toFixed(2)+' M☉'+(V.M?' · планетезималей: '+V.M:'')+'</span><b>Рождение Солнечной системы</b>'+ph);
 }
 
 // ---------- каркас ----------
 const SIMF={bang:[simBangInit,simBangStep,simBangDraw],gal:[simGalInit,simGalStep,simGalDraw],form:[simFormInit,simFormStep,simFormDraw],bh:[simBhInit,simBhStep,simBhDraw]};
 function simSet(id){
-  simId=id;simPaused=false;simSpeed=1;
+  simId=id;simPaused=false;simSpeed=1;SIMV._ct=0;SIMV._ch=null;
   simTop.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
   if(!gl)return;
   glSize();SIMF[id][0]();bindCtl();
@@ -3137,4 +3710,3 @@ simTop.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');i
 addEventListener('resize',()=>{if(simRun){SW=innerWidth;SH=innerHeight;glSize();}});
 </script>
 
-</body></html>
