@@ -21,12 +21,20 @@ jobs:
       - name: Иконки приложения
         continue-on-error: true
         run: npx --yes @capacitor/assets generate --ios --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
-      - name: Ориентация и полноэкранный режим
+      - name: Настройка Info.plist
         run: |
           PL=ios/App/App/Info.plist
-          /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" "$PL" || true
-          /usr/libexec/PlistBuddy -c "Add :UIStatusBarHidden bool true" "$PL" || true
-          /usr/libexec/PlistBuddy -c "Add :UIViewControllerBasedStatusBarAppearance bool false" "$PL" || true
+          B=/usr/libexec/PlistBuddy
+          $B -c "Add :UIRequiresFullScreen bool true" "$PL" || true
+          # статус-бар и «остров» ВИДНЫ: светлый текст на чёрном фоне
+          $B -c "Delete :UIStatusBarHidden" "$PL" || true
+          $B -c "Add :UIStatusBarHidden bool false" "$PL"
+          $B -c "Delete :UIViewControllerBasedStatusBarAppearance" "$PL" || true
+          $B -c "Add :UIViewControllerBasedStatusBarAppearance bool true" "$PL"
+          $B -c "Delete :UIStatusBarStyle" "$PL" || true
+          $B -c "Add :UIStatusBarStyle string UIStatusBarStyleLightContent" "$PL"
+          $B -c "Delete :UIUserInterfaceStyle" "$PL" || true
+          $B -c "Add :UIUserInterfaceStyle string Dark" "$PL"
       - name: Синхронизация
         run: npx cap sync ios
       - name: Сборка без подписи
