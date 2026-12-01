@@ -5,8 +5,9 @@
   "description": "Aphelion — интерактивная Солнечная система",
   "scripts": {
     "dev": "tauri dev",
-    "build": "tauri build",
-    "cap:sync": "cap sync ios"
+    "build": "node tools/make-playlist.mjs && tauri build",
+    "cap:sync": "cap sync ios",
+    "playlist": "node tools/make-playlist.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",
