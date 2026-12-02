@@ -19,6 +19,9 @@ jobs:
           workspaces: src-tauri
       - name: Установка пакетов
         run: npm install
+      - name: Список музыки
+        shell: bash
+        run: node -e "const fs=require('fs');fs.mkdirSync('www/music',{recursive:true});const f=fs.readdirSync('www/music').filter(x=>/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(x)).sort();fs.writeFileSync('www/music/playlist.json',JSON.stringify(f));console.log(f)"
       - name: Сборка
         run: npm run build
       - uses: actions/upload-artifact@v4
