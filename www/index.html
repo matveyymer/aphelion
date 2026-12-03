@@ -699,8 +699,8 @@ html.rt #musp .mbg{display:none}
 #setp:not([hidden])>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
 #info:not([hidden]){animation:rise .4s cubic-bezier(.2,.8,.2,1)}
 #simp:not([hidden]) #simtop,#simp:not([hidden]) #simctl,#simp:not([hidden]) #simcap{animation:fade2 .6s ease both}
-.panel:not(#dock):active,#musp .mp button:active,#musp .qi:active,#musp .alt:active,#setp .tg:active,#setp .seg button:active,#simtop button:active{transform:scale(.96)}
-.panel:not(#dock),#musp .mp button,#musp .qi,#musp .alt,#setp .tg,#setp .seg button,#simtop button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background-color .25s ease,color .25s ease}
+.panel:not(#dock):active,#musp .mp button:active,#musp .qi:active,#musp .alt:active,#setp .tg:active,#setp .seg button:active,#simtop button:active{scale:.96}
+.panel:not(#dock),#musp .mp button,#musp .qi,#musp .alt,#setp .tg,#setp .seg button,#simtop button{transition:scale .22s cubic-bezier(.34,1.56,.64,1),background-color .25s ease,color .25s ease}
 #mql.fresh .alt:nth-child(2),#mql.fresh .qi:nth-child(2){animation-delay:0.08s}
 #mql.fresh .alt:nth-child(3),#mql.fresh .qi:nth-child(3){animation-delay:0.12s}
 #mql.fresh .alt:nth-child(4),#mql.fresh .qi:nth-child(4){animation-delay:0.16s}
@@ -727,6 +727,26 @@ html.rt #musp .mbg{display:none}
 
 /* подпись симуляции: просто текст, без подложки */
 #simcap,#simcap.open{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important;padding:0!important;text-shadow:0 1px 3px #000,0 0 12px #000,0 0 22px rgba(0,0,0,.8)}
+
+/* ===== v101: сайдбар-кнопка, библиотека в ряд, настройки ===== */
+@media(min-width:701px){
+ #sbtog,body.sbc #sbtog{width:40px!important;height:40px!important;min-height:40px!important;min-width:40px!important;padding:0!important;top:calc(18px + var(--sat))!important;transition:left .45s cubic-bezier(.2,.9,.25,1),background-color .3s ease,box-shadow .3s ease!important}
+ #sbtog{left:calc(max(12px,var(--sal)) + var(--sbw) - 52px)!important}
+ body.sbc #sbtog{left:max(16px,var(--sal))!important}
+}
+@media(min-width:900px){
+ #musp #mqs>#mql,#musp #mqs>.mshd{width:min(1120px,100%)}
+ #musp .algrid{grid-template-columns:repeat(4,1fr);gap:26px 20px}
+ #mql>:not(.mh):not(.algrid):not(.madd){max-width:560px;margin-inline:auto}
+}
+@media(min-width:1500px){#musp .algrid{grid-template-columns:repeat(5,1fr)}}
+#setp .mtitle{animation:none!important}
+html.hc #musp .msheet button.mx,html.hc #musp .mp button.mic{outline:1.5px solid rgba(var(--mfc),.75)}
+html.rt #musp .msheet button.mx,html.rt #musp .mp button.mic{background:rgb(var(--mfc))!important;color:rgb(var(--mbc))!important}
+@media(min-width:701px){
+ #musp .msheet{transition:padding .45s cubic-bezier(.2,.9,.25,1)}
+ body:not(.sbc) #musp .msheet{padding-left:calc(var(--sbw) + 40px);padding-right:calc(var(--sbw) + 40px)}
+}
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
 <div id="top" class="ui">
@@ -747,6 +767,27 @@ html.rt #musp .mbg{display:none}
     <button id="oortbtn">К облаку Оорта</button><button id="acbtn">К α Центавра</button><button id="pp"></button><button id="auto"></button><button id="now"></button><button data-sp="1"></button></div>
 </div>
 <script>
+// ===== Шкалы времени: UTC → TAI → TT → TDB =====
+// Орбитальные элементы и эфемериды JPL заданы в TDB, а часы показывают UTC. Разница сейчас около 69 секунд (TT−UTC = 32,184 с + 37 с високосных секунд).
+// Эпоха J2000.0 — это 2000-01-01 12:00:00 TT (JD 2451545,0), а не 12:00 UTC.
+const TS_J2000_MS=Date.UTC(2000,0,1,12);
+// момент, с которого TAI−UTC равно данному числу секунд (IERS, Bulletin C)
+const TS_LEAP=[[1972,1,10],[1972,7,11],[1973,1,12],[1974,1,13],[1975,1,14],[1976,1,15],[1977,1,16],[1978,1,17],[1979,1,18],[1980,1,19],[1981,7,20],[1982,7,21],[1983,7,22],[1985,7,23],[1988,1,24],[1990,1,25],[1991,1,26],[1992,7,27],[1993,7,28],[1994,7,29],[1996,1,30],[1997,7,31],[1999,1,32],[2006,1,33],[2009,1,34],[2012,7,35],[2015,7,36],[2017,1,37]].map(q=>[Date.UTC(q[0],q[0]===1972&&q[1]===7?6:q[1]-1,1),q[2]]);
+function tsTaiUtc(ms){let s=10;for(const q of TS_LEAP){if(ms>=q[0])s=q[1];else break;}return s;}
+// TDB − TT в секундах (Fairhead & Bretagnon 1990, главные члены; точность около 10 мкс); T — юлианские века от J2000
+function tsTdbTt(T){
+  return .001657*Math.sin(628.3076*T+6.2401)+.000022*Math.sin(575.3385*T+4.2970)+.000014*Math.sin(1256.6152*T+6.1969)
+   +.000005*Math.sin(606.9777*T+4.0212)+.000005*Math.sin(52.9691*T+.4444)+.000002*Math.sin(21.3299*T+5.5431)+.00001*T*Math.sin(628.3076*T+4.2490);
+}
+// все шкалы для момента ms (миллисекунды Unix, UTC): сутки от J2000.0 в TT и TDB и поправки в секундах
+function tsScales(ms){
+  const dUtc=(ms-TS_J2000_MS)/864e5,tai=tsTaiUtc(ms),tt=tai+32.184,dTT=dUtc+tt/86400,b=tsTdbTt(dTT/36525);
+  return{dUTC:dUtc,taiUtc:tai,ttUtc:tt,tdbTt:b,tdbUtc:tt+b,dTT,dTDB:dTT+b/86400,jdTDB:2451545+dTT+b/86400};
+}
+// Эпоха эфемерид (сутки TDB от J2000.0) для момента ms; DT_TDB — текущая поправка TDB−UTC в сутках
+let DT_TDB=0;
+function tsEph(ms){const s=tsScales(ms);DT_TDB=s.tdbUtc/86400;return s.dTDB;}
+if(typeof module!=='undefined')module.exports={tsScales,tsTaiUtc,tsTdbTt};
 const KM_AU = 149597870.7, LS_AU = 499.005; // секунд света на 1 а.е.
 const D2R = Math.PI / 180;
 const BODIES = [
@@ -774,7 +815,7 @@ const BODIES = [
 BODIES.forEach(b=>{b.r=b.rkm/KM_AU; b.pos=[0,0];});
 
 const J2000 = Date.UTC(2000,0,1,12);
-const dayNow = () => (Date.now()-J2000)/864e5;
+const dayNow = () => tsEph(Date.now()); // эпоха эфемерид: сутки TDB от J2000.0 (см. p2t.js)
 
 function kepler(M,e){let E=e>.8?Math.PI:M+e*Math.sin(M);for(let i=0;i<60;i++){const f=E-e*Math.sin(E)-M;E-=f/(1-e*Math.cos(E));if(Math.abs(f)<1e-12)break;}return E;}
 // Положение в эклиптической системе J2000 по элементам орбиты: a, e, наклон I, долгота восходящего узла N, аргумент перигелия w (радианы), эксцентрическая аномалия E
@@ -1386,6 +1427,7 @@ const ZON={jupiter:[1,.12],saturn:[1,.45],uranus:[1,.5],neptune:[1,1.2],venus:[2
 // ===== Точная физика: взаимное притяжение N тел. Алгоритм совпадает с Rust-ядром (nbody-rs/src/lib.rs) =====
 const NB_GMSUN=2.959122082855911e-4;
 const NB_RATIO={mercury:6023600,venus:408523.71,earth:328900.56,mars:3098708,jupiter:1047.3486,saturn:3497.898,uranus:22902.98,neptune:19412.24,pluto:1.35e8,ceres:2.12e9,eris:1.2e8,haumea:4.97e8,makemake:6.4e8,gonggong:1.1e9,quaoar:1.3e9,sedna:1e10};
+const NB_C=173.1446326846693; // скорость света, а.е./сут
 const NB_W1=1.3512071919596578,NB_W0=-1.7024143839193153;
 class NBody{
   constructor(){this.n=0;this.gm=[];this.x=[];this.v=[];this.t=0;}
@@ -1403,6 +1445,30 @@ class NBody{
       a[i][0]+=gm[j]*dx*inv;a[i][1]+=gm[j]*dy*inv;a[i][2]+=gm[j]*dz*inv;
       a[j][0]-=gm[i]*dx*inv;a[j][1]-=gm[i]*dy*inv;a[j][2]-=gm[i]*dz*inv;
     }
+    // релятивизм (1PN, поле центрального тела №0): a = GM/(c²r³)·[(4GM/r − v²)·r + 4(r·v)·v]; даёт 43″/век прецессии Меркурия
+    const G=this.gr;
+    if(G&&n>1){const mu=gm[0],c2=G*G,v=this.v;
+      for(let i=1;i<n;i++){
+        const rx=x[i][0]-x[0][0],ry=x[i][1]-x[0][1],rz=x[i][2]-x[0][2],ux=v[i][0]-v[0][0],uy=v[i][1]-v[0][1],uz=v[i][2]-v[0][2];
+        const r2=rx*rx+ry*ry+rz*rz,r=Math.sqrt(r2),A=4*mu/r-(ux*ux+uy*uy+uz*uz),B=4*(rx*ux+ry*uy+rz*uz),f=mu/(c2*r2*r);
+        const gx=f*(A*rx+B*ux),gy=f*(A*ry+B*uy),gz=f*(A*rz+B*uz);
+        a[i][0]+=gx;a[i][1]+=gy;a[i][2]+=gz;
+        if(gm[i]>0){const q=gm[i]/mu;a[0][0]-=q*gx;a[0][1]-=q*gy;a[0][2]-=q*gz;}
+      }}
+    // сплюснутость центрального тела (J2): a = −(3/2)·J2·GM·R²/r⁴·[(1−5s²)·r̂ + 2s·k], s = (r̂·k), k — ось вращения
+    const J=this.j2;
+    if(J&&n>1){const k=J.k;
+      for(let i=1;i<n;i++){
+        const rx=x[i][0]-x[0][0],ry=x[i][1]-x[0][1],rz=x[i][2]-x[0][2],r2=rx*rx+ry*ry+rz*rz,r=Math.sqrt(r2),s=(rx*k[0]+ry*k[1]+rz*k[2])/r,f=-1.5*J.c/(r2*r2),g=1-5*s*s;
+        const jx=f*(g*rx/r+2*s*k[0]),jy=f*(g*ry/r+2*s*k[1]),jz=f*(g*rz/r+2*s*k[2]);
+        a[i][0]+=jx;a[i][1]+=jy;a[i][2]+=jz;
+        if(gm[i]>0){const q=gm[i]/gm[0];a[0][0]-=q*jx;a[0][1]-=q*jy;a[0][2]-=q*jz;}
+      }}
+    // приливное влияние дальних тел (список ext: другие планеты, звёзды); R — положение тела относительно центра системы
+    const X=this.ext;
+    if(X)for(const q of X){const R=q.R,R2=R[0]*R[0]+R[1]*R[1]+R[2]*R[2],Ri=1/(R2*Math.sqrt(R2)),g=q.gm;
+      for(let i=0;i<n;i++){const dx=R[0]-x[i][0],dy=R[1]-x[i][1],dz=R[2]-x[i][2],d2=dx*dx+dy*dy+dz*dz,di=1/(d2*Math.sqrt(d2));
+        a[i][0]+=g*(dx*di-R[0]*Ri);a[i][1]+=g*(dy*di-R[1]*Ri);a[i][2]+=g*(dz*di-R[2]*Ri);}}
     // приливное влияние далёкого тела (Солнца) в системе, летящей вместе с центром масс подсистемы
     const T=this.tide;
     if(T){const R=T.R,R2=R[0]*R[0]+R[1]*R[1]+R[2]*R[2],Ri=1/(R2*Math.sqrt(R2));
@@ -1420,7 +1486,45 @@ class NBody{
     this.drift(c1*dt);this.kick(NB_W1*dt);this.drift(c2*dt);this.kick(NB_W0*dt);this.drift(c2*dt);this.kick(NB_W1*dt);this.drift(c1*dt);
     this.t+=dt;
   }
-  advanceTo(tEnd,dt){while(tEnd-this.t>1e-10){this.step(Math.min(tEnd-this.t,dt));}}
+  // Шаг по физическому времени не зависит от частоты кадров: любой промежуток разбивается на подшаги не длиннее hmax,
+  // а при включённом адаптивном режиме — ещё и не длиннее η·(самое короткое динамическое время пары тел √(r³/GM)).
+  advanceTo(tEnd,dt){
+    const ad=this.adapt,hmax=ad&&this.hmax?this.hmax:dt;
+    while(tEnd-this.t>1e-10){
+      let h=hmax;
+      if(ad)h=Math.min(h,Math.max(this.hmin||1e-5,(this.eta||.002)*this.tauMin()));
+      h=Math.min(h,tEnd-this.t);this.step(h);this.hLast=h;this.nstep=(this.nstep||0)+1;
+      if(ad&&this.tol&&this.nstep%(this.ctl||32)===0)this.control(h);
+    }
+  }
+  tauMin(){
+    let m=Infinity;const n=this.n,x=this.x,gm=this.gm;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const g=gm[i]+gm[j];if(g<=0)continue;const dx=x[j][0]-x[i][0],dy=x[j][1]-x[i][1],dz=x[j][2]-x[i][2],r2=dx*dx+dy*dy+dz*dz,t2=r2*Math.sqrt(r2)/g;if(t2<m)m=t2;}
+    return Math.sqrt(m);
+  }
+  clone(){const c=new NBody();c.n=this.n;c.gm=this.gm;c.x=this.x.map(a=>a.slice());c.v=this.v.map(a=>a.slice());c.t=this.t;c.gr=this.gr;c.j2=this.j2;c.tide=this.tide?{gm:this.tide.gm,R:this.tide.R.slice()}:null;c.ext=this.ext;return c;}
+  // оценка локальной ошибки шага h методом удвоения шага: (x_h − x_{2·h/2})/(2⁴−1), максимум по телам, а.е.
+  localError(h){
+    const A=this.clone(),B=this.clone();A.step(h);B.step(h/2);B.step(h/2);let m=0;
+    for(let i=0;i<this.n;i++)for(let k=0;k<3;k++)m=Math.max(m,Math.abs(A.x[i][k]-B.x[i][k]));
+    return m/15;
+  }
+  // контроль ошибки: если оценка выше допуска tol (а.е. на шаг) — уменьшаем η, если с большим запасом ниже — осторожно увеличиваем
+  control(h){
+    const e=this.localError(h);this.err=e;
+    if(e>this.tol)this.eta=Math.max(1e-4,this.eta*Math.max(.5,.9*Math.pow(this.tol/e,.2)));
+    else if(e<this.tol*.25)this.eta=Math.min(this.etaMax||.02,this.eta*1.15);
+  }
+  momentum(){const p=[0,0,0];for(let i=0;i<this.n;i++)for(let k=0;k<3;k++)p[k]+=this.gm[i]*this.v[i][k];return p;}
+  angMom(){const L=[0,0,0];for(let i=0;i<this.n;i++){const x=this.x[i],v=this.v[i],m=this.gm[i];L[0]+=m*(x[1]*v[2]-x[2]*v[1]);L[1]+=m*(x[2]*v[0]-x[0]*v[2]);L[2]+=m*(x[0]*v[1]-x[1]*v[0]);}return L;}
+  // сводка законов сохранения относительно начального состояния base (результат этой же функции)
+  diag(base){
+    const E=this.energy(),P=this.momentum(),L=this.angMom(),nrm=a=>Math.hypot(a[0],a[1],a[2]);
+    let pm=0;for(let i=0;i<this.n;i++)pm+=this.gm[i]*Math.hypot(this.v[i][0],this.v[i][1],this.v[i][2]);
+    const d={E,P,L,Pn:pm?nrm(P)/pm:0,Ln:nrm(L)};
+    if(base){d.dE=(E-base.E)/Math.abs(base.E);d.dL=nrm([L[0]-base.L[0],L[1]-base.L[1],L[2]-base.L[2]])/(base.Ln||1);}
+    return d;
+  }
   energy(){
     let e=0;
     for(let i=0;i<this.n;i++){
@@ -1430,7 +1534,7 @@ class NBody{
     return e/NB_GMSUN;
   }
 }
-if(typeof module!=='undefined')module.exports={NBody,NB_GMSUN};
+if(typeof module!=='undefined')module.exports={NBody,NB_GMSUN,NB_C};
 
 // ---- подключение к странице ----
 // Все тела движутся только под действием взаимного притяжения (N тел). Из орбитальных элементов берётся лишь начальное состояние
@@ -1440,28 +1544,76 @@ if(typeof module!=='undefined')module.exports={NBody,NB_GMSUN};
 //  3) двойная Альфа Центавра и экзопланеты/компаньоны около других звёзд (каждая система отдельно);
 //  4) пояса астероидов и Койпера: частицы-пробники в поле Солнца и планет.
 // Не учитывается: сплюснутость планет (J2), приливное трение, релятивизм, давление света, выбросы газа у комет, орбитальные манёвры.
+// физические опции (переключаются в Настройках → Физика): ОТО (1PN), сплюснутость планет J2, адаптивный шаг
+const PHYS={gr:1,j2:1,adapt:1};
+try{const q=JSON.parse(localStorage.getItem('ss_phys')||'null');if(q)Object.assign(PHYS,q);}catch(e){}
+// J2 и экваториальный радиус (км) планет с лунами
+const NB_J2={earth:[1.08263e-3,6378.137],mars:[1.96045e-3,3396.19],jupiter:[1.4736e-2,71492],saturn:[1.6298e-2,60268],uranus:[3.34343e-3,25559],neptune:[3.411e-3,24764]};
+// начальные условия из эфемерид JPL (Horizons, DE440/441): файл ephem/de.json делает tools/fetch-ephemeris.mjs; без файла берутся элементы Стэндиша
+let EPH=null;
 const NBS={on:true,eng:null,idx:{},has:{},subs:[],bin:null,belt:null};
 const KMS2AUD=86400*86400/Math.pow(149597870.7,3);
 const MOON_GM={moon:4902.8,io:5959.9,europa:3202.7,ganymede:9887.8,callisto:7179.3,titan:8978.1,rhea:153.9,iapetus:120.5,dione:73.1,tethys:41.2,enceladus:7.2,mimas:2.5,triton:1427.6,charon:105.9,titania:228.2,oberon:205.3,ariel:90.3,umbriel:78.2,miranda:4.4,phobos:7.1e-4,deimos:9.8e-5};
 const NB_STEP=.02,NB_GAP=.004; // максимальный шаг; разрыв по времени больше NB_GAP (сон вкладки) → состояние заново берётся из элементов
 function nbSet(o,x,s){o.pos=[x[0]-s[0],x[1]-s[1]];o.z=x[2]-s[2];NBS.has[o.id]=1;}
+// Аппарат на орбите около L1/L2 Земли: начальные условия — линейное решение ограниченной задачи трёх тел (колебания Лиссажу вокруг точки Лагранжа), переведённое в инерциальную систему
+// по настоящим положению E и скорости V Земли (гелиоцентрические). Дальше аппарат летит в общем N-body; неустойчивая мода (рост в e раз за ≈23 суток) гасится
+// малыми коррекциями раз в 20 суток, как у настоящих телескопов; накопленная величина коррекций показывается в Настройках → Физика.
+const NB_LAG={Ax:.0004,Az:.0005};
+function nbLagConst(sign){
+  const mu=1/(NB_RATIO.earth+1);let g=Math.cbrt(mu/3);
+  for(let i=0;i<40;i++){ // корень уравнения для расстояния от Земли до L1/L2 (в долях а.е.)
+    const f=sign>0?g**5+(3-mu)*g**4+(3-2*mu)*g**3-mu*g*g-2*mu*g-mu:g**5-(3-mu)*g**4+(3-2*mu)*g**3-mu*g*g+2*mu*g-mu;
+    const h=1e-7,f2=sign>0?(g+h)**5+(3-mu)*(g+h)**4+(3-2*mu)*(g+h)**3-mu*(g+h)**2-2*mu*(g+h)-mu:(g+h)**5-(3-mu)*(g+h)**4+(3-2*mu)*(g+h)**3-mu*(g+h)**2+2*mu*(g+h)-mu;
+    g-=f/((f2-f)/h);}
+  const c2=mu/g**3+(1-mu)/Math.pow(1+sign*g,3),D=(c2-2)*(c2-2)-4*(1+c2-2*c2*c2),wp=Math.sqrt((Math.sqrt(D)-(c2-2))/2);
+  return{g:sign*g,wp,wv:Math.sqrt(c2),k:(wp*wp+1+2*c2)/(2*wp)};
+}
+function nbLagState(o,d,E,V){
+  const C=o.__lc||(o.__lc=nbLagConst(o.sign)),R=Math.hypot(E[0],E[1],E[2]),hx=E[1]*V[2]-E[2]*V[1],hy=E[2]*V[0]-E[0]*V[2],hz=E[0]*V[1]-E[1]*V[0],hm=Math.hypot(hx,hy,hz);
+  const n=hm/(R*R),X=E.map(c=>c/R),H=[hx/hm,hy/hm,hz/hm],Y=[H[1]*X[2]-H[2]*X[1],H[2]*X[0]-H[0]*X[2],H[0]*X[1]-H[1]*X[0]];
+  const ax=NB_LAG.Ax/R,az=NB_LAG.Az/R,t=d*2*Math.PI/365.25636,p=t*C.wp+(o.phase||0),q=t*C.wv+(o.phase||0)*1.7;
+  const rx=C.g+ax*Math.cos(p),ry=-C.k*ax*Math.sin(p),rz=az*Math.sin(q),vx=-ax*C.wp*Math.sin(p),vy=-C.k*ax*C.wp*Math.cos(p),vz=az*C.wv*Math.cos(q);
+  const pos=[0,1,2].map(i=>E[i]+R*(rx*X[i]+ry*Y[i]+rz*H[i]));
+  const rel=[0,1,2].map(i=>R*(rx*X[i]+ry*Y[i]+rz*H[i])),w=[H[1]*rel[2]-H[2]*rel[1],H[2]*rel[0]-H[0]*rel[2],H[0]*rel[1]-H[1]*rel[0]];
+  const rd=(E[0]*V[0]+E[1]*V[1]+E[2]*V[2])/(R*R); // расстояние Земли от Солнца меняется (e=0,017): расстояние до точки Лагранжа «дышит» вместе с ним
+  const vel=[0,1,2].map(i=>V[i]+n*w[i]+n*R*(vx*X[i]+vy*Y[i]+vz*H[i])+rd*rel[i]);
+  return [pos,vel];
+}
 function nbInit(d){
-  const e=new NBody(),h=.05;NBS.idx={};NBS.has={};
+  const e=new NBody(),h=.05;NBS.idx={};NBS.has={};NBS.eph=0;NBS.lag=[];
+  // ближайшая эпоха эфемерид (не дальше 400 суток), иначе — Кеплер на момент d
+  let ei=-1,d0=d;
+  if(EPH&&EPH.epochs){let bd=1e9;EPH.epochs.forEach((t,i)=>{if(Math.abs(t-d)<bd){bd=Math.abs(t-d);ei=i;}});if(bd<=400)d0=EPH.epochs[ei];else ei=-1;}
   e.add(NB_GMSUN,[0,0,0],[0,0,0]);
   for(const b of OBJS){
     if(b.fixed)continue;
     const massive=NB_RATIO[b.id]&&(b.Lr!==undefined||b.cat==='dwarf');
-    const test=!massive&&(b.cat==='comet'||(b.cat==='craft'&&(b.mode==='kep'||b.mode==='fixed')));
+    const lag=b.mode==='lag'&&NBS.idx.earth!==undefined;
+    const test=!massive&&(b.cat==='comet'||lag||(b.cat==='craft'&&(b.mode==='kep'||b.mode==='fixed')));
     if(!massive&&!test)continue;
     const pl=x=>{if(b.mode==='kep'||b.mode==='fixed')placeObj(b,x);else place(b,x);return [b.pos[0],b.pos[1],b.z||0];};
-    const a=pl(d-h),c=pl(d+h),p=pl(d);
+    if(lag){const st=nbLagState(b,d0,e.x[NBS.idx.earth],e.v[NBS.idx.earth]);NBS.idx[b.id]=e.add(0,st[0],st[1]);(NBS.lag=NBS.lag||[]).push({o:b,t:d0,t0:d0,dv:0,n:0});continue;}
+    const ev=ei>=0&&EPH.bodies[b.id]&&EPH.bodies[b.id][ei];
+    if(ev){NBS.idx[b.id]=e.add(NB_GMSUN/NB_RATIO[b.id],ev.slice(0,3),ev.slice(3,6));NBS.eph=(NBS.eph|0)+1;continue;}
+    const a=pl(d0-h),c=pl(d0+h),p=pl(d0);
     NBS.idx[b.id]=e.add(massive?NB_GMSUN/NB_RATIO[b.id]:0,p,[(c[0]-a[0])/(2*h),(c[1]-a[1])/(2*h),(c[2]-a[2])/(2*h)]);
   }
-  e.barycentre();e.t=d;NBS.eng=e;
+  e.barycentre();e.t=d0;
+  e.gr=PHYS.gr?NB_C:0;e.adapt=!!PHYS.adapt;e.eta=.002;e.etaMax=.02;e.hmax=.5;e.hmin=1e-5;e.tol=1e-10;e.ctl=64;
+  NBS.base=e.diag();NBS.eng=e;
+  if(d0!==d)e.advanceTo(d,NB_STEP);
   nbInitSubs(d);nbInitBelt(d);
 }
 // положение центра подсистемы в гелиоцентрической системе
 function nbSysBase(host,s){const k=NBS.idx[host.id];return k===undefined?null:[NBS.eng.x[k][0]-s[0],NBS.eng.x[k][1]-s[1],NBS.eng.x[k][2]-s[2]];}
+// Поворот состояния (положение и скорость) вокруг линии узлов (долгота восходящего узла Ω) на наклонение i: орбита Луны наклонена к эклиптике на 5,145°
+function nbTilt(p,v,i,om){
+  const kx=Math.cos(om),ky=Math.sin(om),ci=Math.cos(i),si=Math.sin(i);
+  const rot=u=>{const kd=kx*u[0]+ky*u[1],cx=ky*u[2],cy=-kx*u[2],cz=kx*u[1]-ky*u[0];
+    return [u[0]*ci+cx*si+kx*kd*(1-ci),u[1]*ci+cy*si+ky*kd*(1-ci),u[2]*ci+cz*si];};
+  return [rot(p),rot(v)];
+}
 function nbInitSubs(d){
   NBS.subs=[];NBS.bin=null;
   // двойная Альфа Центавра A + B
@@ -1471,7 +1623,7 @@ function nbInitSubs(d){
     const hh=30,m=ps(d-hh),n=ps(d+hh),c=ps(d),e=new NBody();
     const T=BIN.P*365.25,GM=Math.pow(2*Math.PI/T,2)*Math.pow(BIN.a,3);
     [A,B].forEach((o,i)=>e.add(GM*(i?BIN.fA:1-BIN.fA),c[i],[0,1,2].map(k=>(n[i][k]-m[i][k])/(2*hh)))); // A тяжелее: доля массы B = fA
-    e.t=d;NBS.bin={e,A,B,dt:30};
+    e.t=d;NBS.bin={e,A,B,dt:30,b0:BAR.slice()};
   }
   const groups=new Map();
   for(const o of OBJS)if(o.mode==='moon'&&o.parent){if(!groups.has(o.parent))groups.set(o.parent,[]);groups.get(o.parent).push(o);}
@@ -1490,10 +1642,15 @@ function nbInitSubs(d){
       const rel=t=>{placeObj(o,t);return [o.pos[0]-hp[0],o.pos[1]-hp[1],(o.z||0)-hz];};
       host.pos=hp;host.z=hz; // родитель не двигается, пока считаем «рельсы»
       const a=rel(d-hh),c=rel(d+hh),p=rel(d);
-      e.add(gms[sats.indexOf(o)],p,[(c[0]-a[0])/(2*hh),(c[1]-a[1])/(2*hh),(c[2]-a[2])/(2*hh)]);
+      let pp=p,vv=[(c[0]-a[0])/(2*hh),(c[1]-a[1])/(2*hh),(c[2]-a[2])/(2*hh)];
+      if(o.id==='moon'&&host.id==='earth'){[pp,vv]=nbTilt(p,vv,5.145*Math.PI/180,(125.0445479-.0529538083*d)*Math.PI/180);}
+      e.add(gms[sats.indexOf(o)],pp,vv);
     }
     e.barycentre();e.t=d;
     if(base)e.tide={gm:NB_GMSUN,R:[-base[0],-base[1],-base[2]]};
+    const jd=NB_J2[host.id],pb=typeof PB!=='undefined'&&PB[host.id];
+    if(jd&&pb)e.j2def={c:gmH*jd[0]*Math.pow(jd[1]/149597870.7,2),k:pb.n};
+    e.j2=PHYS.j2&&e.j2def?e.j2def:null;e.gr=PHYS.gr?NB_C:0;e.adapt=false;
     NBS.subs.push({host,sats,e,dt:Math.min(NB_STEP,Pmin/50),helio:!!base});
   }
 }
@@ -1521,17 +1678,29 @@ function nbBeltStep(dt,s){
 }
 function nbApply(d){
   if(!NBS.eng||Math.abs(d-NBS.eng.t)>NB_GAP)nbInit(d);
-  const e=NBS.eng;e.advanceTo(d,NB_STEP);
+  const e=NBS.eng;e.advanceTo(d,NB_STEP);if(NBS.eph===undefined)NBS.eph=0;
   const s=e.x[0];
   for(const id in NBS.idx){nbSet(byId[id],e.x[NBS.idx[id]],s);}
+  if(NBS.lag&&NBS.lag.length){const ie=NBS.idx.earth,E=[0,1,2].map(i=>e.x[ie][i]-s[i]),V=[0,1,2].map(i=>e.v[ie][i]-e.v[0][i]);
+    for(const L of NBS.lag){const k=NBS.idx[L.o.id];
+      if(d-L.t>=20){const st=nbLagState(L.o,d,E,V);
+        L.dv+=Math.hypot(e.v[k][0]-st[1][0]-e.v[0][0],e.v[k][1]-st[1][1]-e.v[0][1],e.v[k][2]-st[1][2]-e.v[0][2])*KM_AU/86400*1000; // м/с
+        for(let q=0;q<3;q++){e.x[k][q]=st[0][q]+s[q];e.v[k][q]=st[1][q]+e.v[0][q];}L.t=d;L.n++;}
+      const p=L.o.pos,z=L.o.z;placeObj(L.o,d);L.o.pos=p;L.o.z=z; // обновляет вспомогательные поля рисования
+    }}
+
   // двойная звезда
   const Bn=NBS.bin;
-  if(Bn){Bn.e.advanceTo(d,Bn.dt);nbSet(Bn.A,Bn.e.x[0],[0,0,0]);nbSet(Bn.B,Bn.e.x[1],[0,0,0]);}
+  if(Bn){Bn.e.advanceTo(d,Bn.dt);{const sh=[Bn.b0[0]-BAR[0],Bn.b0[1]-BAR[1],Bn.b0[2]-BAR[2]];nbSet(Bn.A,Bn.e.x[0],sh);nbSet(Bn.B,Bn.e.x[1],sh);}}
   // подсистемы спутников
   for(const S of NBS.subs){
     const e2=S.e;
     let base;
-    if(S.helio){base=nbSysBase(S.host,s);e2.tide.R=[-base[0],-base[1],-base[2]];}
+    if(S.helio){base=nbSysBase(S.host,s);e2.tide.R=[-base[0],-base[1],-base[2]];
+      // остальные планеты тоже возмущают спутники (Юпитер, Венера…): положение относительно планеты-хозяина
+      if(!S.xl){S.xl=Object.keys(NBS.idx).filter(id=>NB_RATIO[id]&&byId[id].cat==='planet'&&id!==S.host.id).map(id=>({id,gm:NB_GMSUN/NB_RATIO[id],R:[0,0,0]}));e2.ext=S.xl;}
+      const kh=NBS.idx[S.host.id],xh=e.x[kh];
+      for(const q of S.xl){const xp=e.x[NBS.idx[q.id]];q.R[0]=xp[0]-xh[0];q.R[1]=xp[1]-xh[1];q.R[2]=xp[2]-xh[2];}}
     else{ if(S.host.mode!=='bin')placeObj(S.host,d); base=[S.host.pos[0],S.host.pos[1],S.host.z||0]; }
     e2.advanceTo(d,S.dt);
     const hb=base;
@@ -1554,7 +1723,7 @@ const GERR=[];window.GERR=GERR;window.GLOST=0;
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,DPR=1;
-const MIN_PPA=0.0002, MAX_PPA=1e12, AU_LY=63241.08;
+const MIN_PPA=0.00000008, MAX_PPA=1e12, AU_LY=63241.08;
 const cam={x:0,y:0,ppa:12};      // центр обзора (а.е.) и пикселей на а.е.
 const SLOW=1/24; // по умолчанию 1 час симуляции за секунду
 let follow=null, tsim=dayNow(), speed=SLOW, paused=false, flight=null, auto=true, rateS=SLOW;
@@ -1977,7 +2146,7 @@ function initGL(){
 }
 // Угол поворота тела: оборот за настоящий период вращения в симулируемом времени; у спутников всегда одна сторона к планете
 function spinOf(b){
-  if(b.rot){const T=2*Math.PI;return ((((T*tsim/b.rot)%T)+T)%T)+(b.ph||0);}
+  if(b.rot){const T=2*Math.PI;return ((((T*(tsim-DT_TDB)/b.rot)%T)+T)%T)+(b.ph||0);}
   if(b.mode==='moon'&&b.th!==undefined)return b.th+(b.ph||0);
   return b.ph||0;
 }
@@ -2765,7 +2934,7 @@ MARKS.filter(m=>m.n!=='Меркурий'&&m.n!=='Гелиопауза').forEach(
 
 // ---- время ----
 const dateEl=$('date'),pp=$('pp');
-const dtxt=()=>{const d=new Date(J2000+tsim*864e5);return '<b>'+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</b><i>'+d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+'</i>';};
+const dtxt=()=>{const d=new Date(J2000+(tsim-DT_TDB)*864e5);return '<b>'+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</b><i>'+d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+'</i>';};
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;auto=false;paused=false;pp.textContent='⏸';sync();});
 $('auto').onclick=()=>{auto=true;paused=false;pp.textContent='⏸';sync();};
 function sync(){document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',!auto&&Math.abs(+b.dataset.sp-speed)<1e-7&&!paused));$('auto').classList.toggle('on',auto&&!paused);}
@@ -2920,7 +3089,7 @@ cv.addEventListener('wheel',tourStop,{passive:true});
 
 // ---- нижняя док-панель и меню «⋯» ----
 function showDock(m){
-  dockMode=m;rail.hidden=m!=='sea';$('musp').hidden=m!=='mus';$('setp').hidden=m!=='set';document.body.classList.toggle('mus',m==='mus'||m==='sim'||m==='set');
+  dockMode=m;rail.hidden=m!=='sea';$('musp').hidden=m!=='mus';{const sp0=$('setp'),was=sp0.hidden;sp0.hidden=m!=='set';if(m==='set'&&was)sp0.scrollTop=0;}document.body.classList.toggle('mus',m==='mus'||m==='sim'||m==='set');
   {const sp=$('simp');if(sp){sp.hidden=m!=='sim';if(m==='sim')simStart();else simStop();}}
   $('dsim').classList.toggle('on',m==='sim');$('dset').classList.toggle('on',m==='set');
   $('dsea').classList.toggle('on',m==='sea');$('dmus').classList.toggle('on',m==='mus');
@@ -3242,7 +3411,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   // ---- блок настроек ----
   const setp=$('setp'),blk=document.createElement('div');
   blk.innerHTML='<div class="mh">Графика</div><div class="grp">'
-   +'<div class="lbl">Пресет графики</div><div class="seg" id="sSq"><button data-v="0">Авто</button><button data-v="1">Быстро</button><button data-v="2">Красиво</button></div>'
+   +'<div class="lbl">Пресет графики</div><div class="seg" id="sSq"><button data-v="-1">Свои</button><button data-v="1">Быстро</button><button data-v="2">Красиво</button></div>'
    +'<button class="tg" id="sFps"><span class="st"><b>Счётчик FPS</b><i>Кадры в секунду и время кадра поверх экрана</i></span></button>'
    +'<div class="lbl">Текстуры планет</div><div class="seg" id="sTex"><button data-v="0">Авто</button><button data-v="1">Стандарт</button><button data-v="2">Макс. 8K</button></div><p class="note" id="texNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
    +'<div class="lbl">Разрешение отрисовки</div><div class="seg" id="sRes"><button data-v="0">Авто</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button><button data-v="3">Макс.</button></div>'
@@ -3258,7 +3427,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   $('hdrNote').textContent=GFX.hdrDisp?'Дисплей поддерживает HDR: яркие блики выходят за пределы белого':(GFX.p3?'Дисплей с широким цветом P3: насыщеннее цвета. HDR-яркости на этом экране нет':'Широкий цвет не поддерживается этим экраном');
   const sync=()=>{
     $('sBg').classList.toggle('on',GFX.bg);$('sOrb').classList.toggle('on',GFX.orb);$('sLab').classList.toggle('on',GFX.lab);
-    $('sSq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.preset));
+    $('sSq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.preset||(+b.dataset.v===-1&&GFX.preset<=0)));
     for(const id of ['sBg','sOrb','sLab']){$(id).setAttribute('role','switch');$(id).setAttribute('aria-checked',$(id).classList.contains('on'));}
     $('sFps').classList.toggle('on',GFX.fps);$('sBloom').classList.toggle('on',GFX.bloom);$('sHdr').classList.toggle('on',GFX.hdr);
     $('sRes').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.res));
@@ -3284,7 +3453,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
     if(window.texApply)texApply();GFX.applyRes();GFX.applyHdr();
   };
   const custom=()=>{GFX.preset=-1;lsSet('ss_pre','-1');};
-  $('sSq').onclick=e=>{const b=e.target.closest('button');if(!b)return;GFX.setPreset(+b.dataset.v);sync();};
+  $('sSq').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;if(v<0)custom();else GFX.setPreset(v);sync();};
   $('sBg').onclick=()=>{custom();GFX.bg=!GFX.bg;lsSet('ss_bg',GFX.bg?'1':'0');sync();};
   $('sOrb').onclick=()=>{custom();GFX.orb=!GFX.orb;lsSet('ss_orb',GFX.orb?'1':'0');sync();};
   $('sLab').onclick=()=>{custom();GFX.lab=!GFX.lab;lsSet('ss_lab',GFX.lab?'1':'0');sync();};
@@ -3377,7 +3546,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   Object.keys(secs).forEach(k=>{if(!['Оформление','Графика','Качество','Карта','Вибрация интерфейса','Вибрация музыки','Универсальный доступ','Устройство'].includes(k))secs[k].n.forEach(n=>setp.appendChild(n));});
 })();
 // ===== Языки: русский, English, Қазақша; приветственный экран =====
-const I18N={en:{"Солнечная система": "Solar System", "Система": "System", "Поиск": "Search", "Меню": "Menu", "Экскурсия": "Tour", "Наклон": "Tilt", "Вид сбоку": "Side view", "Вид сверху": "Top view", "Следы": "Trails", "Сравнение размеров": "Size comparison", "Скрыть интерфейс": "Hide interface", "Показать интерфейс": "Show interface", "Вся система": "Whole system", "Вся система (Home)": "Whole system (Home)", "Поиск ( / )": "Search ( / )", "Музыка (M)": "Music (M)", "Симуляция (B)": "Simulation (B)", "Музыка": "Music", "Симуляция": "Simulation", "Настройки": "Settings", "Боковая панель": "Sidebar", "К облаку Оорта": "To the Oort cloud", "К α Центавра": "To α Centauri", "Читать в Википедии": "Read on Wikipedia", "Закрыть": "Close", "О звезде": "About the star", "О планете": "About the planet", "ⓘ О планете": "ⓘ About the planet", "О карликовой планете": "About the dwarf planet", "О спутнике": "About the moon", "Об экзопланете": "About the exoplanet", "О комете": "About the comet", "О зонде": "About the probe", "Об аппарате": "About the spacecraft", "О телескопе": "About the telescope", "О теле": "About the body", "Вокруг": "Orbits", "Расстояние от центра": "Distance from center", "Период обращения": "Orbital period", "Масса": "Mass", "Температура (расчёт)": "Temperature (calculated)", "Положение": "Position", "От Земли": "From Earth", "От Солнца": "From the Sun", "Свет идёт": "Light travels", "Сигнал до Земли": "Signal to Earth", "Модель": "Model", "Наклон орбиты": "Orbital inclination", "Ближе всего": "Closest", "Дальше всего": "Farthest", "Период": "Period", "Диаметр": "Diameter", "Сутки": "Day length", "Спутники": "Moons", "★ В закладках": "★ Bookmarked", "☆ В закладки": "☆ Bookmark", "Поиск по телам": "Search bodies", "Ничего не найдено": "Nothing found", "Закладки": "Bookmarks", "Звёзды": "Stars", "Оформление, графика, звук и карта": "Appearance, graphics, sound and map", "Вибрация интерфейса": "Interface haptics", "Вибрация": "Haptics", "Отклик при нажатиях и жестах": "Feedback on taps and gestures", "Слабая": "Light", "Средняя": "Medium", "Сильная": "Strong", "Вибрация музыки": "Music haptics", "В такт музыке": "In time with music", "Кики, клэпы и басы отдаются в руку": "Kicks, claps and bass are felt in your hand", "Карта": "Map", "Следы планет": "Planet trails", "Хвосты за движущимися телами": "Tails behind moving bodies", "Оформление": "Appearance", "Тема": "Theme", "Как в системе": "System", "Тёмная": "Dark", "Светлая": "Light", "Универсальный доступ": "Accessibility", "Уменьшить движение": "Reduce motion", "Мгновенные перелёты камеры, без автоповорота и плавных переходов": "Instant camera moves, no auto-rotation or smooth transitions", "Крупный текст": "Large text", "Увеличивает панели, подписи и списки": "Enlarges panels, labels and lists", "Повышенная контрастность": "High contrast", "Непрозрачные панели с чёткими границами": "Opaque panels with clear borders", "Меньше прозрачности": "Reduce transparency", "Отключает размытие за панелями": "Turns off blur behind panels", "Графика": "Graphics", "Пресет графики": "Graphics preset", "Авто": "Auto", "Быстро": "Fast", "Красиво": "Beautiful", "Счётчик FPS": "FPS counter", "Кадры в секунду и время кадра поверх экрана": "Frames per second and frame time over the screen", "Текстуры планет": "Planet textures", "Стандарт": "Standard", "Максимум (8K)": "Maximum (8K)", "Разрешение отрисовки": "Render resolution", "Макс.": "Max", "Лимит кадров": "Frame limit", "Без лимита": "Unlimited", "Звёзды, пояса и облако Оорта": "Stars, belts and the Oort cloud", "Фон из частиц на карте. Выключите для скорости": "Particle background on the map. Turn off for speed", "Линии орбит": "Orbit lines", "Траектории планет и малых тел": "Paths of planets and small bodies", "Подписи объектов": "Object labels", "Названия рядом с телами": "Names next to bodies", "Свечение": "Glow", "Мягкое сияние звёзд и дисков в симуляциях": "Soft glow of stars and discs in simulations", "Широкий цвет и HDR": "Wide color and HDR", "Качество": "Quality", "Устройство": "Device", "Диагностика": "Diagnostics", "Диагностика устройства": "Device diagnostics", "Безопасные зоны, видеокарта, платформа — для отчёта о работе": "Safe areas, GPU, platform: for a bug report", "Копировать": "Copy", "Скопировано": "Copied", "Космический фон": "Cosmic ambience", "Тихий неспешный звук": "Quiet, slow sound", "Звуковой фон": "Sound background", "Язык": "Language", "Заново": "Restart", "Пауза": "Pause", "Играть": "Play", "Стоп": "Stop", "Скорость": "Speed", "Вращение": "Rotation", "Большой взрыв": "Big Bang", "Столкновение галактик": "Galaxy collision", "Рождение системы": "Birth of the system", "Чёрная дыра": "Black hole", "Млечный Путь": "Milky Way", "Конструктор трека": "Track builder", "Темп": "Tempo", "Случайно": "Random", "Секвенсор": "Sequencer", "Такт 1": "Bar 1", "Такт 2": "Bar 2", "Очистить": "Clear", "Заготовки": "Presets", "Драмкит": "Drum kit", "Кик": "Kick", "Снейр": "Snare", "Клэп": "Clap", "Хэт": "Hat", "Откр. хэт": "Open hat", "Краш": "Crash", "Том": "Tom", "808 бас": "808 bass", "Клэпы": "Claps", "Хай-хэты": "Hi-hats", "Басы": "Basses", "Мелодия": "Melody", "Пады": "Pads", "▶ Играть": "▶ Play", "❚❚ Стоп": "❚❚ Stop", "Акустика": "Acoustic", "Лоу-фай": "Lo-fi", "Трэп": "Trap", "Хаус": "House", "Рок": "Rock", "Электро": "Electro", "Фоновая музыка для просмотра системы": "Background music for exploring the system", "Сейчас играет:": "Now playing:", "На паузе:": "Paused:", "Эмбиент": "Ambient", "Ритм": "Rhythm", "Фортепиано": "Piano", "Солнце": "Sun", "Меркурий": "Mercury", "Венера": "Venus", "Земля": "Earth", "Земля и Луна": "Earth and Moon", "Луна": "Moon", "Марс": "Mars", "Юпитер": "Jupiter", "Сатурн": "Saturn", "Уран": "Uranus", "Нептун": "Neptune", "Плутон": "Pluto", "Церера": "Ceres", "Эрида": "Eris", "Макемаке": "Makemake", "Хаумеа": "Haumea", "Фобос": "Phobos", "Деймос": "Deimos", "Ио": "Io", "Европа": "Europa", "Ганимед": "Ganymede", "Каллисто": "Callisto", "Титан": "Titan", "Энцелад": "Enceladus", "Тритон": "Triton", "Харон": "Charon", "Вояджер-1": "Voyager 1", "Вояджер-2": "Voyager 2", "Альфа Центавра": "Alpha Centauri", "Проксима Центавра": "Proxima Centauri", "Облако Оорта": "Oort cloud", "Приветствие": "Welcome", "Добро пожаловать": "Welcome", "Живая модель Солнечной системы, чужих звёзд и Галактики": "A living model of the Solar System, other stars and the Galaxy", "Выберите язык": "Choose your language", "Выберите, как приложению рисовать космос. Это можно изменить в настройках": "Choose how the app draws space. You can change this later in Settings", "Подберёт качество под устройство": "Matches quality to your device", "Плавно и экономно, без свечения и фона": "Smooth and light, no glow or background", "Максимум деталей, 8K-текстуры, свечение": "Maximum detail, 8K textures, glow", "Звук и отклик": "Sound and haptics", "Включите то, что хотите. Всё меняется позже в настройках": "Turn on what you like. Everything can be changed later in Settings", "Далее": "Next", "Назад": "Back", "Пропустить": "Skip", "Начать": "Start", "Готово": "Done", "Всё готово": "All set", "Колесо или щипок — масштаб, перетаскивание — сдвиг. Нажмите на планету, чтобы узнать о ней больше": "Scroll or pinch to zoom, drag to pan. Tap a planet to learn more", "Описания тел пока только на русском": "Descriptions of bodies are currently in Russian only", "Космический фон: тихий звук": "Cosmic ambience: quiet sound"}};
+const I18N={en:{"Свои": "Custom", "Солнечная система": "Solar System", "Система": "System", "Поиск": "Search", "Меню": "Menu", "Экскурсия": "Tour", "Наклон": "Tilt", "Вид сбоку": "Side view", "Вид сверху": "Top view", "Следы": "Trails", "Сравнение размеров": "Size comparison", "Скрыть интерфейс": "Hide interface", "Показать интерфейс": "Show interface", "Вся система": "Whole system", "Вся система (Home)": "Whole system (Home)", "Поиск ( / )": "Search ( / )", "Музыка (M)": "Music (M)", "Симуляция (B)": "Simulation (B)", "Музыка": "Music", "Симуляция": "Simulation", "Настройки": "Settings", "Боковая панель": "Sidebar", "К облаку Оорта": "To the Oort cloud", "К α Центавра": "To α Centauri", "Читать в Википедии": "Read on Wikipedia", "Закрыть": "Close", "О звезде": "About the star", "О планете": "About the planet", "ⓘ О планете": "ⓘ About the planet", "О карликовой планете": "About the dwarf planet", "О спутнике": "About the moon", "Об экзопланете": "About the exoplanet", "О комете": "About the comet", "О зонде": "About the probe", "Об аппарате": "About the spacecraft", "О телескопе": "About the telescope", "О теле": "About the body", "Вокруг": "Orbits", "Расстояние от центра": "Distance from center", "Период обращения": "Orbital period", "Масса": "Mass", "Температура (расчёт)": "Temperature (calculated)", "Положение": "Position", "От Земли": "From Earth", "От Солнца": "From the Sun", "Свет идёт": "Light travels", "Сигнал до Земли": "Signal to Earth", "Модель": "Model", "Наклон орбиты": "Orbital inclination", "Ближе всего": "Closest", "Дальше всего": "Farthest", "Период": "Period", "Диаметр": "Diameter", "Сутки": "Day length", "Спутники": "Moons", "★ В закладках": "★ Bookmarked", "☆ В закладки": "☆ Bookmark", "Поиск по телам": "Search bodies", "Ничего не найдено": "Nothing found", "Закладки": "Bookmarks", "Звёзды": "Stars", "Оформление, графика, звук и карта": "Appearance, graphics, sound and map", "Вибрация интерфейса": "Interface haptics", "Вибрация": "Haptics", "Отклик при нажатиях и жестах": "Feedback on taps and gestures", "Слабая": "Light", "Средняя": "Medium", "Сильная": "Strong", "Вибрация музыки": "Music haptics", "В такт музыке": "In time with music", "Кики, клэпы и басы отдаются в руку": "Kicks, claps and bass are felt in your hand", "Карта": "Map", "Следы планет": "Planet trails", "Хвосты за движущимися телами": "Tails behind moving bodies", "Оформление": "Appearance", "Тема": "Theme", "Как в системе": "System", "Тёмная": "Dark", "Светлая": "Light", "Универсальный доступ": "Accessibility", "Уменьшить движение": "Reduce motion", "Мгновенные перелёты камеры, без автоповорота и плавных переходов": "Instant camera moves, no auto-rotation or smooth transitions", "Крупный текст": "Large text", "Увеличивает панели, подписи и списки": "Enlarges panels, labels and lists", "Повышенная контрастность": "High contrast", "Непрозрачные панели с чёткими границами": "Opaque panels with clear borders", "Меньше прозрачности": "Reduce transparency", "Отключает размытие за панелями": "Turns off blur behind panels", "Графика": "Graphics", "Пресет графики": "Graphics preset", "Авто": "Auto", "Быстро": "Fast", "Красиво": "Beautiful", "Счётчик FPS": "FPS counter", "Кадры в секунду и время кадра поверх экрана": "Frames per second and frame time over the screen", "Текстуры планет": "Planet textures", "Стандарт": "Standard", "Максимум (8K)": "Maximum (8K)", "Разрешение отрисовки": "Render resolution", "Макс.": "Max", "Лимит кадров": "Frame limit", "Без лимита": "Unlimited", "Звёзды, пояса и облако Оорта": "Stars, belts and the Oort cloud", "Фон из частиц на карте. Выключите для скорости": "Particle background on the map. Turn off for speed", "Линии орбит": "Orbit lines", "Траектории планет и малых тел": "Paths of planets and small bodies", "Подписи объектов": "Object labels", "Названия рядом с телами": "Names next to bodies", "Свечение": "Glow", "Мягкое сияние звёзд и дисков в симуляциях": "Soft glow of stars and discs in simulations", "Широкий цвет и HDR": "Wide color and HDR", "Качество": "Quality", "Устройство": "Device", "Диагностика": "Diagnostics", "Диагностика устройства": "Device diagnostics", "Безопасные зоны, видеокарта, платформа — для отчёта о работе": "Safe areas, GPU, platform: for a bug report", "Копировать": "Copy", "Скопировано": "Copied", "Космический фон": "Cosmic ambience", "Тихий неспешный звук": "Quiet, slow sound", "Звуковой фон": "Sound background", "Язык": "Language", "Заново": "Restart", "Пауза": "Pause", "Играть": "Play", "Стоп": "Stop", "Скорость": "Speed", "Вращение": "Rotation", "Большой взрыв": "Big Bang", "Столкновение галактик": "Galaxy collision", "Рождение системы": "Birth of the system", "Чёрная дыра": "Black hole", "Млечный Путь": "Milky Way", "Конструктор трека": "Track builder", "Темп": "Tempo", "Случайно": "Random", "Секвенсор": "Sequencer", "Такт 1": "Bar 1", "Такт 2": "Bar 2", "Очистить": "Clear", "Заготовки": "Presets", "Драмкит": "Drum kit", "Кик": "Kick", "Снейр": "Snare", "Клэп": "Clap", "Хэт": "Hat", "Откр. хэт": "Open hat", "Краш": "Crash", "Том": "Tom", "808 бас": "808 bass", "Клэпы": "Claps", "Хай-хэты": "Hi-hats", "Басы": "Basses", "Мелодия": "Melody", "Пады": "Pads", "▶ Играть": "▶ Play", "❚❚ Стоп": "❚❚ Stop", "Акустика": "Acoustic", "Лоу-фай": "Lo-fi", "Трэп": "Trap", "Хаус": "House", "Рок": "Rock", "Электро": "Electro", "Фоновая музыка для просмотра системы": "Background music for exploring the system", "Сейчас играет:": "Now playing:", "На паузе:": "Paused:", "Эмбиент": "Ambient", "Ритм": "Rhythm", "Фортепиано": "Piano", "Солнце": "Sun", "Меркурий": "Mercury", "Венера": "Venus", "Земля": "Earth", "Земля и Луна": "Earth and Moon", "Луна": "Moon", "Марс": "Mars", "Юпитер": "Jupiter", "Сатурн": "Saturn", "Уран": "Uranus", "Нептун": "Neptune", "Плутон": "Pluto", "Церера": "Ceres", "Эрида": "Eris", "Макемаке": "Makemake", "Хаумеа": "Haumea", "Фобос": "Phobos", "Деймос": "Deimos", "Ио": "Io", "Европа": "Europa", "Ганимед": "Ganymede", "Каллисто": "Callisto", "Титан": "Titan", "Энцелад": "Enceladus", "Тритон": "Triton", "Харон": "Charon", "Вояджер-1": "Voyager 1", "Вояджер-2": "Voyager 2", "Альфа Центавра": "Alpha Centauri", "Проксима Центавра": "Proxima Centauri", "Облако Оорта": "Oort cloud", "Приветствие": "Welcome", "Добро пожаловать": "Welcome", "Живая модель Солнечной системы, чужих звёзд и Галактики": "A living model of the Solar System, other stars and the Galaxy", "Выберите язык": "Choose your language", "Выберите, как приложению рисовать космос. Это можно изменить в настройках": "Choose how the app draws space. You can change this later in Settings", "Подберёт качество под устройство": "Matches quality to your device", "Плавно и экономно, без свечения и фона": "Smooth and light, no glow or background", "Максимум деталей, 8K-текстуры, свечение": "Maximum detail, 8K textures, glow", "Звук и отклик": "Sound and haptics", "Включите то, что хотите. Всё меняется позже в настройках": "Turn on what you like. Everything can be changed later in Settings", "Далее": "Next", "Назад": "Back", "Пропустить": "Skip", "Начать": "Start", "Готово": "Done", "Всё готово": "All set", "Колесо или щипок — масштаб, перетаскивание — сдвиг. Нажмите на планету, чтобы узнать о ней больше": "Scroll or pinch to zoom, drag to pan. Tap a planet to learn more", "Описания тел пока только на русском": "Descriptions of bodies are currently in Russian only", "Космический фон: тихий звук": "Cosmic ambience: quiet sound"}};
 Object.assign(I18N.en,{'Макс. 8K':'Max 8K','Бас, мелодия и пады':'Bass, melody and pads','Такт 3':'Bar 3','Такт 4':'Bar 4','Добавить такт':'Add bar'});
 let LANG='ru';try{LANG=localStorage.getItem('ss_lang')||'';}catch(_){}
 if(!I18N[LANG]&&LANG!=='ru'){const nl=(navigator.language||'ru').slice(0,2);LANG=(nl==='ru'||nl==='uk'||nl==='be'||nl==='kk')?'ru':'en';}
@@ -4049,7 +4218,7 @@ function mpRnd(seed){let a=seed||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.i
 function mpCover(cv,title,img,sz){
   const W=cv.width=cv.height=sz||640,c=cv.getContext('2d');
   if(img){const r=Math.max(W/img.width,W/img.height),w=img.width*r,h=img.height*r;c.drawImage(img,(W-w)/2,(W-h)/2,w,h);return;}
-  const H=mpHash(title||'a'),R=mpRnd(H),st=H%8,h0=R()*360,h1=(h0+50+R()*130)%360,h2=(h1+40+R()*90)%360;
+  const H=mpHash(title||'a'),R=mpRnd(H),st=({'Тишина космоса':8,'Пульсары и орбиты':9,'Лунное фортепиано':10,'Sound background':11,'Звуковой фон':11})[title]||H%8,h0=R()*360,h1=(h0+50+R()*130)%360,h2=(h1+40+R()*90)%360;
   const hs=(h,s,l,a)=>'hsla('+h+','+s+'%,'+l+'%,'+(a==null?1:a)+')';
   const lin=(x0,y0,x1,y1,st2)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st2.forEach((q,i)=>g.addColorStop(i/(st2.length-1),q));return g;};
   const glow=(x,y,r,col,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.3);c.fill();};
@@ -4083,10 +4252,39 @@ function mpCover(cv,title,img,sz){
   }else if(st===6){ // затмение
     c.fillStyle=lin(0,0,0,W,[hs(h0,60,10),hs(h1,70,26)]);c.fillRect(0,0,W,W);stars(60);const x=W/2,y=W*(.42+R()*.1),r=W*.24;
     glow(x,y,r*2.1,hs(h2,95,62,'A'),.6);c.lineWidth=W*.012;c.strokeStyle=hs(h2,95,85,.9);c.beginPath();c.arc(x,y,r*1.02,0,6.3);c.stroke();c.fillStyle='#000';c.beginPath();c.arc(x,y,r,0,6.3);c.fill();
+  }else if(st===8){ // галактика
+    c.fillStyle=lin(0,0,W,W,['#05060f','#0b0a1c']);c.fillRect(0,0,W,W);stars(160);c.globalCompositeOperation='lighter';
+    glow(W/2,W/2,W*.42,'rgba(120,110,255,A)',.28);glow(W/2,W/2,W*.12,'rgba(255,225,190,A)',.9);
+    for(let arm=0;arm<3;arm++)for(let i=0;i<900;i++){const t=i/900,a=t*5.2+arm*2.094+R()*.35,r=W*(.04+t*.4)*(1+R()*.12),x=W/2+Math.cos(a)*r,y=W/2+Math.sin(a)*r*.55;
+      const rot=-.5,xx=W/2+(x-W/2)*Math.cos(rot)-(y-W/2)*Math.sin(rot),yy=W/2+(x-W/2)*Math.sin(rot)+(y-W/2)*Math.cos(rot);
+      c.fillStyle='hsla('+(215+t*90|0)+',90%,'+(78-t*28|0)+'%,'+(.5*(1-t*.6))+')';c.beginPath();c.arc(xx,yy,(.7+R()*1.5)*W/640,0,6.3);c.fill();}
+    c.globalCompositeOperation='source-over';
+  }else if(st===9){ // пульсар
+    c.fillStyle=lin(0,0,0,W,['#04060f','#0a1530']);c.fillRect(0,0,W,W);stars(110);
+    c.save();c.translate(W/2,W/2);c.rotate(-.55);c.globalCompositeOperation='lighter';
+    for(const s of[-1,1]){const g=c.createLinearGradient(0,0,0,s*W*.62);g.addColorStop(0,'rgba(140,200,255,.65)');g.addColorStop(1,'rgba(140,200,255,0)');c.fillStyle=g;c.beginPath();c.moveTo(-W*.012,0);c.lineTo(W*.07*s,s*W*.62);c.lineTo(-W*.07*s,s*W*.62);c.lineTo(W*.012,0);c.closePath();c.fill();}
+    c.restore();c.globalCompositeOperation='lighter';c.lineWidth=2*W/640;
+    for(let i=1;i<=6;i++){c.strokeStyle='rgba(150,190,255,'+(.28-i*.035)+')';c.beginPath();c.ellipse(W/2,W/2,W*i*.075,W*i*.04,-.55,0,6.3);c.stroke();}
+    glow(W/2,W/2,W*.2,'rgba(190,225,255,A)',.9);c.fillStyle='#fff';c.beginPath();c.arc(W/2,W/2,W*.022,0,6.3);c.fill();c.globalCompositeOperation='source-over';
+  }else if(st===10){ // лунный горизонт и Земля
+    c.fillStyle=lin(0,0,0,W,['#010208','#0a1226']);c.fillRect(0,0,W,W);stars(140);
+    const ex=W*.68,ey=W*.3,er=W*.12;glow(ex,ey,er*2.4,'rgba(110,170,255,A)',.35);
+    let g=c.createRadialGradient(ex-er*.4,ey-er*.4,er*.1,ex,ey,er);g.addColorStop(0,'#9fd0ff');g.addColorStop(.55,'#2f6bd1');g.addColorStop(1,'#07163a');c.fillStyle=g;c.beginPath();c.arc(ex,ey,er,0,6.3);c.fill();
+    c.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<5;i++){c.beginPath();c.ellipse(ex+(R()-.5)*er,ey+(R()-.5)*er*1.2,er*(.2+R()*.3),er*.07,R(),0,6.3);c.fill();}
+    g=c.createLinearGradient(0,W*.62,0,W);g.addColorStop(0,'#cfd3dc');g.addColorStop(1,'#2b2e38');c.fillStyle=g;c.beginPath();c.ellipse(W*.4,W*1.55,W*1.3,W*.95,0,0,6.3);c.fill();
+    for(let i=0;i<14;i++){const x=W*(.05+R()*.9),y=W*(.7+R()*.28),r=W*(.015+R()*.05);c.fillStyle='rgba(40,44,56,.35)';c.beginPath();c.ellipse(x,y,r*1.6,r*.5,0,0,6.3);c.fill();c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=W/320;c.beginPath();c.ellipse(x,y-r*.1,r*1.6,r*.5,0,Math.PI,6.3);c.stroke();}
+  }else if(st===11){ // звуковое кольцо
+    c.fillStyle=lin(0,0,W,W,['#150a2e','#062a3a']);c.fillRect(0,0,W,W);stars(60);c.globalCompositeOperation='lighter';glow(W/2,W/2,W*.45,'rgba(150,90,255,A)',.35);
+    const N=96;for(let i=0;i<N;i++){const a=i/N*6.2832,l=W*(.05+.17*Math.abs(Math.sin(i*.37)*Math.cos(i*.11+1))+.03*R()),r0=W*.22;
+      c.strokeStyle='hsla('+(180+i/N*140|0)+',95%,65%,.9)';c.lineWidth=W*.012;c.lineCap='round';c.beginPath();c.moveTo(W/2+Math.cos(a)*r0,W/2+Math.sin(a)*r0);c.lineTo(W/2+Math.cos(a)*(r0+l),W/2+Math.sin(a)*(r0+l));c.stroke();}
+    c.globalCompositeOperation='source-over';c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=W/320;c.beginPath();c.arc(W/2,W/2,W*.2,0,6.3);c.stroke();
   }else{ // волны
     c.fillStyle=lin(0,0,0,W,[hs(h0,70,12),hs(h1,75,30)]);c.fillRect(0,0,W,W);
     for(let k=0;k<7;k++){const y0=W*(.2+k*.11),amp=W*(.03+R()*.05),ph=R()*6;c.fillStyle=hs((h0+k*18)%360,70,18+k*6,.75);c.beginPath();c.moveTo(0,W);for(let x=0;x<=W;x+=8)c.lineTo(x,y0+Math.sin(x/W*(2.5+k*.5)+ph)*amp);c.lineTo(W,W);c.fill();}
   }
+  // виньетка и зерно
+  {const v=c.createRadialGradient(W/2,W/2,W*.35,W/2,W/2,W*.78);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.38)');c.fillStyle=v;c.fillRect(0,0,W,W);
+   const n=Math.round(W*W/90);for(let i=0;i<n;i++){c.fillStyle='rgba('+(R()<.5?'255,255,255':'0,0,0')+','+(.03+R()*.05)+')';c.fillRect(R()*W,R()*W,W/420+.6,W/420+.6);}}
   // мягкий блик сверху
   c.fillStyle=lin(0,0,0,W,['rgba(255,255,255,.08)','rgba(255,255,255,0)']);c.fillRect(0,0,W,W*.5);
 }
@@ -4372,7 +4570,7 @@ $('musp').addEventListener('change',e=>{
 (function(){const o=bldStart;bldStart=function(){mpPauseFile();const S=mpS();S.kind='gen';return o.apply(this,arguments);};})();
 musUI();mpScan();
 $('mqs').hidden=false;mpRender(true);
-$('dmus').addEventListener('click',()=>{setTimeout(()=>{if(!$('musp').hidden){const S=mpS();S.lv='root';S.sopen=false;S.q='';$('mqin').value='';$('mqs').hidden=false;mpRender(true);$('mqs').scrollTop=0;}},0);});
+$('dmus').addEventListener('click',()=>{setTimeout(()=>{if(!$('musp').hidden&&!$('mqs').hidden)mpRender(true);},0);});
 
 // ---- вибрация в такт: для встроенных треков и для файлов ----
 function mpTap(){
@@ -5113,4 +5311,220 @@ function simStart(){
 function simStop(){simRun=false;}
 simTop.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)simSet(b.dataset.s);});
 addEventListener('resize',()=>{if(simRun){SW=innerWidth;SH=innerHeight;glSize();}});
+// ---- вступительная заставка: белые точки поднимаются снизу вверх и складываются в слово Aphelion ----
+(function(){
+  if(window.__intro)return;window.__intro=1;
+  const rm=!!(window.A11Y&&A11Y.rm)||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const ov=document.createElement('div');ov.id='intro';
+  ov.style.cssText='position:fixed;inset:0;z-index:3000;background:#000;transition:opacity .55s ease;touch-action:none';
+  const cv=document.createElement('canvas');cv.style.cssText='width:100%;height:100%;display:block';ov.appendChild(cv);
+  document.body.appendChild(ov);
+  let done=false;function end(){if(done)return;done=true;ov.style.opacity='0';ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),650);}
+  if(rm){setTimeout(end,350);return;}
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.width=Math.round(innerWidth*dpr),H=cv.height=Math.round(innerHeight*dpr),c=cv.getContext('2d');
+  // цели: пиксели слова
+  const tc=document.createElement('canvas'),fs=Math.min(W*.2,H*.16);tc.width=W;tc.height=Math.round(fs*1.6);
+  const tx=tc.getContext('2d');tx.fillStyle='#fff';tx.font='700 '+fs+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';tx.textAlign='center';tx.textBaseline='middle';
+  tx.fillText('Aphelion',W/2,tc.height/2);
+  const d=tx.getImageData(0,0,tc.width,tc.height).data,step=Math.max(3,Math.round(fs/38)),P=[],oy=(H-tc.height)/2;
+  for(let y=0;y<tc.height;y+=step)for(let x=0;x<W;x+=step)if(d[(y*W+x)*4+3]>128)P.push({tx:x,ty:y+oy});
+  let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(const p of P){p.x=R()*W;p.y=H+R()*H*.35;p.dl=(1-p.ty/H)*.0+R()*1.0+(p.y-H)/H*.2;p.r=(.8+R()*1.2)*dpr;p.dr=R();}
+  // фоновые «случайные» точки, поднимающиеся без цели
+  const F=[];for(let i=0;i<120;i++)F.push({x:R()*W,y:H*(1+R()),v:.25+R()*.6,r:(.5+R()*1.1)*dpr});
+  const T1=3.1,T2=4.1,T3=5.2;let tt=0,last=0;
+  const ease=t=>1-Math.pow(1-t,3);
+  function frame(now){
+    if(done)return;if(last)tt+=Math.min(.05,(now-last)/1000);last=now;const t=tt;c.fillStyle='#000';c.fillRect(0,0,W,H);c.fillStyle='#fff';
+    for(const f of F){const y=f.y-f.v*t*H*.32;if(y<-10)continue;c.globalAlpha=.35;c.beginPath();c.arc(f.x,y,f.r,0,6.2832);c.fill();}
+    for(const p of P){
+      let x,y,a=1;
+      if(t<T1){const k=Math.min(1,Math.max(0,(t-p.dl)/2.0)),e=ease(k);x=p.x+(p.tx-p.x)*e;y=p.y+(p.ty-p.y)*e;a=.15+.85*e;}
+      else if(t<T2){x=p.tx+Math.sin(t*3+p.dr*6)*.6*dpr;y=p.ty+Math.cos(t*2.6+p.dr*6)*.6*dpr;}
+      else{const k=Math.min(1,(t-T2)/(T3-T2)),e=k*k;x=p.tx;y=p.ty-e*H*(.5+p.dr*.7);a=1-e;}
+      c.globalAlpha=Math.max(0,a);c.beginPath();c.arc(x,y,p.r,0,6.2832);c.fill();
+    }
+    c.globalAlpha=1;
+    if(t>T3-.05){end();return;}
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  ov.addEventListener('pointerdown',end);addEventListener('keydown',end,{once:true});
+  setTimeout(end,15000);
+})();
+// ---- Настройки → Физика: переключатели и живая сводка точности ----
+(function(){
+  const setp=$('setp');if(!setp)return;
+  const blk=document.createElement('div');
+  blk.innerHTML='<div class="mh">Физика</div><div class="grp">'
+   +'<button class="tg" id="sGR"><span class="st"><b>Общая теория относительности</b><i>Поправка 1PN к притяжению Солнца: прецессия перигелия Меркурия 43″ за век</i></span></button>'
+   +'<button class="tg" id="sJ2"><span class="st"><b>Сплюснутость планет (J2)</b><i>Прецессия орбит спутников из-за экваториального вздутия планеты</i></span></button>'
+   +'<button class="tg" id="sAd"><span class="st"><b>Адаптивный шаг интегратора</b><i>Шаг сам уменьшается при сближениях; оценка ошибки Йошиды-4 методом удвоения шага</i></span></button>'
+   +'<div class="lbl">Время и точность</div><div class="note" id="physDiag" style="margin:2px 16px 10px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;color:var(--dim)"></div></div>';
+  const mh=[...setp.querySelectorAll('.mh')].find(e=>e.textContent==='Карта');
+  while(blk.firstChild)setp.insertBefore(blk.firstChild,mh||null);
+  const save=()=>{try{localStorage.setItem('ss_phys',JSON.stringify(PHYS));}catch(e){}};
+  const apply=()=>{
+    const e=NBS.eng;if(e){e.gr=PHYS.gr?NB_C:0;e.adapt=!!PHYS.adapt;}
+    for(const S of NBS.subs){S.e.j2=PHYS.j2&&S.e.j2def?S.e.j2def:null;S.e.gr=PHYS.gr?NB_C:0;}
+    $('sGR').classList.toggle('on',!!PHYS.gr);$('sJ2').classList.toggle('on',!!PHYS.j2);$('sAd').classList.toggle('on',!!PHYS.adapt);
+    NBS.base=NBS.eng?NBS.eng.diag():null; // после смены модели отсчёт дрейфа начинается заново
+  };
+  for(const [id,k] of [['sGR','gr'],['sJ2','j2'],['sAd','adapt']])$(id).onclick=()=>{PHYS[k]=PHYS[k]?0:1;save();apply();};
+  apply();
+  const f=(x,n=2)=>Math.abs(x)<1e-99?'0':x.toExponential(n);
+  const hms=s=>{const m=Math.floor(s/60);return m?(m+' мин '+(s-m*60).toFixed(3)+' с'):s.toFixed(3)+' с';};
+  function draw(){
+    if(setp.hidden)return;
+    const s=tsScales(Date.now()),e=NBS.eng,out=[];
+    out.push('UTC → TAI +'+s.taiUtc+' с → TT +'+s.ttUtc.toFixed(3)+' с → TDB '+(s.tdbTt*1e3>=0?'+':'')+(s.tdbTt*1e3).toFixed(3)+' мс');
+    out.push('JD (TDB) '+s.jdTDB.toFixed(6)+'   T = '+(s.dTDB/36525).toFixed(8)+' вв.');
+    out.push('Звёзды в динамике: '+STD.count+' (с массами, положениями и скоростями Hipparcos/Gaia)');
+    {const L=(NBS.lag||[]).filter(l=>l.n>0).map(l=>l.o.name+' '+(l.dv/((l.t-l.t0)/365.25)).toFixed(0)+' м/с в год');if(L.length)out.push('Коррекции орбиты у L1/L2: '+L.join(', '));}
+    out.push('Начальные условия: '+(NBS.eph?'JPL DE440/441 ('+NBS.eph+' тел)':'элементы Стэндиша (файл эфемерид не найден)'));
+    if(e&&NBS.base){const d=e.diag(NBS.base);
+      out.push('Тел в N-body: '+e.n+'   шаг '+((e.hLast||0)*86400).toFixed(e.hLast*86400<10?3:1)+' с   η '+(e.eta||0).toFixed(4)+(e.err!==undefined?'   ошибка шага '+f(e.err,1)+' а.е.':''));
+      out.push('ΔE/E '+f(d.dE)+'   ΔL/L '+f(d.dL)+'   |P|/Σmv '+f(d.Pn));
+    }
+    out.push('');out.push('Вращение (планета: ω рад/с · наклон оси к эклиптике · L=Cω кг·м²/с · прецессия ″/год)');
+    for(const r of spinTable())out.push(r.name.padEnd(9)+r.w.toExponential(3)+' · '+r.eps.toFixed(3)+'° · '+r.L.toExponential(2)+' · '+r.psi.toFixed(2));
+    $('physDiag').textContent=out.join('\n');
+  }
+  setInterval(draw,500);
+  // эфемериды JPL, если файл лежит рядом с приложением
+  try{fetch('ephem/de.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.epochs&&j.bodies){EPH=j;NBS.eng=null;}}).catch(()=>{});}catch(e){}
+})();
+// ---- Динамика вращения планет: ось s (единичный вектор момента импульса) прецессирует под действием гравитационных моментов ----
+// Момент от точечного тела массы GM на расстоянии r вдоль r̂: τ = 3·GM/r³·(C−A)·(r̂·ŝ)·(r̂×ŝ), поэтому
+//   ds/dt = 3·GM·H/(r³·ω)·(r̂·ŝ)·(r̂×ŝ),  H = (C−A)/C — динамическая сплюснутость, ω — угловая скорость вращения.
+// Среднее по орбите даёт классическую прецессию ψ̇ = 3·GM·H·cosε / (2·ω·a³·(1−e²)^{3/2}) (около 50,3″/год у Земли от Солнца и Луны).
+const SPIN={ // H, C/(M·R²)
+  venus:{H:1.35e-5,c:.33},earth:{H:.0032738,c:.3307},mars:{H:.005353,c:.3662},jupiter:{H:.05802,c:.2540},saturn:{H:.07760,c:.2100},uranus:{H:.01486,c:.2250},neptune:{H:.01476,c:.2310}
+};
+const SPIN_G=6.6743e-11,SPIN_GMMOON=NB_GMSUN/27068708.7; // GM Луны, а.е.³/сут²
+const SPS={t:null,ax:{},ax0:{}};
+function spinGM(id){return NB_GMSUN/NB_RATIO[id];}
+function spinRate(b,s,ax){ // вековая прецессия (рад/сут) от Солнца (+ Луны для Земли)
+  const sp=SPIN[b.id],w=2*Math.PI/b.rot,ce=s[2]; // ω со знаком: у Венеры и Урана вращение обратное
+  let k=NB_GMSUN/Math.pow(b.a,3)/Math.pow(1-b.e*b.e,1.5);
+  if(b.id==='earth')k+=SPIN_GMMOON/Math.pow(384400/KM_AU,3);
+  return 1.5*k*sp.H*ce/w;
+}
+function spinInit(){
+  for(const id in SPIN){
+    const b=byId[id];if(!b||!AXN[id]||!b.rot)continue;
+    const s0=AXN[id].slice();SPS.ax0[id]=s0;
+    const ph=-spinRate(b,s0)*SPS.t; // с J2000 до сейчас ось сместилась вокруг полюса эклиптики (прецессия ретроградна, поэтому знак минус)
+    const c=Math.cos(ph),n=Math.sin(ph),s=[s0[0]*c-s0[1]*n,s0[0]*n+s0[1]*c,s0[2]];
+    SPS.ax[id]=AXN[id]=s; // отдельный массив: плоскости орбит спутников (PB) остаются прежними
+  }
+}
+function spinStep(d){
+  if(SPS.t===null){SPS.t=d;spinInit();return;}
+  let dt=d-SPS.t;if(dt<=0){SPS.t=d;return;}SPS.t=d;
+  const n=Math.min(200,Math.ceil(dt/.5)),h=dt/n;
+  for(const id in SPS.ax){
+    const b=byId[id],s=SPS.ax[id],sp=SPIN[id],w=2*Math.PI/b.rot;if(!b.P3)continue;
+    const src=[[-b.P3[0],-b.P3[1],-b.P3[2],NB_GMSUN]];
+    if(id==='earth'&&byId.moon&&byId.moon.P3)src.push([byId.moon.P3[0]-b.P3[0],byId.moon.P3[1]-b.P3[1],byId.moon.P3[2]-b.P3[2],SPIN_GMMOON]);
+    for(let i=0;i<n;i++){
+      let fx=0,fy=0,fz=0;
+      for(const q of src){
+        const r=Math.hypot(q[0],q[1],q[2]),ux=q[0]/r,uy=q[1]/r,uz=q[2]/r,dp=ux*s[0]+uy*s[1]+uz*s[2],k=3*q[3]*sp.H/(r*r*r*w)*dp;
+        fx+=k*(uy*s[2]-uz*s[1]);fy+=k*(uz*s[0]-ux*s[2]);fz+=k*(ux*s[1]-uy*s[0]);
+      }
+      s[0]+=fx*h;s[1]+=fy*h;s[2]+=fz*h;const m=Math.hypot(s[0],s[1],s[2]);s[0]/=m;s[1]/=m;s[2]/=m;
+    }
+  }
+}
+// шаг вращения после расстановки тел каждый кадр
+{const _pa=placeAll;placeAll=function(d){_pa(d);spinStep(d);};}
+// сводка для Настроек: ω, наклон оси к эклиптике, момент импульса L = C·ω и вековая прецессия
+function spinTable(){
+  const rows=[];
+  for(const id in SPS.ax){
+    const b=byId[id],s=SPS.ax[id],sp=SPIN[id],w=2*Math.PI/(Math.abs(b.rot)*86400);
+    const M=spinGM(id)*Math.pow(KM_AU,3)/7464960000*1e9/SPIN_G,R=b.rkm*1e3,C=sp.c*M*R*R;
+    rows.push({id,name:b.name,w,eps:Math.acos(Math.max(-1,Math.min(1,s[2])))*180/Math.PI,L:C*w,psi:spinRate(b,s)*365.25*206264.806});
+  }
+  return rows;
+}
+
+// Меркурий: резонанс 3:2, ось в состоянии Кассини — вдоль нормали к орбите. Нормаль берётся из настоящей орбиты N-body (L = r×v), сглаженной по периоду 88 суток.
+// Луна: орбита наклонена к эклиптике на 5,145° и прецессирует (узел делает оборот за 18,6 года под действием Солнца); ось — в состоянии Кассини 2: в одной плоскости с полюсом эклиптики и нормалью орбиты, по другую сторону от полюса, наклон 1,543°.
+const SPC={m:null,l:null,t:null};
+function spinNorm(x,v){const nx=x[1]*v[2]-x[2]*v[1],ny=x[2]*v[0]-x[0]*v[2],nz=x[0]*v[1]-x[1]*v[0],m=Math.hypot(nx,ny,nz);return [nx/m,ny/m,nz/m];}
+function spinCassini(d){
+  const e=NBS.eng;if(!e)return;
+  const dt=SPC.t===null?1e9:Math.max(0,d-SPC.t);SPC.t=d;
+  const ema=(old,n,tau)=>{if(!old)return n.slice();const a=1-Math.exp(-dt/tau),r=[old[0]+(n[0]-old[0])*a,old[1]+(n[1]-old[1])*a,old[2]+(n[2]-old[2])*a],m=Math.hypot(...r);return [r[0]/m,r[1]/m,r[2]/m];};
+  const im=NBS.idx.mercury;
+  if(im!==undefined){const x=[0,1,2].map(i=>e.x[im][i]-e.x[0][i]),v=[0,1,2].map(i=>e.v[im][i]-e.v[0][i]);SPC.m=ema(SPC.m,spinNorm(x,v),88);
+    const a=AXN.mercury;if(a){a[0]=SPC.m[0];a[1]=SPC.m[1];a[2]=SPC.m[2];}}
+  const S=NBS.subs.find(q=>q.host.id==='earth'),k=S?S.sats.findIndex(o=>o.id==='moon'):-1;
+  if(S&&k>=0){const q=S.e,x=[0,1,2].map(i=>q.x[k+1][i]-q.x[0][i]),v=[0,1,2].map(i=>q.v[k+1][i]-q.v[0][i]);SPC.l=ema(SPC.l,spinNorm(x,v),20);
+    const n=SPC.l,h=Math.hypot(n[0],n[1]),t=1.543*Math.PI/180,a=AXN.moon;
+    if(a&&h>1e-9){a[0]=-Math.sin(t)*n[0]/h;a[1]=-Math.sin(t)*n[1]/h;a[2]=Math.cos(t);}}
+}
+{const _pa3=placeAll;placeAll=function(d){_pa3(d);spinCassini(d);};}
+// ---- Звёзды и экзопланеты в общей динамике ----
+// 1) Ближайшие звёзды: масса, положение (J2000), собственное движение (μα*, μδ, мас/год) и лучевая скорость (км/с) → вектор скорости
+//    относительно Солнца; все они вместе с Солнцем идут в одну N-body систему (метод Йошиды-4 с адаптивным шагом) и притягивают друг друга.
+//    Данные: Hipparcos/Gaia DR3 (округлены до 3–4 значащих цифр), массы — по литературным оценкам. Звёзд без надёжных данных здесь нет — они остаются неподвижными.
+const STAR_DYN={ // id: [μα* мас/год, μδ мас/год, RV км/с, масса M☉]
+  proxima:[-3781.7,769.5,-22.2,.1221],barnard:[-802.8,10362.5,-110.5,.144],wolf359:[-3866.4,-2699.2,19.5,.11],lalande:[-580.1,-4776.6,-84.7,.39],
+  sirius:[-546.0,-1223.1,-5.5,2.063],luyten:[3385,532,29,.102],ross154:[637,-191,-10.7,.17],ross248:[111,-1595.7,-77.7,.136],epseri:[-975.2,19.5,15.5,.82],
+  lacaille:[6767.2,1326.7,9.7,.49],ross128:[606,-1223,-31.1,.168],procyon:[-714.6,-1036.8,-3.2,1.5],cyg61:[4164.2,3249.9,-65.7,.7],
+  groom34:[2891.9,411.8,11.6,.38],epsind:[3966.2,-2536.2,-40.4,.76],tauceti:[-1721.1,854.2,-16.6,.78],trappist1:[930.9,-478.5,-54,.0898],
+  teegarden:[3429.1,-3805.5,68.3,.097],struve2398:[-1311.7,1792.3,-1.3,.33],gl876:[957.7,-673.6,-2.1,.346],gl1061:[745.7,-373.3,1.5,.125],
+  yzceti:[1205.1,637.5,28.1,.13],wolf1061:[-94.2,-1183.9,-21.8,.304],gl832:[-45.9,-816.9,12.7,.449],
+  acbar:[-3649.6,624.3,-22.3,1.988], // центр масс α Центавра A+B (A 1,079 + B 0,909 M☉); собственное движение — по массам компонентов
+  luhman:[-2762,354,23.1,.034],cnc55:[-485.4,-234.3,27.6,.94],peg51:[207.3,60.2,-33.1,1.11]
+};
+const STD={e:null,ids:[],count:0};
+const STD_X={acbar:{p3:BAR,dly:4.37}}; // служебные тела звёздной системы без собственного объекта
+function stdInit(d){
+  const e=new NBody();e.add(NB_GMSUN*(1+Object.keys(NB_RATIO).slice(0,9).reduce((u,i)=>u+1/NB_RATIO[i],0)),[0,0,0],[0,0,0]);STD.ids=[]; // Солнце вместе с планетами
+  for(const id in STAR_DYN){
+    const o=byId[id]||STD_X[id];if(!o||!o.p3||!o.dly&&!o.dist)continue;
+    const [ma,md,rv,m]=STAR_DYN[id],P=o.p3,r=Math.hypot(P[0],P[1],P[2]),pc=r/206264.806; // а.е. → пк
+    const k=4.74047*pc/1000; // мас/год → км/с
+    // единичные векторы экваториальной системы по положению звезды (переводим эклиптические координаты обратно)
+    const ce=Math.cos(OBL),se=Math.sin(OBL),X=P[0]/r,Y=(P[1]*ce-P[2]*se)/r,Z=(P[1]*se+P[2]*ce)/r;
+    const ra=Math.atan2(Y,X),de=Math.asin(Z);
+    const ea=[-Math.sin(ra),Math.cos(ra),0],en=[-Math.cos(ra)*Math.sin(de),-Math.sin(ra)*Math.sin(de),Math.cos(de)];
+    const va=ma*k,vd=md*k,v=[0,1,2].map(i=>rv*[X,Y,Z][i]+va*ea[i]+vd*en[i]);
+    const ve=[v[0],v[1]*ce+v[2]*se,-v[1]*se+v[2]*ce].map(c=>c*86400/KM_AU); // км/с → а.е./сут (эклиптика)
+    e.add(NB_GMSUN*m,P.slice(),ve);STD.ids.push(id);
+  }
+  e.t=0;e.adapt=true;e.eta=.002;e.etaMax=.02;e.hmax=365;e.hmin=1;e.tol=1e-6;e.ctl=8;
+  STD.base=e.diag();STD.e=e;STD.count=STD.ids.length;STD.x0=e.x.map(a=>a.slice());
+  e.advanceTo(d,365);
+}
+function stdStep(d){
+  if(!STD.e){stdInit(d);}
+  const e=STD.e;
+  if(d-e.t>=.5)e.advanceTo(d,365); // крупнее шаги — иначе потеря точности: звёзды на ~10⁶ а.е., а сдвиг за кадр ~10⁻⁹ а.е.
+  const dt=d-e.t,s=e.x[0],sv=e.v[0];
+  STD.ids.forEach((id,i)=>{const o=byId[id]||STD_X[id],k=i+1,p=o.p3;
+    p[0]=e.x[k][0]+e.v[k][0]*dt-(s[0]+sv[0]*dt);p[1]=e.x[k][1]+e.v[k][1]*dt-(s[1]+sv[1]*dt);p[2]=e.x[k][2]+e.v[k][2]*dt-(s[2]+sv[2]*dt);});
+}
+{const _pa2=placeAll;placeAll=function(d){stdStep(d);_pa2(d);};}
+// 2) Экзопланеты: у каждой есть масса, поэтому планеты системы притягивают друг друга (резонансы TRAPPIST-1, Глизе 876 и др.), а не двигаются по рельсам
+{
+  const GE=398600.4418,GJ=126686534;
+  for(const o of OBJS){
+    if(!o.exo||!o.massTxt)continue;
+    const m=/(\d+(?:[.,]\d+)?)\s+масс\S*\s+(Земли|Юпитера)/.exec(o.massTxt);if(!m)continue;
+    MOON_GM[o.id]=parseFloat(m[1].replace(',','.'))*(m[2]==='Земли'?GE:GJ);
+  }
+  NBS.eng=null;
+}
+
+// Звёзды притягивают Солнечную систему: их приливное влияние входит в главный N-body (список ext использует живые массивы положений p3)
+function stdCouple(){
+  const e=NBS.eng;if(!e||e.__stars===STD.e)return;
+  e.ext=STD.ids.map((id,i)=>({gm:NB_GMSUN*STAR_DYN[id][3],R:(byId[id]||STD_X[id]).p3}));e.__stars=STD.e;
+}
+{const _pa4=placeAll;placeAll=function(d){stdCouple();_pa4(d);};}
 </script>

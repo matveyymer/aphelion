@@ -7,7 +7,8 @@
     "dev": "tauri dev",
     "build": "node tools/make-playlist.mjs && tauri build",
     "cap:sync": "cap sync ios",
-    "playlist": "node tools/make-playlist.mjs"
+    "playlist": "node tools/make-playlist.mjs",
+    "ephemeris": "node tools/fetch-ephemeris.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",
