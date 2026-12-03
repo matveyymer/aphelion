@@ -1,0 +1,68 @@
+name: iOS (.ipa без подписи)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['www/**', 'capacitor.config.json', 'assets/**']
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Установка пакетов
+        run: npm install
+      - name: Создание iOS-проекта
+        run: |
+          npx cap add ios
+      - name: Иконки приложения
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --ios --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
+      - name: Настройка Info.plist
+        run: |
+          PL=ios/App/App/Info.plist
+          B=/usr/libexec/PlistBuddy
+          $B -c "Add :UIRequiresFullScreen bool true" "$PL" || true
+          # статус-бар и «остров» ВИДНЫ: светлый текст на чёрном фоне
+          $B -c "Delete :UIStatusBarHidden" "$PL" || true
+          $B -c "Add :UIStatusBarHidden bool false" "$PL"
+          $B -c "Delete :UIViewControllerBasedStatusBarAppearance" "$PL" || true
+          $B -c "Add :UIViewControllerBasedStatusBarAppearance bool true" "$PL"
+          $B -c "Delete :UIStatusBarStyle" "$PL" || true
+          $B -c "Add :UIStatusBarStyle string UIStatusBarStyleLightContent" "$PL"
+          $B -c "Delete :UIUserInterfaceStyle" "$PL" || true
+          $B -c "Add :UIUserInterfaceStyle string Dark" "$PL"
+      - name: Эфемериды JPL (DE440/441)
+        continue-on-error: true
+        shell: bash
+        run: node tools/fetch-ephemeris.mjs
+      - name: Музыка в фоне и список треков
+        run: |
+          B=/usr/libexec/PlistBuddy
+          $B -c "Delete :UIBackgroundModes" ios/App/App/Info.plist || true
+          $B -c "Add :UIBackgroundModes array" ios/App/App/Info.plist
+          $B -c "Add :UIBackgroundModes:0 string audio" ios/App/App/Info.plist
+          perl -0pi -e 's/import UIKit/import UIKit\nimport AVFoundation/; s/(didFinishLaunchingWithOptions[^\n]*\{\n)/$1        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])\n        try? AVAudioSession.sharedInstance().setActive(true)\n/' ios/App/App/AppDelegate.swift
+          mkdir -p www/music
+          node -e "const fs=require('fs');const f=fs.readdirSync('www/music').filter(x=>/\\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(x)).sort();fs.writeFileSync('www/music/playlist.json',JSON.stringify(f));console.log(f)"
+      - name: Синхронизация
+        run: npx cap sync ios
+      - name: Сборка без подписи
+        run: |
+          if [ -d ios/App/App.xcworkspace ]; then TARGET="-workspace ios/App/App.xcworkspace"; else TARGET="-project ios/App/App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos \
+            -archivePath "$PWD/build/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+      - name: Упаковка в .ipa
+        run: |
+          mkdir -p build/Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -qr Aphelion-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aphelion-ios-unsigned
+          path: build/Aphelion-unsigned.ipa
