@@ -19,6 +19,10 @@ jobs:
           workspaces: src-tauri
       - name: Установка пакетов
         run: npm install
+      - name: Эфемериды JPL (DE440/441)
+        continue-on-error: true
+        shell: bash
+        run: node tools/fetch-ephemeris.mjs
       - name: Список музыки
         shell: bash
         run: node -e "const fs=require('fs');fs.mkdirSync('www/music',{recursive:true});const f=fs.readdirSync('www/music').filter(x=>/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(x)).sort();fs.writeFileSync('www/music/playlist.json',JSON.stringify(f));console.log(f)"

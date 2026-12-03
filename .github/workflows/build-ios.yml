@@ -35,6 +35,10 @@ jobs:
           $B -c "Add :UIStatusBarStyle string UIStatusBarStyleLightContent" "$PL"
           $B -c "Delete :UIUserInterfaceStyle" "$PL" || true
           $B -c "Add :UIUserInterfaceStyle string Dark" "$PL"
+      - name: Эфемериды JPL (DE440/441)
+        continue-on-error: true
+        shell: bash
+        run: node tools/fetch-ephemeris.mjs
       - name: Музыка в фоне и список треков
         run: |
           B=/usr/libexec/PlistBuddy
