@@ -21,6 +21,9 @@
     "SystemBars": {
       "insetsHandling": "css",
       "style": "DARK"
+    },
+    "CapacitorHttp": {
+      "enabled": true
     }
   },
   "android": {
