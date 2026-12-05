@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=132;
+window.__V=134;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -2340,6 +2340,7 @@ function texHiOn(){
 function texWidth(id,radius){
   const limit=GL.getParameter(GL.MAX_TEXTURE_SIZE),memory=navigator.deviceMemory||0;
   const desktop=matchMedia('(pointer:fine)').matches;
+  if(!desktop)return 0; // телефон/планшет: оставляем встроенные карты. Скачивание и распаковка 8K-JPEG (33 млн пикс.) убивает вкладку iOS ещё до уменьшения
   if(id==="earth"&&GFX.tex===3&&desktop&&memory>=8&&limit>=16384&&radius>=900&&typeof createImageBitmap==="function")return 16384;
   return Math.min(HIG[id][0],limit,desktop&&memory>=8?8192:4096);
 }
@@ -2362,7 +2363,7 @@ function texImage(url,remote=false){
 }
 async function texHiReq(id,radius,fallback=false){
   const width=fallback?8192:texWidth(id,radius);
-  if(width<(TEXSIZE[id]||0)||(!fallback&&TEXHS[id]?.width>=width)||Object.values(TEXHS).some(s=>s.loading))return;
+  if(width<=(TEXSIZE[id]||0)||(!fallback&&TEXHS[id]?.width>=width)||Object.values(TEXHS).some(s=>s.loading))return;
   const request=TEXHS[id]={width:fallback?16384:width,loading:true,loaded:false},generation=GLGEN;
   const current=()=>generation===GLGEN&&request===TEXHS[id]&&texHiOn();
   let bitmap,tx;
@@ -2380,7 +2381,7 @@ async function texHiReq(id,radius,fallback=false){
         cv.getContext("2d").drawImage(im,0,0,width,height);im=cv;
       }
     }
-    if(!current()||im.width<(TEXSIZE[id]||0))return;
+    if(!current()||im.width<=(TEXSIZE[id]||0))return;
     // Keep one high-resolution map in GPU memory, while the offline maps remain available.
     for(const other of TEXHL.slice())texHiDrop(other);
     TEXHS[id]=request;
@@ -2640,6 +2641,7 @@ function orbitAlpha(o){
   if(o.cat==='planet')return .22;
   if(o.cat==='dwarf')return .2;
   if(o.cat==='star')return .4;
+  if(o.cat==='comet')return .045; // вытянутые орбиты комет пересекают всю карту: без выбора почти не видны
   return .1;
 }
 // Источник точек орбиты: функция E -> [x,y,z] по текущим элементам и текущая эксцентрическая аномалия объекта
@@ -3764,7 +3766,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
     const cs=getComputedStyle(pr),ins=[cs.paddingTop,cs.paddingRight,cs.paddingBottom,cs.paddingLeft].join(' / ');pr.remove();
     let gl='—',ext='';try{const c=document.createElement('canvas'),g=c.getContext('webgl2');if(g){const d=g.getExtension('WEBGL_debug_renderer_info');gl=d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER);ext=g.getParameter(g.MAX_TEXTURE_SIZE)+' / float-render:'+!!g.getExtension('EXT_color_buffer_float');}else gl='WebGL2 недоступен';}catch(e){gl='ошибка: '+e.message;}
     const cap=window.Capacitor,plug=cap&&cap.Plugins?Object.keys(cap.Plugins).join(', '):'нет';
-    const rows=[['Платформа',(cap&&cap.getPlatform?cap.getPlatform():'web')+(cap&&cap.isNativePlatform&&cap.isNativePlatform()?' (нативное)':'')],['Capacitor-плагины',plug],['User-Agent',navigator.userAgent],['Экран',screen.width+'×'+screen.height+', окно '+innerWidth+'×'+innerHeight+(window.visualViewport?', visual '+Math.round(visualViewport.width)+'×'+Math.round(visualViewport.height):'')],['DPR',devicePixelRatio+', DPRCAP '+(typeof DPRCAP!=='undefined'?DPRCAP:'—')],['Safe area (верх/право/низ/лево)',ins],['Режим',matchMedia('(display-mode: standalone)').matches?'standalone':'браузер'],['Цветовое пространство',matchMedia('(color-gamut: p3)').matches?'P3':'sRGB'],['HDR-дисплей',matchMedia('(dynamic-range: high)').matches?'да':'нет'],['Частота дисплея (измерено)','измеряю…'],['Частота кадров (оценка)',(document.getElementById('fpsbox')&&document.getElementById('fpsbox').textContent)||'включите счётчик FPS'],['GPU',gl],['Текстуры / float',ext],['Память',navigator.deviceMemory?navigator.deviceMemory+' ГБ':'—'],['Ядра',navigator.hardwareConcurrency||'—'],['Касания',navigator.maxTouchPoints+' точек'],['Язык',navigator.language],['Потеряно GL-контекстов',String(window.GLOST||0)],['Журнал ошибок',(window.GERR&&GERR.length)?GERR.join(' | '):'пусто'],['Текстуры 8K в памяти',(typeof TEXHL!=='undefined'?TEXHL.join(','):'')||'нет']];
+    const rows=[['Платформа',(cap&&cap.getPlatform?cap.getPlatform():'web')+(cap&&cap.isNativePlatform&&cap.isNativePlatform()?' (нативное)':'')],['Capacitor-плагины',plug],['User-Agent',navigator.userAgent],['Экран',screen.width+'×'+screen.height+', окно '+innerWidth+'×'+innerHeight+(window.visualViewport?', visual '+Math.round(visualViewport.width)+'×'+Math.round(visualViewport.height):'')],['DPR',devicePixelRatio+', DPRCAP '+(typeof DPRCAP!=='undefined'?DPRCAP:'—')],['Safe area (верх/право/низ/лево)',ins],['Режим',matchMedia('(display-mode: standalone)').matches?'standalone':'браузер'],['Цветовое пространство',matchMedia('(color-gamut: p3)').matches?'P3':'sRGB'],['HDR-дисплей',matchMedia('(dynamic-range: high)').matches?'да':'нет'],['Частота дисплея (измерено)','измеряю…'],['Частота кадров (оценка)',(document.getElementById('fpsbox')&&document.getElementById('fpsbox').textContent)||'включите счётчик FPS'],['GPU',gl],['Текстуры / float',ext],['Память',navigator.deviceMemory?navigator.deviceMemory+' ГБ':'—'],['Ядра',navigator.hardwareConcurrency||'—'],['Касания',navigator.maxTouchPoints+' точек'],['Язык',navigator.language],['Потеряно GL-контекстов',String(window.GLOST||0)],['Журнал ошибок',(window.GERR&&GERR.length)?GERR.join(' | '):'пусто'],['Текстуры 8K в памяти',(typeof TEXHL!=='undefined'?TEXHL.join(','):'')||'нет'],['Память: текстуры (оценка)',(()=>{try{let b=0,n=0;const f=w=>w*(w/2)*4*1.33;for(const k in TEXSIZE){b+=f(TEXSIZE[k]);n++;}for(const k in TEXHS){if(TEXHS[k]&&TEXHS[k].loaded){b+=f(TEXHS[k].width);n++;}}return '≈ '+Math.round(b/1048576)+' МБ видеопамяти · карт: '+n;}catch(e){return '—';}})()],['Память: JS-куча',(()=>{const m=performance.memory;return m?Math.round(m.usedJSHeapSize/1048576)+' из '+Math.round(m.jsHeapSizeLimit/1048576)+' МБ':'браузер не сообщает (Safari)';})()]];
     let ov=document.getElementById('diagov');if(ov)ov.remove();
     ov=document.createElement('div');ov.id='diagov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Диагностика');
     const lt=document.documentElement.dataset.theme==='light';ov.style.cssText='position:fixed;inset:0;z-index:9999;background:'+(lt?'#f5f5f7':'#0b0b0e')+';color:'+(lt?'#111':'#f2f2f5')+';overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));font:13px/1.5 system-ui,sans-serif';
