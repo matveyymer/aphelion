@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=131;
+window.__V=132;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -335,12 +335,10 @@ body.mus #topr #dsea{display:none!important}
  #dock button.on{color:var(--tint)}
  #dind{border-radius:15px!important}
  #sbt{display:block;position:absolute;left:20px;top:19px;font:700 17px var(--f-body);letter-spacing:-.01em;pointer-events:none}
- #sbtog{display:flex;align-items:center;justify-content:center;position:fixed;z-index:6;top:calc(20px + var(--sat));left:calc(max(12px,var(--sal)) + var(--sbw) - 46px);width:34px;height:34px;padding:0;border-radius:999px!important;background:none;box-shadow:none;transition:left .45s cubic-bezier(.2,.9,.25,1)}
- #sbtog svg{width:20px;height:20px}
+ #sbtog{display:flex;align-items:center;justify-content:center;position:fixed;z-index:6;border-radius:999px!important;background:none;box-shadow:none}
  body.sbc #dock{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
- body.sbc #sbtog{left:max(14px,var(--sal))}
  #sbtog.panel{background-color:transparent}
- body.sbc #sbtog{background-color:rgba(24,27,38,.52);width:46px;height:46px;top:calc(12px + var(--sat))}
+ body.sbc #sbtog{background-color:rgba(24,27,38,.52)}
  #topr{gap:10px}
  #topr #dsea{display:none!important}
  #topsea,#menubtn,#infobtn.panel{height:46px;min-height:46px}
@@ -753,11 +751,9 @@ html.rt #musp .mbg{display:none}
  :root{--sidebar-header-inset:8px;--sidebar-toolbar-top:calc(12px + var(--sat))}
  #dock{top:calc(var(--sidebar-toolbar-top) - var(--sidebar-header-inset));padding-top:calc(62px + var(--sidebar-header-inset))}
  #sbt{display:flex;align-items:center;top:var(--sidebar-header-inset);height:var(--tb)}
- #sbtog,body.sbc #sbtog{box-sizing:border-box;width:var(--tb);height:var(--tb);min-width:var(--tb);min-height:var(--tb);padding:0;transition:left .45s cubic-bezier(.2,.9,.25,1),background-color .3s ease,box-shadow .3s ease}
- #sbtog,body.sbc #sbtog{top:var(--sidebar-toolbar-top)}
- #sbtog{left:calc(max(12px,var(--sal)) + var(--sbw) - var(--tb) - 12px)}
- #sbtog svg{width:21px;height:21px}
- body.sbc #sbtog{left:max(16px,var(--sal))}
+ html body #bottom #sbtog{box-sizing:border-box;width:var(--tb)!important;height:var(--tb)!important;min-width:var(--tb)!important;min-height:var(--tb)!important;padding:0!important;top:var(--sidebar-toolbar-top)!important;left:calc(max(12px,var(--sal)) + var(--sbw) - var(--tb) - 12px)!important;transition:left .45s cubic-bezier(.2,.9,.25,1),background-color .3s ease,box-shadow .3s ease}
+ html body #bottom #sbtog svg{width:23px;height:23px}
+ html body.sbc #bottom #sbtog{left:max(16px,var(--sal))!important}
 }
 @media(min-width:900px){
  #musp #mqs>#mql,#musp #mqs>.mshd{width:min(1120px,100%)}
