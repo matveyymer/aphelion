@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=125;
+window.__V=126;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -4967,7 +4967,6 @@ const GL_TRI=4;
 const BH_FS=`#version 300 es
 precision highp float;
 uniform vec2 uRes;uniform vec3 uE,uR,uU,uF;uniform float uT,uTan,uSp;out vec4 o;
-float smoothFall(float lo,float hi,float x){return 1.-smoothstep(lo,hi,x);}
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -4978,7 +4977,7 @@ vec3 stars(vec3 d){
   for(int L=0;L<3;L++){
     float sc=45.+55.*float(L);vec3 q=d*sc;vec3 id=floor(q);vec3 f=fract(q)-.5;
     float h=h3(id+float(L)*7.);
-    if(h>.972){vec3 off=vec3(h3(id+1.3),h3(id+2.7),h3(id+4.1))-.5;float m=length(f-off*.7);float s=smoothFall(.0,.2,m)*(.35+.9*h3(id+9.));vec3 tn=mix(vec3(1.,.72,.55),vec3(.65,.8,1.),h3(id+5.5));c+=s*tn*(1.+3.*step(.995,h));}
+    if(h>.972){vec3 off=vec3(h3(id+1.3),h3(id+2.7),h3(id+4.1))-.5;float m=length(f-off*.7);float s=(1.-smoothstep(.0,.2,m))*(.35+.9*h3(id+9.));vec3 tn=mix(vec3(1.,.72,.55),vec3(.65,.8,1.),h3(id+5.5));c+=s*tn*(1.+3.*step(.995,h));}
   }
   float band=exp(-pow(d.y*2.2+.25*sin(d.x*2.),2.)*4.);
   c+=vec3(.5,.55,.8)*band*.05*(.4+fbm(d.xz*5.+d.y*3.));
@@ -4986,50 +4985,41 @@ vec3 stars(vec3 d){
 }
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
-  // Geometric units with Schwarzschild radius = 1. Convert the
-  // direction in the static observer frame to affine derivatives.
-  vec3 p=uE,dir=normalize(uF+uTan*2.*(uv.x*uR+uv.y*uU));
-  vec3 radial=normalize(p);
-  vec3 v=dir+(sqrt(1.-1./length(p))-1.)*dot(dir,radial)*radial;
+  vec3 p=uE,v=normalize(uF+uTan*2.*(uv.x*uR+uv.y*uU));
   vec3 cr=cross(p,v);float h2=dot(cr,cr);
-  vec3 col=vec3(0.),ringGlow=vec3(0.);float tr=1.;bool escaped=false;
+  vec3 col=vec3(0.),ring=vec3(0.);float tr=1.;bool cap=false;
   for(int i=0;i<230;i++){
     float r=length(p);
-    if(r<=1.)break;
-    if(r>max(46.,length(uE)+1.)&&dot(p,v)>0.){escaped=true;break;}
-    float dt=clamp(.075*(r-.85),.012,.7);
-    vec3 a=-1.5*h2*p/pow(r,5.);
-    vec3 pn=p+dt*(v+.5*dt*a);
-    float rn=length(pn);
-    if(rn<=1.)break;
-    vec3 an=-1.5*h2*pn/pow(rn,5.);
-    vec3 vn2=v+.5*dt*(a+an);
-    // Artistic warm glow around the photon sphere, sampled along the traced ray.
-    float ringOffset=(.5*(r+rn)-1.5)/.12;
-    ringGlow+=tr*vec3(1.,.86,.62)*.45*exp(-ringOffset*ringOffset)*dt;
+    if(r<1.){cap=true;break;}
+    float dt=clamp(.105*(r-.85),.024,.7);
+    vec3 a=-1.5*h2*p/(r*r*r*r*r);
+    vec3 vn2=normalize(v+a*dt);vec3 pn=p+vn2*dt;
+    // фотонное кольцо
+    ring+=tr*vec3(1.,.86,.62)*.5*exp(-pow((r-1.5)/.12,2.))*dt*.9;
     if(p.y*pn.y<0.){
       float f=p.y/(p.y-pn.y);vec3 hp=mix(p,pn,f);float rr=length(hp.xz);
-      if(rr>=3.&&rr<15.){
+      if(rr>2.95&&rr<15.){
         float om=.7071*pow(rr,-1.5);
         float ca=cos(om*uT),sa=sin(om*uT);
         vec2 q=vec2(hp.x*ca+hp.z*sa,-hp.x*sa+hp.z*ca);
         float n=fbm(q*1.7)*.75+fbm(q*5.+3.)*.45;
         float streak=fbm(vec2(atan(q.y,q.x)*3.,rr*1.8));
         float inten=pow(3./rr,2.7)*(.25+1.05*n)*(.6+.8*streak);
-        inten*=smoothstep(2.95,3.7,rr)*smoothFall(9.,15.,rr);
-        float vk=sqrt(.5/(rr-1.));vec3 tv=normalize(vec3(-hp.z,0.,hp.x));
-        vec3 ray=mix(v,vn2,f),er=normalize(hp);
-        ray+=(inversesqrt(1.-1./rr)-1.)*dot(ray,er)*er;
-        float cth=dot(tv,-normalize(ray));float gam=inversesqrt(1.-vk*vk);
-        float g=1./(gam*(1.-vk*cth));g*=sqrt((1.-1./rr)/(1.-1./length(uE)));
+        inten*=smoothstep(2.95,3.7,rr)*(1.-smoothstep(9.,15.,rr));
+        float vk=sqrt(.5/rr);vec3 tv=normalize(vec3(-hp.z,0.,hp.x));
+        float cth=dot(tv,-vn2);float gam=1./sqrt(1.-vk*vk);
+        float g=1./(gam*(1.-vk*cth));g*=sqrt(max(.01,1.-1./rr));
         float T=pow(3./rr,.75)*1.1*g;
-        col+=tr*bb(T)*inten*pow(g,3.)*2.6;
+        col+=tr*bb(T)*inten*pow(g,3.2)*2.6;
         tr*=.42;
       }
     }
     p=pn;v=vn2;
+    if(r>46.&&dot(p,v)>0.)break;
   }
-  if(escaped)col+=ringGlow+tr*stars(normalize(v))*1.1;
+  if(length(p)<6.)cap=true;
+  if(!cap)col+=ring;
+  if(!cap&&tr>0.&&length(p)>10.)col+=tr*stars(normalize(v))*1.1;
   o=vec4(min(col,vec3(30.)),1.);
 }`;
 function simBhInit(){
@@ -5045,7 +5035,7 @@ function simBhDraw(){
   gl.uniform1f(u.uT,SIMV.t);gl.uniform1f(u.uTan,Math.tan(CAM.fov/2));
   gl.drawArrays(GL_TRI,0,3);
   sceneEnd(.012,2.1);
-  setCap('<span class="cn">Трассировка лучей · метрика Шварцшильда</span><b>Чёрная дыра с аккреционным диском</b>Захват лучей создаёт тень, а гравитация изгибает изображение диска и фоновых звёзд. Сторона диска, летящая к нам, ярче из-за эффекта Доплера. Золотистое свечение — художественный эффект. Тяните — вращать, колесо — масштаб.');
+  setCap('<span class="cn">Художественная визуализация</span><b>Чёрная дыра с аккреционным диском</b>Тень и изгиб изображения диска показаны в художественной визуализации. Сторона диска, летящая к нам, ярче из-за эффекта Доплера. Тяните — вращать, колесо — масштаб.');
 }
 const EPOCHS=[
  {t:'10⁻⁴³ с',n:'Эпоха Планка',d:'Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.'},
@@ -6286,9 +6276,8 @@ function camEye(){
 var SIMEN=[
 ['Художественная визуализация','Artistic visualization'],
 ['Вещество диска разогрето до миллионов градусов. Сторона, летящая к нам, ярче из-за эффекта Доплера. Гравитация изгибает свет: заднюю часть диска мы видим над и под тенью. Наклон можно менять ползунком.','Disk matter is heated to millions of degrees. The side moving toward us is brighter because of the Doppler effect. Gravity bends light: we see the back of the disk above and below the shadow. Use the slider to change the tilt.'],
-['Трассировка лучей · метрика Шварцшильда','Ray tracing · Schwarzschild metric'],
 ['Чёрная дыра с аккреционным диском','Black hole with an accretion disk'],
-['Захват лучей создаёт тень, а гравитация изгибает изображение диска и фоновых звёзд. Сторона диска, летящая к нам, ярче из-за эффекта Доплера. Золотистое свечение — художественный эффект. Тяните — вращать, колесо — масштаб.','Captured rays create the shadow, and gravity bends the image of the disk and the background stars. The approaching side of the disk is brighter because of the Doppler effect. The golden glow is an artistic effect. Drag to rotate, wheel to zoom.'],
+['Захват лучей создаёт тень, а гравитация изгибает изображение диска и фоновых звёзд. Сторона диска, летящая к нам, ярче из-за эффекта Доплера. Золотистое свечение — художественный эффект. Тяните — вращать, колесо — масштаб.','The shadow and bent image of the disk are shown in an artistic visualization. The approaching side of the disk is brighter because of the Doppler effect. Drag to rotate, wheel to zoom.'],
 ['10⁻⁴³ с','10⁻⁴³ s'],['Эпоха Планка','Planck epoch'],
 ['Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.','All space, time and energy are squeezed into a point. The physics is still unknown. Temperature about 10³² K.'],
 ['10⁻³² с','10⁻³² s'],['Инфляция','Inflation'],
