@@ -1434,13 +1434,13 @@ const SHOWERS=[
   }
 }
 // ===== Физика движения: периоды из законов Кеплера, вращение тел, плоскости орбит спутников =====
-// Периоды вращения (сутки; минус — обратное вращение). Спутники вращаются синхронно с обращением (приливный захват).
+// Периоды вращения (сутки; минус — обратное вращение).
 const ROT={sun:25.38,mercury:58.646,venus:-243.018,earth:.99726958,mars:1.0259568,jupiter:.41354,saturn:.44401,uranus:-.71833,neptune:.67125,pluto:-6.3872,
  ceres:.3781,haumea:.1631,makemake:.9511,eris:15.79,gonggong:.9333,quaoar:.7375,sedna:.42,
  halley:2.2,halebopp:.493,swift:2.8,'67p':.5167,neowise:.3125,encke:.4583,
  acA:28,acB:36.7,proxima:83.2};
-// Гравитационные параметры центральных тел GM, км³/с²
-const GMT={earth:398600.4418,mercury:22031.78,mars:42828.37,jupiter:126686534,saturn:37931187,uranus:5793939,neptune:6836529,pluto:975.5,proxima:1.6204e10};
+// Измеренное несинхронное вращение. Текущее положение осей из этих данных не следует.
+const CHAOTIC_SPIN=new Set(["hyperion","nix","hydra"]);
 // Положение северного полюса вращения (α, δ, J2000): плоскость экватора планеты, в которой лежат орбиты её спутников
 const POLE={earth:[0,90],mercury:[281.01,61.414],mars:[317.681,52.886],jupiter:[268.057,64.495],saturn:[40.589,83.537],uranus:[257.311,-15.175],neptune:[299.36,43.46],pluto:[132.993,-6.163]};
 // Наклон орбиты аппаратов к экватору планеты, градусы; спутников с заметным наклоном
@@ -1464,13 +1464,9 @@ for(const o of OBJS){
   if(ROT[o.id]!==undefined)o.rot=ROT[o.id];
   o.ph=(hid++*2.399963)%6.2832;
   if(o.mode!=='moon')continue;
-  const par=o.parent,pb=PB[par.id],GM=GMT[par.id];
-  if(GM&&!o.lonFn){ // третий закон Кеплера: P = 2π √(a³/GM)
-    const P=2*Math.PI*Math.sqrt(Math.pow(o.aAU*KM_AU,3)/GM)/86400;
-    o.P=(o.P<0?-1:1)*P;
-  }
+  const par=o.parent,pb=PB[par.id];
   if(ECC[o.id]!==undefined&&!o.lonFn){o.ecc=ECC[o.id];o.ecw=(hid*1.713)%6.2832;}
-  if(!o.isCraft&&o.cat!=='craft'&&o.cat!=='scope')o.rot=o.P; // синхронное вращение
+  if(!o.isCraft&&o.cat==='moon'&&!CHAOTIC_SPIN.has(o.id))o.rot=o.P; // модель приливного захвата
   if(pb&&!o.lonFn){
     let u=pb.u,v=pb.v;
     if(INCL[o.id]!==undefined){
@@ -2274,7 +2270,7 @@ function initGL(){
 // Угол поворота тела: оборот за настоящий период вращения в симулируемом времени; у спутников всегда одна сторона к планете
 function spinOf(b){
   if(b.rot){const T=2*Math.PI;return ((((T*(tsim-DT_TDB)/b.rot)%T)+T)%T)+(b.ph||0);}
-  if(b.mode==='moon'&&b.th!==undefined)return b.th+(b.ph||0);
+  if(b.mode==='moon'&&b.th!==undefined&&!CHAOTIC_SPIN.has(b.id))return b.th+(b.ph||0);
   return b.ph||0;
 }
 const TEXFILES=['earth','clouds','earthnight','moon','mars','mercury','neptune','sun','uranus','venus','jupiter','saturn','ceres','haumea','makemake','eris'],TEXS={};
@@ -2349,7 +2345,7 @@ function glSpheres(list){
     {const at=atmOf(b,g);GL.uniform4f(GLU.uAtm,at[0],at[1],at[2],at[3]);}
     const ax=axisView(b,g);
     GL.uniform3f(GLU.uAxis,ax[0],ax[1],ax[2]);
-    {const k=ELL[b.id];if(k&&s.R>4){let ang;if(b.mode==='moon'&&b.parent&&b.parent.pos&&b.id!=='haumea'){ang=Math.atan2(-(toY(b.parent.pos[1])-s.y),toX(b.parent.pos[0])-s.x);}else ang=Math.atan2(ax[1],ax[0])+Math.PI/2;
+    {const k=ELL[b.id];if(k&&s.R>4){let ang;if(b.mode==='moon'&&b.parent&&b.parent.pos&&!CHAOTIC_SPIN.has(b.id)&&b.id!=='haumea'){ang=Math.atan2(-(toY(b.parent.pos[1])-s.y),toX(b.parent.pos[0])-s.x);}else ang=Math.atan2(ax[1],ax[0])+Math.PI/2;
       GL.uniform3f(GLU.uEl,k,ang,0);b._ee=[s.R*k,s.R/k,ang];}else{b._ee=null;const fl=FLAT[b.id];
       if(fl){const q=1-fl,al=Math.hypot(ax[0],ax[1],ax[2])||1,az=ax[2]/al,m=Math.sqrt(q*q+(1-q*q)*az*az);GL.uniform3f(GLU.uEl,1,Math.atan2(ax[1],ax[0]),m);b._ee=[s.R*m,s.R,Math.atan2(ax[1],ax[0])];}
       else GL.uniform3f(GLU.uEl,1,0,0);}}
