@@ -446,26 +446,26 @@ body.kb{transform:translateY(var(--vt,0px))}
 #setp .mtitle{font:700 34px var(--f-body);letter-spacing:-.02em;padding:4px 6px 0}
 #setp .msub{color:var(--dim);font:400 15px var(--f-body);padding:0 6px 10px}
 #setp .mh{padding:14px 8px 4px;font:600 13px var(--f-body);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
-#setp .grp{display:flex;flex-direction:column;gap:6px;transition:opacity .2s}
-#setp .grp.dis .seg{opacity:.38;pointer-events:none}
-#setp .grp>button{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:12px;text-align:left;min-height:56px;padding:8px 18px 8px 22px;background:var(--fill2);color:var(--fg);border:0;border-radius:999px!important;font:400 17px var(--f-body)}
-#setp .grp>button .st{display:flex;flex-direction:column;min-width:0;flex:1}
-#setp .grp>button b{font-weight:600;font-size:17px}
-#setp .grp>button i{font-style:normal;font-size:13px;opacity:.6}
-#setp .grp>button.tg::after{content:"";flex:none;width:50px;height:30px;border-radius:15px;
+:is(#setp,#prefs) .grp{display:flex;flex-direction:column;gap:6px;transition:opacity .2s}
+:is(#setp,#prefs) .grp.dis .seg{opacity:.38;pointer-events:none}
+:is(#setp,#prefs) .grp>button{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:12px;text-align:left;min-height:56px;padding:8px 18px 8px 22px;background:var(--fill2);color:var(--fg);border:0;border-radius:999px!important;font:400 17px var(--f-body)}
+:is(#setp,#prefs) .grp>button .st{display:flex;flex-direction:column;min-width:0;flex:1}
+:is(#setp,#prefs) .grp>button b{font-weight:600;font-size:17px}
+:is(#setp,#prefs) .grp>button i{font-style:normal;font-size:13px;opacity:.6}
+:is(#setp,#prefs) .grp>button.tg::after{content:"";flex:none;width:50px;height:30px;border-radius:15px;
   background:radial-gradient(circle,#fff 0 12px,transparent 12.5px) no-repeat 2px 50%/26px 26px,rgba(255,255,255,.18);transition:background-position .2s,background-color .2s}
-#setp .grp>button.tg.on::after{background-position:22px 50%;background-color:var(--tint)}
-#setp .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--fill2);transition:opacity .2s}
-#setp .seg button{flex:1;min-height:42px;border:0;border-radius:999px!important;background:transparent;color:var(--fg);font:500 15px var(--f-body);opacity:.7}
-#setp .seg button.on{background:rgba(255,255,255,.16);opacity:1;font-weight:600}
-#setp .note{color:var(--dim);font:400 13px/1.4 var(--f-body);padding:2px 10px 0}
-#setp{overflow-x:hidden}
-#setp .note{white-space:normal;text-transform:none;letter-spacing:0;overflow-wrap:anywhere;max-width:100%}
-#setp .seg button{min-width:0;padding:0 4px;font-size:14px;white-space:nowrap}
+:is(#setp,#prefs) .grp>button.tg.on::after{background-position:22px 50%;background-color:var(--tint)}
+:is(#setp,#prefs) .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--fill2);transition:opacity .2s}
+:is(#setp,#prefs) .seg button{flex:1;min-height:42px;border:0;border-radius:999px!important;background:transparent;color:var(--fg);font:500 15px var(--f-body);opacity:.7}
+:is(#setp,#prefs) .seg button.on{background:rgba(255,255,255,.16);opacity:1;font-weight:600}
+:is(#setp,#prefs) .note{color:var(--dim);font:400 13px/1.4 var(--f-body);padding:2px 10px 0}
+:is(#setp,#prefs){overflow-x:hidden}
+:is(#setp,#prefs) .note{white-space:normal;text-transform:none;letter-spacing:0;overflow-wrap:anywhere;max-width:100%}
+:is(#setp,#prefs) .seg button{min-width:0;padding:0 4px;font-size:14px;white-space:nowrap}
 @media(max-width:700px){#dock{gap:2px;padding:4px;width:min(440px,calc(100% - 16px));box-sizing:border-box}
  #dock button{flex:1 1 0;min-width:0;padding:7px 0;font-size:10.5px;white-space:normal;line-height:1.1}
  #dock button svg{width:21px;height:21px}}
-#setp .grp>button{white-space:normal}#setp .grp>button i{line-height:1.3}
+:is(#setp,#prefs) .grp>button{white-space:normal}:is(#setp,#prefs) .grp>button i{line-height:1.3}
 
 /* ===== Верх: единая высота, поиск рядом с «⋯», список как выпадающее окно ===== */
 :root{--tb:44px}
@@ -842,10 +842,29 @@ html.sbb::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(-
 html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(to bottom,rgba(0,0,0,.92),rgba(0,0,0,.7) 65%,rgba(0,0,0,0))}
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
+<style>
+#evOpen,#evClose{order:1;flex:none;width:var(--tb);height:var(--tb);border-radius:50%!important;padding:0;display:grid;place-items:center}
+#evHub{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:auto}
+#evHub header{position:sticky;top:0;z-index:1;display:flex;justify-content:center;align-items:center;gap:8px;padding:calc(var(--sat) + 12px) 8px 12px;background:var(--bg)}
+#evNav{display:flex;border-radius:999px;padding:3px;max-width:100%;overflow:auto}
+#evNav button,#evMore,#news button{border-radius:999px;padding:0 12px;min-height:40px;color:inherit;background:transparent;font:600 14px var(--f-body)}
+#evNav .on{background:var(--tint);color:#04202b}
+#evHub main{max-width:620px;margin:auto;padding:12px 16px 72px}
+#evHub h1{font-size:clamp(24px,5vw,36px)}
+#evHub .grp,#events,#news{background:var(--fill2);border-radius:20px;padding:12px}
+#evHub [hidden]{display:none!important}
+#news a{display:block;color:var(--fg);text-decoration:none;padding:14px 4px;border-bottom:1px solid var(--hair)}
+#news small,#news strong{display:block}#news small{color:var(--dim);margin-bottom:5px}
+#prefs select{margin:12px;padding:6px}
+</style>
+<dialog id="evHub" aria-labelledby="evTitle">
+  <header><nav class="panel" id="evNav"><button data-page="events"></button><button data-page="news"></button><button data-page="prefs">⚙</button></nav><button id="evClose" class="panel">×</button></header>
+  <main><h1 id="evTitle"></h1><section id="events"></section><section id="news" hidden aria-live="polite"></section><section id="prefs" hidden></section></main>
+</dialog>
 <div id="top" class="ui">
   <div id="title" class="panel"><h1>Солнечная система</h1><div class="sub" id="viewsub">Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.</div></div>
   <div id="clock" class="panel"><span id="date"></span></div>
-  <div id="topr"><button id="infobtn" class="panel" hidden>ⓘ О планете</button><button id="topsea" class="panel" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button><button id="menubtn" class="panel" aria-label="Меню" aria-expanded="false">⋯</button></div>
+  <div id="topr"><button id="infobtn" class="panel" hidden>ⓘ О планете</button><button id="evOpen" class="panel" aria-haspopup="dialog" aria-label="Космические события"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v5m10-5v5M3 11h18m-13 5h4"/></svg></button><button id="topsea" class="panel" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button><button id="menubtn" class="panel" aria-label="Меню" aria-expanded="false">⋯</button></div>
   <div id="tools" class="panel" hidden><button id="tourbtn">Экскурсия</button><label id="tiltl" class="tl">Наклон<input id="tiltr" type="range" min="0" max="90" value="0"></label><button id="sidebtn">Вид сбоку</button><button id="trbtn" class="on">Следы</button><button id="cmpbtn">Сравнение размеров</button><button id="hidebtn" hidden>Скрыть интерфейс</button></div>
 </div>
 <div id="cap" class="panel" hidden></div>
@@ -6634,23 +6653,79 @@ async function schedule(){
 }
 function fmtWhen(ms){try{return new Date(ms).toLocaleString(en()?'en':'ru',{weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}catch(_){return new Date(ms).toISOString();}}
 function build(){
-  const setp=document.getElementById('setp');if(!setp)return;
-  const old=document.getElementById('evSec');if(old){const h=old.previousElementSibling;old.remove();if(h&&h.className==='mh')h.remove();}
-  const mhd=document.createElement('div');mhd.className='mh';mhd.textContent=t('Космические события','Space events');const sec=document.createElement('div');sec.id='evSec';sec.className='grp';
+  const hub=document.getElementById('evHub'), prefs=document.getElementById('prefs');
+  const events=document.getElementById('events'), news=document.getElementById('news');
+  const open=document.getElementById('evOpen'), close=document.getElementById('evClose');
+  const labels={events:t('Ближайшие события','Upcoming events'),news:t('Новости','News'),prefs:t('Настройки','Settings')};
+  prefs.replaceChildren();
+  const sec=document.createElement('div');sec.className='grp';prefs.append(sec);
   const kinds=Object.keys(KN).map(k=>'<button class="tg" data-k="'+k+'"><span class="st"><b>'+t(KN[k][0],KN[k][1])+'</b><i>'+t(KN[k][2],KNE[k])+'</i></span></button>').join('');
   sec.innerHTML=''
    +'<button class="tg" id="evOn"><span class="st"><b>'+t('Напоминания','Reminders')+'</b><i id="evNote"></i></span></button>'
    +'<div class="lbl">'+t('Когда напоминать','When to remind')+'</div><div class="seg" id="evLead"><button data-v="eve">'+t('Накануне','Day before')+'</button><button data-v="hour">'+t('За час','1 hour before')+'</button><button data-v="now">'+t('В момент','At the time')+'</button></div>'
    +'<div class="lbl">'+t('О чём напоминать','What to remind about')+'</div>'+kinds
-   +'<div class="lbl">'+t('Ближайшие события','Upcoming events')+'</div><div id="evList"></div>'
-   +'<button class="advb" id="evMore" aria-expanded="false">'+t('Показать больше','Show more')+'</button>';
-  {const hs=[...setp.querySelectorAll('.mh')].find(h=>/^(Вибрация интерфейса|Interface haptics)$/.test(h.textContent.trim()));if(hs){setp.insertBefore(mhd,hs.closest('#setp>*')||hs);setp.insertBefore(sec,hs.closest('#setp>*')||hs);}else{setp.appendChild(mhd);setp.appendChild(sec);}}
+   ;
+  events.innerHTML='<div id="evList"></div><button id="evMore">'+t('Показать больше','Show more')+'</button>';
+  const filter=document.createElement('label'), select=document.createElement('select');
+  filter.textContent=t('Тема новостей','News topic');
+  for(const [value,label] of [['',t('Весь космос','All space news')],['Moon',t('Луна','Moon')],['Mars',t('Марс','Mars')],['launch',t('Запуски','Launches')]]) select.add(new Option(label,value));
+  select.value=lsGet('aph_news_topic')||'';
+  select.onchange=()=>lsSet('aph_news_topic',select.value);
+  filter.append(select);prefs.prepend(filter);
+  let request=0;
+  async function loadNews(){
+    const current=++request;
+    news.textContent=t('Загрузка новостей…','Loading news…');
+    try{
+      const url=new URL('https://api.spaceflightnewsapi.net/v4/articles/');
+      url.searchParams.set('limit','20');
+      if(select.value)url.searchParams.set('search',select.value);
+      const response=await fetch(url);
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      if(current!==request)return;
+      news.replaceChildren();
+      for(const article of data.results){
+        if(!/^https:\/\//i.test(article.url))continue;
+        const link=document.createElement('a'), source=document.createElement('small'), title=document.createElement('strong');
+        link.href=article.url;link.target='_blank';link.rel='noopener noreferrer';
+        source.textContent=article.news_site+' · '+new Date(article.published_at).toLocaleDateString(en()?'en':'ru');
+        title.textContent=article.title;link.append(source,title);news.append(link);
+      }
+      if(!news.childElementCount)news.textContent=t('По этой теме пока нет новостей.','No news for this topic yet.');
+    }catch(_){
+      if(current!==request)return;
+      news.textContent=t('Не удалось загрузить новости. ','Could not load news. ');
+      const retry=document.createElement('button');retry.textContent=t('Повторить','Retry');retry.onclick=loadNews;news.append(retry);
+    }
+  }
+  const buttons=hub.querySelectorAll('[data-page]');
+  function show(page){
+    document.getElementById('evTitle').textContent=labels[page];
+    for(const button of buttons){
+      const active=button.dataset.page===page;
+      button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active));
+      document.getElementById(button.dataset.page).hidden=!active;
+    }
+    hub.scrollTop=0;
+    if(page==='news')loadNews();
+    if(page==='events')sync();
+  }
+  for(const button of buttons){
+    const page=button.dataset.page;
+    if(page!=='prefs')button.textContent=labels[page];
+    button.setAttribute('aria-label',labels[page]);button.title=labels[page];button.onclick=()=>show(page);
+  }
+  open.title=t('Космические события и новости','Space events and news');open.setAttribute('aria-label',open.title);
+  open.onclick=()=>{show('events');hub.showModal();};
+  close.setAttribute('aria-label',t('Закрыть','Close'));close.onclick=()=>hub.close();
   if(!document.getElementById('evCss')){const st=document.createElement('style');st.id='evCss';st.textContent='#evList{padding:2px 16px 6px;text-transform:none;letter-spacing:0;font-weight:400}#evList .ev{display:block;padding:10px 0;border-top:1px solid rgba(128,128,128,.22)}#evList .ev:first-child{border-top:0}#evList .ev time{display:block;font:500 12px var(--f-body);color:var(--dim)}#evList .ev b{display:block;font:600 15px/1.3 var(--f-body);margin-top:2px}#evList .ev span{display:block;font:400 13px/1.4 var(--f-body);color:var(--dim);margin-top:3px}#setp .grp>button.advb{min-height:56px;background:var(--fill2);color:var(--fg);font:600 17px var(--f-body);padding:8px 22px;display:flex;align-items:center;justify-content:space-between}#setp .grp>button.advb::after{content:"";width:9px;height:9px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);float:none;margin:-4px 4px 0 0;transition:transform .2s}#setp .grp>button.advb[aria-expanded=true]::after{transform:rotate(225deg);margin:4px 4px 0 0}';document.head.appendChild(st);}
   let all=false;
   const sync=()=>{
     document.getElementById('evOn').classList.toggle('on',!!cfg.on);document.getElementById('evOn').setAttribute('role','switch');document.getElementById('evOn').setAttribute('aria-checked',String(!!cfg.on));
     document.querySelectorAll('#evLead button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.lead));
     sec.querySelectorAll('.tg[data-k]').forEach(b=>{b.classList.toggle('on',!!cfg.kinds[b.dataset.k]);b.setAttribute('role','switch');b.setAttribute('aria-checked',String(!!cfg.kinds[b.dataset.k]));});
+    document.getElementById('evMore').textContent=all?t('Свернуть','Show less'):t('Показать больше','Show more');
     const evs=E.list(Date.now(),Date.now()+400*86400000,enabledKinds());
     document.getElementById('evList').innerHTML=(evs.length?evs.slice(0,all?40:6).map(e=>'<div class="ev"><time>'+fmtWhen(e.t)+'</time><b>'+P(e.title)+'</b><span>'+P(e.body)+'</span></div>').join(''):'<div class="ev"><span>'+t('Нет событий в выбранных категориях.','No events in the selected categories.')+'</span></div>');
     document.getElementById('evMore').style.display=evs.length>6?'':'none';document.getElementById('evMore').setAttribute('aria-expanded',String(all));
@@ -6666,7 +6741,7 @@ function build(){
   document.getElementById('evLead').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.lead=b.dataset.v;apply();};
   sec.querySelectorAll('.tg[data-k]').forEach(b=>b.onclick=()=>{cfg.kinds[b.dataset.k]=cfg.kinds[b.dataset.k]?0:1;apply();});
   document.getElementById('evMore').onclick=()=>{all=!all;sync();};
-  sync();note(null);
+  show('events');note(null);
   // при каждом запуске пересчитываем расписание (список событий скользит вперёд)
   if(cfg.on)setTimeout(()=>schedule().then(note),4000);
 }
