@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=124;
+window.__V=125;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -2305,7 +2305,7 @@ function initGL(){
     GL.texImage2D(GL.TEXTURE_2D,0,GL.RGBA,GL.RGBA,GL.UNSIGNED_BYTE,im);GL.generateMipmap(GL.TEXTURE_2D);
     GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MIN_FILTER,GL.LINEAR_MIPMAP_LINEAR);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MAG_FILTER,GL.LINEAR);
     GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_S,GL.REPEAT);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_T,GL.CLAMP_TO_EDGE);
-    GL.activeTexture(GL.TEXTURE0);TEXS[k]=tx;};im.src='tex/'+k+'.jpg';}
+    GL.activeTexture(GL.TEXTURE0);TEXS[k]=tx;TEXSIZE[k]=im.naturalWidth;};im.src='tex/'+k+'.jpg';}
   GLB=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,GLB);
   GL.bufferData(GL.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),GL.STATIC_DRAW);
   const loc=GL.getAttribLocation(p,'aP');GL.enableVertexAttribArray(loc);GL.vertexAttribPointer(loc,2,GL.FLOAT,false,0,0);
@@ -2319,30 +2319,95 @@ function spinOf(b){
   return b.ph||0;
 }
 const TEXFILES=['earth','clouds','earthnight','moon','mars','mercury','neptune','sun','uranus','venus','jupiter','saturn','ceres','haumea','makemake','eris'],TEXS={};
-// Оригинальные текстуры без сжатия (до 8K): подгружаются по требованию для тела, которое крупно в кадре. Одновременно держим не более трёх
-const TEXH={},TEXHS={},TEXHL=[];
-const HIG={earth:['earth','clouds','earthnight'],moon:['moon'],mars:['mars'],mercury:['mercury'],saturn:['saturn'],venus:['venus'],ceres:['ceres'],haumea:['haumea'],makemake:['makemake'],eris:['eris']};
-// На компьютерах с памятью меньше 8 ГБ (и там, где браузер её не сообщает) текстуры 8K ужимаются до 4K: 8192×4096 — это 128 МБ без mip-уровней, вкладка с таким не выживает
-function texCap(im){const cap=(navigator.deviceMemory||4)>=8?8192:4096;if(im.width<=cap)return im;
-  const c=document.createElement('canvas');c.width=cap;c.height=Math.round(im.height*cap/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c;}
-function texHiOn(){const m=GFX.tex;if(m===1||(typeof simRun!=='undefined'&&simRun))return false;if(m===2)return true;
-  try{return matchMedia('(pointer:fine)').matches&&innerWidth>=900&&GL.getParameter(GL.MAX_TEXTURE_SIZE)>=8192;}catch(e){return false;}}
-function texHiDrop(id){for(const k of (HIG[id]||[])){if(TEXH[k]){try{GL.deleteTexture(TEXH[k]);}catch(e){}delete TEXH[k];}}delete TEXHS[id];const i=TEXHL.indexOf(id);if(i>=0)TEXHL.splice(i,1);}
-function texApply(){if(!texHiOn())for(const id of TEXHL.slice())texHiDrop(id);}
-function texHiReq(id){
-  if(TEXHS[id])return;TEXHS[id]=1;let left=HIG[id].length;const loaded={},generation=GLGEN;
-  for(const k of HIG[id]){const im=new Image();im.onload=()=>{if(generation!==GLGEN||GL.isContextLost())return;loaded[k]=im;if(--left)return;
-    if(!texHiOn()||TEXHS[id]!==1){delete TEXHS[id];return;}
-    for(const kk in loaded){const tx=GL.createTexture();GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tx);GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL,false);
-      try{GL.texImage2D(GL.TEXTURE_2D,0,GL.RGBA,GL.RGBA,GL.UNSIGNED_BYTE,texCap(loaded[kk]));}catch(e){GL.deleteTexture(tx);GL.activeTexture(GL.TEXTURE0);delete TEXHS[id];return;}
-      GL.generateMipmap(GL.TEXTURE_2D);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MIN_FILTER,GL.LINEAR_MIPMAP_LINEAR);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MAG_FILTER,GL.LINEAR);
-      GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_S,GL.REPEAT);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_T,GL.CLAMP_TO_EDGE);
-      const an=GL.getExtension('EXT_texture_filter_anisotropic');if(an)GL.texParameterf(GL.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,GL.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-      TEXH[kk]=tx;}
-    GL.activeTexture(GL.TEXTURE0);TEXHS[id]=2;TEXHL.push(id);while(TEXHL.length>(matchMedia('(pointer:coarse)').matches?1:((navigator.deviceMemory||4)>=8?3:2)))texHiDrop(TEXHL[0]);};
-    im.onerror=()=>{if(generation===GLGEN)TEXHS[id]=3;};im.src='tex/hi/'+k+'.jpg';}
+// The local maps are the offline tier. Large or higher-resolution maps load on demand.
+const TEXH={},TEXHS={},TEXHL=[],TEXSIZE={};
+const WIKIMEDIA_TEXTURES='https://upload.wikimedia.org/wikipedia/commons/';
+const HIG={
+  mercury:[8192,'2/27/Solarsystemscope_texture_8k_mercury.jpg'],
+  venus:[8192,'1/1c/Solarsystemscope_texture_8k_venus_surface.jpg'],
+  earth:[8192,'0/04/Solarsystemscope_texture_8k_earth_daymap.jpg'],
+  moon:[8192,'d/d1/Solarsystemscope_texture_8k_moon.jpg'],
+  mars:[8192,'7/70/Solarsystemscope_texture_8k_mars.jpg'],
+  jupiter:[4096,'5/5e/Solarsystemscope_texture_8k_jupiter.jpg'],
+  saturn:[4096,'1/1e/Solarsystemscope_texture_8k_saturn.jpg'],
+  sun:[4096,'a/a4/Solarsystemscope_texture_8k_sun.jpg']
+};
+const EARTH16='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/july/world.topo.bathy.200407.3x21600x10800.jpg';
+function texHiOn(){
+  if(GFX.tex===1||(typeof simRun!=='undefined'&&simRun)||!GL||GL.isContextLost())return false;
+  return GFX.tex>=2||(matchMedia('(pointer:fine)').matches&&innerWidth>=900&&GL.getParameter(GL.MAX_TEXTURE_SIZE)>=8192);
 }
-const TEXMAP={earth:1,moon:2,mars:2,mercury:2,venus:3,uranus:3,neptune:3,jupiter:3,saturn:3,ceres:2,haumea:2,makemake:2,eris:2};
+function texWidth(id,radius){
+  const limit=GL.getParameter(GL.MAX_TEXTURE_SIZE),memory=navigator.deviceMemory||0;
+  const desktop=matchMedia('(pointer:fine)').matches;
+  if(id==="earth"&&GFX.tex===3&&desktop&&memory>=8&&limit>=16384&&radius>=900&&typeof createImageBitmap==="function")return 16384;
+  return Math.min(HIG[id][0],limit,desktop&&memory>=8?8192:4096);
+}
+function texHiDrop(id){
+  if(TEXH[id])GL.deleteTexture(TEXH[id]);
+  delete TEXH[id];
+  const i=TEXHL.indexOf(id);if(i>=0)TEXHL.splice(i,1);
+  if(TEXHS[id]?.loaded)delete TEXHS[id];
+}
+function texApply(){
+  for(const id of TEXHL.slice())texHiDrop(id);
+  for(const id of Object.keys(TEXHS))delete TEXHS[id];
+}
+function texImage(url,remote=false){
+  return new Promise((resolve,reject)=>{
+    const im=new Image();
+    if(remote)im.crossOrigin='anonymous';
+    im.onload=()=>resolve(im);im.onerror=reject;im.src=url;
+  });
+}
+async function texHiReq(id,radius,fallback=false){
+  const width=fallback?8192:texWidth(id,radius);
+  if(width<(TEXSIZE[id]||0)||(!fallback&&TEXHS[id]?.width>=width)||Object.values(TEXHS).some(s=>s.loading))return;
+  const request=TEXHS[id]={width:fallback?16384:width,loading:true,loaded:false},generation=GLGEN;
+  const current=()=>generation===GLGEN&&request===TEXHS[id]&&texHiOn();
+  let bitmap,tx;
+  try{
+    const local='tex/hi/'+id+(width===16384?'-16k':'')+'.jpg';
+    const remote=width===16384?EARTH16:WIKIMEDIA_TEXTURES+HIG[id][1];
+    let im=await texImage(local).catch(()=>texImage(remote,true));
+    if(!current())return;
+    if(im.naturalWidth>width){
+      const height=Math.round(im.naturalHeight*width/im.naturalWidth);
+      if(typeof createImageBitmap==="function"){
+        im=bitmap=await createImageBitmap(im,{resizeWidth:width,resizeHeight:height,resizeQuality:"high"});
+      }else{
+        const cv=document.createElement("canvas");cv.width=width;cv.height=height;
+        cv.getContext("2d").drawImage(im,0,0,width,height);im=cv;
+      }
+    }
+    if(!current()||im.width<(TEXSIZE[id]||0))return;
+    // Keep one high-resolution map in GPU memory, while the offline maps remain available.
+    for(const other of TEXHL.slice())texHiDrop(other);
+    TEXHS[id]=request;
+    tx=GL.createTexture();GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tx);
+    GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL,false);
+    GL.texImage2D(GL.TEXTURE_2D,0,GL.RGB8,GL.RGB,GL.UNSIGNED_BYTE,im);
+    const mip=im.width<=8192;
+    if(mip)GL.generateMipmap(GL.TEXTURE_2D);
+    else GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MAX_LEVEL,0);
+    GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MIN_FILTER,mip?GL.LINEAR_MIPMAP_LINEAR:GL.LINEAR);
+    GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MAG_FILTER,GL.LINEAR);
+    GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_S,GL.REPEAT);
+    GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_T,GL.CLAMP_TO_EDGE);
+    if(GL.getError()!==GL.NO_ERROR)throw new Error("High-resolution texture upload failed");
+    TEXH[id]=tx;TEXHL.push(id);request.loaded=true;tx=null;
+  }catch(e){
+    if(tx&&generation===GLGEN)GL.deleteTexture(tx);
+    if(width===16384&&current()&&!TEXH[id])queueMicrotask(()=>{
+      if(current())texHiReq(id,radius,true);
+    });
+  }finally{
+    if(bitmap)bitmap.close();
+    if(generation===GLGEN&&!GL.isContextLost())GL.activeTexture(GL.TEXTURE0);
+    request.loading=false;
+  }
+}
+const TEXMAP={sun:4,earth:1,moon:2,mars:2,mercury:2,venus:3,uranus:3,neptune:3,jupiter:3,saturn:3,ceres:2,haumea:2,makemake:2,eris:2};
 const TEXFICT={ceres:1,haumea:1,makemake:1,eris:1}; // условные художественные карты: реальных снимков поверхности нет
 // Реальные оси вращения (J2000): направление полюса в эклиптических координатах переводится в систему шейдера
 // (x вправо, y вверх = нормаль к орбитам, z к зрителю), поэтому наклон и сезоны у всех тел настоящие
@@ -2403,7 +2468,7 @@ function glSpheres(list){
     const zn=ZON[b.id]||[0,0];GL.uniform1i(GLU.uZm,zn[0]);GL.uniform1f(GLU.uZon,zn[1]);GL.uniform1f(GLU.uTs,tsim);
     const Lv=lightView(b);
     GL.uniform3f(GLU.uL,Lv[0],Lv[1],Lv[2]+.3); // реальное направление на Солнце + небольшая подсветка со стороны зрителя
-    if(HIG[b.id]&&s.R>90&&!TEXHS[b.id]&&texHiOn())texHiReq(b.id);
+    if(HIG[b.id]&&s.R>90&&texHiOn()&&(TEXHL.length===0||TEXHL[0]===b.id||b===follow))texHiReq(b.id,s.R);
     const tm=TEXMAP[b.id]||0,tk=TEXH[b.id]||TEXS[b.id==='moon'?'moon':b.id];
     if(tm&&tk&&(tm!==1||(TEXS.clouds&&TEXS.earthnight))){GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tk);
       if(tm===1){GL.activeTexture(GL.TEXTURE2);GL.bindTexture(GL.TEXTURE_2D,TEXH.clouds||TEXS.clouds);GL.activeTexture(GL.TEXTURE3);GL.bindTexture(GL.TEXTURE_2D,TEXH.earthnight||TEXS.earthnight);}
@@ -2549,7 +2614,7 @@ glc.addEventListener('webglcontextlost',e=>{
   e.preventDefault();GLGEN++;window.GLOST++;GLOK=false;
   Object.keys(PTS).forEach(key=>delete PTS[key]);
   PTS.ok=false;PTS.fail=false;
-  for(const cache of [TEXS,TEXH,TEXHS])Object.keys(cache).forEach(key=>delete cache[key]);
+  for(const cache of [TEXS,TEXH,TEXHS,TEXSIZE])Object.keys(cache).forEach(key=>delete cache[key]);
   TEXHL.length=0;
 });
 glc.addEventListener('webglcontextrestored',()=>{
@@ -3614,7 +3679,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   blk.innerHTML='<div class="mh">Графика</div><div class="grp">'
    +'<div class="lbl">Пресет графики</div><div class="seg" id="sSq"><button data-v="-1">Свои</button><button data-v="1">Быстро</button><button data-v="2">Красиво</button></div>'
    +'<button class="tg" id="sFps"><span class="st"><b>Счётчик FPS</b><i>Кадры в секунду и время кадра поверх экрана</i></span></button>'
-   +'<div class="lbl">Текстуры планет</div><div class="seg" id="sTex"><button data-v="0">Авто</button><button data-v="1">Стандарт</button><button data-v="2">Макс. 8K</button></div><p class="note" id="texNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
+   +'<div class="lbl">Текстуры планет</div><div class="seg" id="sTex"><button data-v="0">Авто</button><button data-v="1">Стандарт</button><button data-v="2">8K</button><button data-v="3">16K</button></div><p class="note" id="texNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
    +'<div class="lbl">Разрешение отрисовки</div><div class="seg" id="sRes"><button data-v="0">Авто</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button><button data-v="3">Макс.</button></div>'
    +'<div class="lbl">Лимит кадров</div><div class="seg" id="sLim"><button data-v="0">Без лимита</button><button data-v="60">60</button><button data-v="30">30</button></div>'
    +'<button class="tg" id="sBg"><span class="st"><b>Звёзды, пояса и облако Оорта</b><i>Фон из частиц на карте. Выключите для скорости</i></span></button>'
@@ -3633,7 +3698,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
     $('sFps').classList.toggle('on',GFX.fps);$('sBloom').classList.toggle('on',GFX.bloom);$('sHdr').classList.toggle('on',GFX.hdr);
     $('sRes').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.res));
     $('sTex').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.tex));
-    $('texNote').textContent=GFX.tex===2?'Оригинальные текстуры без сжатия подгружаются для ближайшего к камере тела. На телефонах с малой памятью может тормозить.':GFX.tex===1?'Облегчённые текстуры 2K–4K: быстро и экономно по памяти.':'Автоматически: на компьютере — максимум, на телефоне — стандарт.';
+    $('texNote').textContent=GFX.tex===3?'16K для Земли при сильном приближении и поддержке устройства. Остальные карты — до 8K.':GFX.tex===2?'До 8K при приближении. Разрешение ограничено возможностями устройства.':GFX.tex===1?'Карты из комплекта приложения.':'На компьютере детальные карты загружаются при приближении.';
     $('sLim').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.lim));
     $('sHdr').setAttribute('role','switch');$('sFps').setAttribute('role','switch');$('sBloom').setAttribute('role','switch');
     for(const id of ['sFps','sBloom','sHdr'])$(id).setAttribute('aria-checked',$(id).classList.contains('on'));
@@ -5861,10 +5926,10 @@ const ACC=(function(){
   const addR=(n,why,run)=>{add('Ресурсы',n,why,run);T[T.length-1].res=1;};
   addR('Текстуры планет загружены','Фотографические карты поверхностей. Без них планеты рисуются однотонными. Проверяется, что каждый файл найден и передан в видеокарту.',()=>{
     const miss=TEXFILES.filter(k=>!TEXS[k]);return{ok:miss.length===0,txt:(TEXFILES.length-miss.length)+' из '+TEXFILES.length+(miss.length?' · нет: '+miss.join(', ')+' — загрузите папку tex в репозиторий':'')};});
-  addR('Текстуры 8K доступны','Файлы tex/hi/* нужны режиму «Макс. 8K». Проверяется, что они лежат рядом с приложением.',async()=>{
-    const all=[...new Set(Object.values(HIG).flat())];if(!all.length)return{info:'список файлов пуст'};
-    const bad=[];for(const k of all)if(!(await head('tex/hi/'+k+'.jpg')))bad.push(k);
-    return bad.length===all.length?{info:'файлов 8K нет (папка tex/hi не загружена) — режим «Макс. 8K» будет использовать обычные текстуры'}:{ok:!bad.length,txt:(all.length-bad.length)+' из '+all.length+(bad.length?' · нет: '+bad.slice(0,6).join(', ')+(bad.length>6?'…':''):'')};});
+  addR('Детальные текстуры','При приближении используются карты Solar System Scope и NASA Blue Marble.',()=>{
+    const count=Object.keys(HIG).length;
+    return {info:count+' карт по запросу · до 16K для Земли'};
+  });
   addR('Видеокарта и WebGL','Максимальный размер текстуры определяет, какие карты можно показать: 8192 пикселей нужно для 8K.',()=>{
     const m=GL.getParameter(GL.MAX_TEXTURE_SIZE);return{ok:m>=4096,txt:'WebGL '+(GL.getParameter(GL.VERSION)||'').slice(0,28)+' · текстура до '+m+' px'+(m<8192?' (8K не поместится)':'')};});
   addR('Музыка из папки приложения','Треки лежат в папке music и перечислены в playlist.json (его создаёт сборка).',async()=>{
