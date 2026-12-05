@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=136;
+window.__V=138;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -833,6 +833,13 @@ html.big #simctl button{font-size:16px!important;height:46px;min-height:46px!imp
 html.big #simctl .sl{font-size:15px}
 html.big #musp{--cs:max(150px,min(calc((100vw - 32px)/1.16),360px,calc((100svh - 520px - var(--sat) - var(--sab))/1.16)))}
 html.hc #accp .acts button.pri{background:#fff!important;color:#000!important}
+
+/* iOS-подобный блюр под строкой состояния: контент уходит под часы размытым и приглушённым (включается только при safe area > 0) */
+html.sbb::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);z-index:1500;pointer-events:none;
+  -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);
+  background:linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.3) 65%,rgba(0,0,0,0));
+  -webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);mask-image:linear-gradient(to bottom,#000 62%,transparent)}
+html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(to bottom,rgba(0,0,0,.92),rgba(0,0,0,.7) 65%,rgba(0,0,0,0))}
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
 <div id="top" class="ui">
@@ -3671,7 +3678,7 @@ const A11Y={theme:'auto',rm:false,big:false,hc:false,rt:false};
 const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0,bg:true,orb:true,lab:true,simScale:1,se:16,sl:0,cool:0,lt:0,acc:0,n:0,ms:16,shown:0};
 (function(){
   const g=(k,d)=>{const v=lsGet(k,null);return v===null||v===undefined?d:v;};
-  GFX.fps=g('ss_fps','0')==='1';GFX.res=+g('ss_res','0')||0;GFX.lim=+g('ss_lim','0')||0;GFX.hdr=g('ss_hdr','0')==='1';GFX.simQ=+g('ss_sq','0')||0;GFX.tex=+g('ss_tex','0')||0;if(GFX.tex===2)GFX.tex=3;GFX.bg=g('ss_bg','1')!=='0';GFX.orb=g('ss_orb','1')!=='0';GFX.lab=g('ss_lab','1')!=='0';GFX.bloom=g('ss_bloom','1')!=='0';
+  GFX.fps=g('ss_fps','0')==='1';GFX.res=+g('ss_res','0')||0;if(GFX.res>2)GFX.res=2;GFX.lim=+g('ss_lim','0')||0;GFX.hdr=g('ss_hdr','0')==='1';GFX.simQ=+g('ss_sq','0')||0;GFX.tex=+g('ss_tex','0')||0;if(GFX.tex===2)GFX.tex=3;GFX.bg=g('ss_bg','1')!=='0';GFX.orb=g('ss_orb','1')!=='0';GFX.lab=g('ss_lab','1')!=='0';GFX.bloom=g('ss_bloom','1')!=='0';
   const mq=m=>{try{return matchMedia(m).matches;}catch(e){return false;}};
   GFX.hdrDisp=mq('(dynamic-range: high)');GFX.p3=mq('(color-gamut: p3)')||mq('(color-gamut: rec2020)');
   // ---- счётчик ----
@@ -3704,28 +3711,35 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   // ---- блок настроек ----
   const setp=$('setp'),blk=document.createElement('div');
   blk.innerHTML='<div class="mh">Графика</div><div class="grp">'
-   +'<div class="lbl">Пресет графики</div><div class="seg" id="sSq"><button data-v="-1">Свои</button><button data-v="1">Быстро</button><button data-v="2">Красиво</button></div>'
-   +'<button class="tg" id="sFps"><span class="st"><b>Счётчик FPS</b><i>Кадры в секунду и время кадра поверх экрана</i></span></button>'
-   +'<div class="lbl">Текстуры планет</div><div class="seg" id="sTex"><button data-v="0">Авто</button><button data-v="1">Стандарт</button><button data-v="4">Быстро</button><button data-v="3">Красиво</button></div><p class="note" id="texNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
-   +'<div class="lbl">Разрешение отрисовки</div><div class="seg" id="sRes"><button data-v="0">Авто</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button><button data-v="3">Макс.</button></div>'
+   +'<div class="lbl">Качество</div><div class="seg" id="sSq"><button data-v="1">Быстро</button><button data-v="0">Авто</button><button data-v="2">Красиво</button><button data-v="-1">Свои</button></div>'
+   +'<p class="note" id="preNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
+   +'<button class="advb" id="sAdvB" aria-expanded="false">Тонкая настройка</button>'
+   +'<div id="gAdv" hidden>'
+   +'<div class="lbl">Текстуры планет</div><div class="seg" id="sTex"><button data-v="0">Авто</button><button data-v="1">Комплект</button><button data-v="4">до 4K</button><button data-v="3">до 16K</button></div><p class="note" id="texNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
+   +'<div class="lbl">Разрешение отрисовки</div><div class="seg" id="sRes"><button data-v="0">Авто</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div>'
    +'<div class="lbl">Лимит кадров</div><div class="seg" id="sLim"><button data-v="0">Без лимита</button><button data-v="60">60</button><button data-v="30">30</button></div>'
    +'<button class="tg" id="sBg"><span class="st"><b>Звёзды, пояса и облако Оорта</b><i>Фон из частиц на карте. Выключите для скорости</i></span></button>'
    +'<button class="tg" id="sOrb"><span class="st"><b>Линии орбит</b><i>Траектории планет и малых тел</i></span></button>'
    +'<button class="tg" id="sLab"><span class="st"><b>Подписи объектов</b><i>Названия рядом с телами</i></span></button>'
    +'<button class="tg" id="sBloom"><span class="st"><b>Свечение</b><i>Мягкое сияние звёзд и дисков в симуляциях</i></span></button>'
-   +'<button class="tg" id="sHdr"><span class="st"><b>Широкий цвет и HDR</b><i id="hdrNote"></i></span></button></div>';
+   +'<button class="tg" id="sHdr"><span class="st"><b>Широкий цвет и HDR</b><i id="hdrNote"></i></span></button>'
+   +'<button class="tg" id="sFps"><span class="st"><b>Счётчик FPS</b><i>Кадры в секунду и время кадра поверх экрана</i></span></button>'
+   +'</div></div>';
   const mh=[...setp.querySelectorAll('.mh')].find(e=>e.textContent==='Карта');
   while(blk.firstChild)setp.insertBefore(blk.firstChild,mh||null);
   const st2=document.createElement('style');st2.textContent='#setp .lbl{font:500 13px var(--f-body);color:var(--dim);padding:10px 16px 4px}';document.head.appendChild(st2);
+  st2.textContent+='#setp .advb{display:block;width:100%;text-align:left;background:none;border:0;color:var(--dim);font:500 13px var(--f-body);padding:12px 16px;cursor:pointer}';
+  $('sAdvB').onclick=()=>{const h=$('gAdv').hidden;$('gAdv').hidden=!h;$('sAdvB').setAttribute('aria-expanded',String(h));};
   $('hdrNote').textContent=GFX.hdrDisp?'Дисплей поддерживает HDR: яркие блики выходят за пределы белого':(GFX.p3?'Дисплей с широким цветом P3: насыщеннее цвета. HDR-яркости на этом экране нет':'Широкий цвет не поддерживается этим экраном');
   const sync=()=>{
     $('sBg').classList.toggle('on',GFX.bg);$('sOrb').classList.toggle('on',GFX.orb);$('sLab').classList.toggle('on',GFX.lab);
-    $('sSq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.preset||(+b.dataset.v===-1&&GFX.preset<=0)));
+    $('sSq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.preset));
+    $('preNote').textContent={1:'Быстро: карты из комплекта, без свечения и фона из частиц, разрешение 1×. Меньше нагрузка, дольше батарея.',0:'Авто: параметры подбираются под устройство.',2:'Красиво: свечение, широкий цвет и самые детальные текстуры и разрешение, которые тянет устройство.','-1':'Свои: вы изменили отдельные параметры в «Тонкой настройке».'}[GFX.preset]||'';
     for(const id of ['sBg','sOrb','sLab']){$(id).setAttribute('role','switch');$(id).setAttribute('aria-checked',$(id).classList.contains('on'));}
     $('sFps').classList.toggle('on',GFX.fps);$('sBloom').classList.toggle('on',GFX.bloom);$('sHdr').classList.toggle('on',GFX.hdr);
     $('sRes').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.res));
     $('sTex').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.tex));
-    $('texNote').textContent=GFX.tex===3?'Красиво: максимум, который тянет устройство, — до 8K, а для Земли на мощном компьютере до 16K. Нужен интернет.':GFX.tex===4?'Быстро: детальные карты не выше 4K на любом устройстве. Нужен интернет.':GFX.tex===1?'Карты из комплекта приложения: быстрее всего, интернет не нужен.':'Авто: на компьютере детальные карты подгружаются при приближении, на телефоне — карты из комплекта.';
+    $('texNote').textContent=GFX.tex===3?'До 16K: максимум, который тянет устройство — до 8K, Земля на мощном компьютере до 16K. Нужен интернет.':GFX.tex===4?'До 4K: детальные карты не выше 4K на любом устройстве. Нужен интернет.':GFX.tex===1?'Карты, встроенные в приложение: быстрее всего, интернет не нужен.':'Авто: на компьютере детальные карты подгружаются при приближении, на телефоне — карты из комплекта.';
     $('sLim').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.lim));
     $('sHdr').setAttribute('role','switch');$('sFps').setAttribute('role','switch');$('sBloom').setAttribute('role','switch');
     for(const id of ['sFps','sBloom','sHdr'])$(id).setAttribute('aria-checked',$(id).classList.contains('on'));
@@ -3735,12 +3749,12 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   $('sRes').onclick=e=>{const b=e.target.closest('button');if(!b)return;custom();GFX.res=+b.dataset.v;lsSet('ss_res',String(GFX.res));GFX.simScale=1;GFX.applyRes();sync();};
   $('sLim').onclick=e=>{const b=e.target.closest('button');if(!b)return;custom();GFX.lim=+b.dataset.v;lsSet('ss_lim',String(GFX.lim));sync();};
   GFX.sync=sync;
-  GFX.preset=+g('ss_pre','-1');
+  GFX.preset=+g('ss_pre','0');
   GFX.setPreset=function(v){
     GFX.preset=v;lsSet('ss_pre',String(v));
     const P={0:{res:0,lim:0,bloom:true,bg:true,orb:true,lab:true,hdr:false,simQ:0,tex:0},
              1:{res:1,lim:0,bloom:false,bg:false,orb:true,lab:true,hdr:false,simQ:1,tex:1},
-             2:{res:matchMedia('(pointer:coarse)').matches?2:3,lim:0,bloom:true,bg:true,orb:true,lab:true,hdr:GFX.hdrDisp||GFX.p3,simQ:2,tex:2}}[v];
+             2:{res:2,lim:0,bloom:true,bg:true,orb:true,lab:true,hdr:GFX.hdrDisp||GFX.p3,simQ:2,tex:3}}[v];
     Object.assign(GFX,P);GFX.simScale=1;
     lsSet('ss_res',String(GFX.res));lsSet('ss_lim','0');lsSet('ss_bloom',GFX.bloom?'1':'0');lsSet('ss_bg',GFX.bg?'1':'0');lsSet('ss_orb','1');lsSet('ss_lab','1');lsSet('ss_hdr',GFX.hdr?'1':'0');lsSet('ss_sq',String(GFX.simQ));lsSet('ss_tex',String(GFX.tex));
     if(window.texApply)texApply();GFX.applyRes();GFX.applyHdr();
@@ -3827,6 +3841,15 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
 })();
 // ===== Языки: русский, English, Қазақша; приветственный экран =====
 const I18N={en:{"Свои": "Custom", "Солнечная система": "Solar System", "Система": "System", "Поиск": "Search", "Меню": "Menu", "Экскурсия": "Tour", "Наклон": "Tilt", "Вид сбоку": "Side view", "Вид сверху": "Top view", "Следы": "Trails", "Сравнение размеров": "Size comparison", "Скрыть интерфейс": "Hide interface", "Показать интерфейс": "Show interface", "Вся система": "Whole system", "Вся система (Home)": "Whole system (Home)", "Поиск ( / )": "Search ( / )", "Музыка (M)": "Music (M)", "Симуляция (B)": "Simulation (B)", "Музыка": "Music", "Симуляция": "Simulation", "Настройки": "Settings", "Боковая панель": "Sidebar", "К облаку Оорта": "To the Oort cloud", "К α Центавра": "To α Centauri", "Читать в Википедии": "Read on Wikipedia", "Закрыть": "Close", "О звезде": "About the star", "О планете": "About the planet", "ⓘ О планете": "ⓘ About the planet", "О карликовой планете": "About the dwarf planet", "О спутнике": "About the moon", "Об экзопланете": "About the exoplanet", "О комете": "About the comet", "О зонде": "About the probe", "Об аппарате": "About the spacecraft", "О телескопе": "About the telescope", "О теле": "About the body", "Вокруг": "Orbits", "Расстояние от центра": "Distance from center", "Период обращения": "Orbital period", "Масса": "Mass", "Температура (расчёт)": "Temperature (calculated)", "Положение": "Position", "От Земли": "From Earth", "От Солнца": "From the Sun", "Свет идёт": "Light travels", "Сигнал до Земли": "Signal to Earth", "Модель": "Model", "Наклон орбиты": "Orbital inclination", "Ближе всего": "Closest", "Дальше всего": "Farthest", "Период": "Period", "Диаметр": "Diameter", "Сутки": "Day length", "Спутники": "Moons", "★ В закладках": "★ Bookmarked", "☆ В закладки": "☆ Bookmark", "Поиск по телам": "Search bodies", "Ничего не найдено": "Nothing found", "Закладки": "Bookmarks", "Звёзды": "Stars", "Оформление, графика, звук и карта": "Appearance, graphics, sound and map", "Вибрация интерфейса": "Interface haptics", "Вибрация": "Haptics", "Отклик при нажатиях и жестах": "Feedback on taps and gestures", "Слабая": "Light", "Средняя": "Medium", "Сильная": "Strong", "Вибрация музыки": "Music haptics", "В такт музыке": "In time with music", "Кики, клэпы и басы отдаются в руку": "Kicks, claps and bass are felt in your hand", "Карта": "Map", "Следы планет": "Planet trails", "Хвосты за движущимися телами": "Tails behind moving bodies", "Оформление": "Appearance", "Тема": "Theme", "Как в системе": "System", "Тёмная": "Dark", "Светлая": "Light", "Универсальный доступ": "Accessibility", "Уменьшить движение": "Reduce motion", "Мгновенные перелёты камеры, без автоповорота и плавных переходов": "Instant camera moves, no auto-rotation or smooth transitions", "Крупный текст": "Large text", "Увеличивает панели, подписи и списки": "Enlarges panels, labels and lists", "Повышенная контрастность": "High contrast", "Непрозрачные панели с чёткими границами": "Opaque panels with clear borders", "Меньше прозрачности": "Reduce transparency", "Отключает размытие за панелями": "Turns off blur behind panels", "Графика": "Graphics", "Пресет графики": "Graphics preset", "Авто": "Auto", "Быстро": "Fast", "Красиво": "Beautiful", "Счётчик FPS": "FPS counter", "Кадры в секунду и время кадра поверх экрана": "Frames per second and frame time over the screen", "Текстуры планет": "Planet textures", "Стандарт": "Standard", "Максимум (8K)": "Maximum (8K)", "Разрешение отрисовки": "Render resolution", "Макс.": "Max", "Лимит кадров": "Frame limit", "Без лимита": "Unlimited", "Звёзды, пояса и облако Оорта": "Stars, belts and the Oort cloud", "Фон из частиц на карте. Выключите для скорости": "Particle background on the map. Turn off for speed", "Линии орбит": "Orbit lines", "Траектории планет и малых тел": "Paths of planets and small bodies", "Подписи объектов": "Object labels", "Названия рядом с телами": "Names next to bodies", "Свечение": "Glow", "Мягкое сияние звёзд и дисков в симуляциях": "Soft glow of stars and discs in simulations", "Широкий цвет и HDR": "Wide color and HDR", "Качество": "Quality", "Устройство": "Device", "Диагностика": "Diagnostics", "Диагностика устройства": "Device diagnostics", "Безопасные зоны, видеокарта, платформа — для отчёта о работе": "Safe areas, GPU, platform: for a bug report", "Копировать": "Copy", "Скопировано": "Copied", "Космический фон": "Cosmic ambience", "Тихий неспешный звук": "Quiet, slow sound", "Звуковой фон": "Sound background", "Язык": "Language", "Заново": "Restart", "Пауза": "Pause", "Играть": "Play", "Стоп": "Stop", "Скорость": "Speed", "Вращение": "Rotation", "Большой взрыв": "Big Bang", "Столкновение галактик": "Galaxy collision", "Рождение системы": "Birth of the system", "Чёрная дыра": "Black hole", "Млечный Путь": "Milky Way", "Конструктор трека": "Track builder", "Темп": "Tempo", "Случайно": "Random", "Секвенсор": "Sequencer", "Такт 1": "Bar 1", "Такт 2": "Bar 2", "Очистить": "Clear", "Заготовки": "Presets", "Драмкит": "Drum kit", "Кик": "Kick", "Снейр": "Snare", "Клэп": "Clap", "Хэт": "Hat", "Откр. хэт": "Open hat", "Краш": "Crash", "Том": "Tom", "808 бас": "808 bass", "Клэпы": "Claps", "Хай-хэты": "Hi-hats", "Басы": "Basses", "Мелодия": "Melody", "Пады": "Pads", "▶ Играть": "▶ Play", "❚❚ Стоп": "❚❚ Stop", "Акустика": "Acoustic", "Лоу-фай": "Lo-fi", "Трэп": "Trap", "Хаус": "House", "Рок": "Rock", "Электро": "Electro", "Фоновая музыка для просмотра системы": "Background music for exploring the system", "Сейчас играет:": "Now playing:", "На паузе:": "Paused:", "Эмбиент": "Ambient", "Ритм": "Rhythm", "Фортепиано": "Piano", "Солнце": "Sun", "Меркурий": "Mercury", "Венера": "Venus", "Земля": "Earth", "Земля и Луна": "Earth and Moon", "Луна": "Moon", "Марс": "Mars", "Юпитер": "Jupiter", "Сатурн": "Saturn", "Уран": "Uranus", "Нептун": "Neptune", "Плутон": "Pluto", "Церера": "Ceres", "Эрида": "Eris", "Макемаке": "Makemake", "Хаумеа": "Haumea", "Фобос": "Phobos", "Деймос": "Deimos", "Ио": "Io", "Европа": "Europa", "Ганимед": "Ganymede", "Каллисто": "Callisto", "Титан": "Titan", "Энцелад": "Enceladus", "Тритон": "Triton", "Харон": "Charon", "Вояджер-1": "Voyager 1", "Вояджер-2": "Voyager 2", "Альфа Центавра": "Alpha Centauri", "Проксима Центавра": "Proxima Centauri", "Облако Оорта": "Oort cloud", "Приветствие": "Welcome", "Добро пожаловать": "Welcome", "Живая модель Солнечной системы, чужих звёзд и Галактики": "A living model of the Solar System, other stars and the Galaxy", "Выберите язык": "Choose your language", "Выберите, как приложению рисовать космос. Это можно изменить в настройках": "Choose how the app draws space. You can change this later in Settings", "Подберёт качество под устройство": "Matches quality to your device", "Плавно и экономно, без свечения и фона": "Smooth and light, no glow or background", "Максимум деталей, 8K-текстуры, свечение": "Maximum detail, 8K textures, glow", "Звук и отклик": "Sound and haptics", "Включите то, что хотите. Всё меняется позже в настройках": "Turn on what you like. Everything can be changed later in Settings", "Далее": "Next", "Назад": "Back", "Пропустить": "Skip", "Начать": "Start", "Готово": "Done", "Всё готово": "All set", "Колесо или щипок — масштаб, перетаскивание — сдвиг. Нажмите на планету, чтобы узнать о ней больше": "Scroll or pinch to zoom, drag to pan. Tap a planet to learn more", "Описания тел пока только на русском": "Descriptions of bodies are currently in Russian only", "Космический фон: тихий звук": "Cosmic ambience: quiet sound"}};
+Object.assign(I18N.en,{'Качество':'Quality','Тонкая настройка':'Fine tuning','Комплект':'Bundled','до 4K':'Up to 4K','до 16K':'Up to 16K','Текстуры планет':'Planet textures','Разрешение отрисовки':'Render resolution','Лимит кадров':'Frame limit',
+'Быстро: карты из комплекта, без свечения и фона из частиц, разрешение 1×. Меньше нагрузка, дольше батарея.':'Fast: bundled maps, no glow or particle background, 1× resolution. Lighter load, longer battery.',
+'Авто: параметры подбираются под устройство.':'Auto: settings are matched to your device.',
+'Красиво: свечение, широкий цвет и самые детальные текстуры и разрешение, которые тянет устройство.':'Beautiful: glow, wide color and the most detailed textures and resolution your device can handle.',
+'Свои: вы изменили отдельные параметры в «Тонкой настройке».':'Custom: you changed individual options in Fine tuning.',
+'До 16K: максимум, который тянет устройство — до 8K, Земля на мощном компьютере до 16K. Нужен интернет.':'Up to 16K: the most your device can handle — up to 8K, Earth up to 16K on a powerful computer. Needs internet.',
+'До 4K: детальные карты не выше 4K на любом устройстве. Нужен интернет.':'Up to 4K: detailed maps capped at 4K on any device. Needs internet.',
+'Карты, встроенные в приложение: быстрее всего, интернет не нужен.':'Maps built into the app: fastest, no internet needed.',
+'Авто: на компьютере детальные карты подгружаются при приближении, на телефоне — карты из комплекта.':'Auto: on a computer detailed maps load as you zoom in; on a phone the bundled maps are used.'});
 Object.assign(I18N.en,{'Быстро':'Fast','Красиво':'Beautiful','Макс. 8K':'Max 8K','Бас, мелодия и пады':'Bass, melody and pads','Такт 3':'Bar 3','Такт 4':'Bar 4','Добавить такт':'Add bar'});
 let LANG='ru';try{LANG=localStorage.getItem('ss_lang')||'';}catch(_){}
 if(!I18N[LANG]&&LANG!=='ru'){const nl=(navigator.language||'ru').slice(0,2);LANG=(nl==='ru'||nl==='uk'||nl==='be'||nl==='kk')?'ru':'en';}
@@ -6482,6 +6505,176 @@ function nbLagShoot(e,k,o,d,T){
   if(typeof CATS!=='undefined')for(let i=CATS.length-1;i>=0;i--)if(CATS[i].id==='meteor')CATS.splice(i,1);
 })();
 }
+</script>
+<script>
+// включаем блюр под строкой состояния только на устройствах с вырезом/статус-баром (safe area сверху > 0)
+(function(){try{const p=document.createElement('div');p.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;padding-top:var(--sat,0px)';document.body.appendChild(p);
+  const v=parseFloat(getComputedStyle(p).paddingTop)||0;p.remove();if(v>0)document.documentElement.classList.add('sbb');}catch(e){}})();
+</script>
+<script>
+// Календарь космических событий: считается прямо на устройстве (без сети).
+// Луна — основные члены ряда Меуса (ошибка по времени ≈ 10–30 минут), планеты — элементы Стэндиша (как в приложении), Солнце — низкоточная формула (0,01°).
+(function(G){
+const D2R=Math.PI/180,R2D=180/Math.PI,J2000=Date.UTC(2000,0,1,12,0,0),DAY=86400000;
+const Tof=ms=>(ms-J2000)/DAY/36525, norm=x=>{x%=360;return x<0?x+360:x;}, sig=x=>{x=norm(x);return x>180?x-360:x;};
+const sin=Math.sin,cos=Math.cos;
+function sunLon(T){const L0=280.46646+36000.76983*T,M=(357.52911+35999.05029*T)*D2R,C=1.914602*sin(M)+.019993*sin(2*M)+.000289*sin(3*M);return norm(L0+C-.00569-.00478*sin((125.04-1934.136*T)*D2R));}
+function moon(T){
+  const Lp=218.3164477+481267.88123421*T,D=(297.8501921+445267.1114034*T)*D2R,M=(357.5291092+35999.0502909*T)*D2R,Mp=(134.9633964+477198.8675055*T)*D2R,F=(93.272095+483202.0175233*T)*D2R;
+  const lon=Lp+6.288774*sin(Mp)+1.274027*sin(2*D-Mp)+.658314*sin(2*D)+.213618*sin(2*Mp)-.185116*sin(M)-.114332*sin(2*F)+.058793*sin(2*D-2*Mp)+.057066*sin(2*D-M-Mp)+.053322*sin(2*D+Mp)+.045758*sin(2*D-M)-.040923*sin(M-Mp)-.034720*sin(D)-.030383*sin(M+Mp)+.015327*sin(2*D-2*F)-.012528*sin(Mp+2*F)+.010980*sin(Mp-2*F)+.010675*sin(4*D-Mp)+.010034*sin(3*Mp)+.008548*sin(4*D-2*Mp)-.007888*sin(2*D+M-Mp)-.006766*sin(2*D+M)-.005163*sin(D-Mp)+.004987*sin(D+M)+.004036*sin(2*D-M+Mp)+.003994*sin(2*Mp+2*D)+.003861*sin(4*D)+.003665*sin(2*D-3*Mp);
+  const lat=5.128122*sin(F)+.280602*sin(Mp+F)+.277693*sin(Mp-F)+.173237*sin(2*D-F)+.055413*sin(2*D-Mp+F)+.046271*sin(2*D-Mp-F)+.032573*sin(2*D+F)+.017198*sin(2*Mp+F)+.009266*sin(2*D+Mp-F)+.008822*sin(2*Mp-F)+.008216*sin(2*D-M-F)+.004324*sin(2*D-2*Mp-F)+.0042*sin(2*D+Mp+F);
+  const r=385000.56-20905.355*cos(Mp)-3699.111*cos(2*D-Mp)-2955.968*cos(2*D)-569.925*cos(2*Mp)+48.888*cos(M)-3.149*cos(2*F)+246.158*cos(2*D-2*Mp)-152.138*cos(2*D-M-Mp)-170.733*cos(2*D+Mp)-204.586*cos(2*D-M)-129.62*cos(M-Mp)+108.743*cos(D)+104.755*cos(M+Mp);
+  return {lon:norm(lon),lat,r};}
+// планеты: a,e,L,w(долгота перигелия) на J2000 + I,N(узел),Lr,wr,nr — скорости за век
+const EL={
+ mercury:[.38709927,.20563593,252.2503235,77.45779628,7.00497902,48.33076593,149472.67411175,.16047689,-.12534081],
+ venus:[.72333566,.00677672,181.9790995,131.60246718,3.39467605,76.67984255,58517.81538729,.00268329,-.27769418],
+ earth:[1.00000261,.01671123,100.46457166,102.93768193,-.00001531,0,35999.37244981,.32327364,0],
+ mars:[1.52371034,.0933941,-4.55343205,-23.94362959,1.84969142,49.55953891,19140.30268499,.44441088,-.29257343],
+ jupiter:[5.202887,.04838624,34.39644051,14.72847983,1.30439695,100.47390909,3034.74612775,.21252668,.20469106],
+ saturn:[9.53667594,.05386179,49.95424423,92.59887831,2.48599187,113.66242448,1222.49362201,-.41897216,-.28867794],
+ uranus:[19.18916464,.04725744,313.23810451,170.9542763,.77263783,74.01692503,428.48202785,.40805281,.04240589],
+ neptune:[30.06992276,.00859048,-55.12002969,44.96476227,1.77004347,131.78422574,218.45945325,-.32241464,-.00508664]};
+function helio(n,T){const [a,e,L0,w0,I,N0,Lr,wr,nr]=EL[n],L=L0+Lr*T,w=w0+wr*T,N=N0+nr*T,M=norm(L-w)*D2R,om=(w-N)*D2R,Nr=N*D2R,Ir=I*D2R;
+  let E=M+e*sin(M);for(let i=0;i<8;i++)E-=(E-e*sin(E)-M)/(1-e*cos(E));
+  const x=a*(cos(E)-e),y=a*Math.sqrt(1-e*e)*sin(E),cw=cos(om),sw=sin(om),cN=cos(Nr),sN=sin(Nr),ci=cos(Ir),si=sin(Ir);
+  return [x*(cw*cN-sw*sN*ci)-y*(sw*cN+cw*sN*ci),x*(cw*sN+sw*cN*ci)-y*(sw*sN-cw*cN*ci),(x*sw+y*cw)*si];}
+function geo(n,T){const p=helio(n,T),e=helio('earth',T),v=[p[0]-e[0],p[1]-e[1],p[2]-e[2]],d=Math.hypot(v[0],v[1],v[2]);
+  return {lon:norm(Math.atan2(v[1],v[0])*R2D),lat:Math.asin(v[2]/d)*R2D,d,sunLon:norm(Math.atan2(-e[1],-e[0])*R2D)};}
+function root(f,a,b){let fa=f(a);for(let i=0;i<40&&b-a>30000;i++){const m=(a+b)/2,fm=f(m);if((fa<=0)===(fm<=0)){a=m;fa=fm;}else b=m;}return (a+b)/2;}
+function parabolaMax(f,t,h){const a=f(t-h),b=f(t),c=f(t+h),den=a-2*b+c;return den===0?t:t+h*(a-c)/(2*den);}
+
+const L=(ru,en)=>({ru,en});
+function phases(t0,t1){const out=[],NAMES=[L('Новолуние','New Moon'),L('Первая четверть','First quarter Moon'),L('Полнолуние','Full Moon'),L('Последняя четверть','Last quarter Moon')];
+  const f=k=>ms=>{const T=Tof(ms);return sig(moon(T).lon-sunLon(T)-k*90);};
+  for(let k=0;k<4;k++){const g=f(k);let a=t0-DAY,ga=g(a);for(let t=t0;t<=t1+DAY;t+=6*3600000){const gb=g(t);if(ga<0&&gb>=0&&gb-ga<90){const m=root(g,a,t);if(m>=t0&&m<=t1)out.push({t:m,k,name:NAMES[k]});}a=t;ga=gb;}}
+  return out.sort((x,y)=>x.t-y.t);}
+function fmtKm(r){return Math.round(r/1000)*1000;}
+function moonEvents(t0,t1,out){
+  for(const p of phases(t0,t1)){const T=Tof(p.t),m=moon(T),b=Math.abs(m.lat);
+    out.push({t:p.t,kind:'moon',title:p.name,body:L('Фаза Луны.','Moon phase.')});
+    if(p.k===2&&m.r<361500)out.push({t:p.t,kind:'super',title:L('Суперлуние','Supermoon'),body:L('Полная Луна у перигея: до '+fmtKm(m.r)/1000+' тыс. км от Земли, диск крупнее и ярче обычного.','Full Moon near perigee: '+fmtKm(m.r)/1000+'k km from Earth, a bit larger and brighter.')});
+    const gamma=m.r*sin(b*D2R)/6378.14; // расстояние оси тени от центра Земли, радиусов Земли
+    if(p.k===0&&gamma<1.54){const moonR=Math.asin(1737.4/m.r)*R2D;
+      if(gamma<.997){const total=moonR>0.2666;out.push({t:p.t,kind:'eclipse',title:total?L('Полное солнечное затмение','Total solar eclipse'):L('Кольцевое солнечное затмение','Annular solar eclipse'),body:L('Видно в узкой полосе на Земле; в остальных местах — частное. Не смотрите на Солнце без защиты.','Visible along a narrow path; partial elsewhere. Never look at the Sun unprotected.')});}
+      else out.push({t:p.t,kind:'eclipse',title:L('Частное солнечное затмение','Partial solar eclipse'),body:L('Видно в части мира. Не смотрите на Солнце без защиты.','Visible in parts of the world. Never look at the Sun unprotected.')});}
+    if(p.k===2&&b<.97){out.push({t:p.t,kind:'eclipse',title:b<.44?L('Полное лунное затмение','Total lunar eclipse'):L('Частное лунное затмение','Partial lunar eclipse'),body:L('Видно везде, где в этот момент Луна над горизонтом.','Visible wherever the Moon is above the horizon at that moment.')});}
+  }}
+function seasonEvents(t0,t1,out){
+  const NM=[[L('Весеннее равноденствие','March equinox'),0],[L('Летнее солнцестояние','June solstice'),90],[L('Осеннее равноденствие','September equinox'),180],[L('Зимнее солнцестояние','December solstice'),270]];
+  for(const [name,k] of NM){const g=ms=>sig(sunLon(Tof(ms))-k);let a=t0-DAY,ga=g(a);for(let t=t0;t<=t1+DAY;t+=DAY){const gb=g(t);if(ga<0&&gb>=0&&gb-ga<90){const m=root(g,a,t);if(m>=t0&&m<=t1)out.push({t:m,kind:'season',title:name,body:L('Астрономическое начало сезона (северное полушарие).','Astronomical start of the season (northern hemisphere).')});}a=t;ga=gb;}}
+  for(const [k,name,bd] of [[0,L('Перигелий Земли','Earth at perihelion'),L('Земля в ближайшей точке орбиты к Солнцу (≈ 147,1 млн км). Дата приблизительная, ±1–2 суток.','Earth at its closest to the Sun (≈147.1M km). Date approximate, ±1–2 days.')],[180,L('Афелий Земли','Earth at aphelion'),L('Земля в самой дальней точке орбиты от Солнца (≈ 152,1 млн км). Дата приблизительная, ±1–2 суток.','Earth at its farthest from the Sun (≈152.1M km). Date approximate, ±1–2 days.')]]){
+    const g=ms=>sig(35999.05029*Tof(ms)+357.52911-k);let a=t0-DAY,ga=g(a);for(let t=t0;t<=t1+DAY;t+=DAY){const gb=g(t);if(ga<0&&gb>=0&&gb-ga<90){const m=root(g,a,t);if(m>=t0&&m<=t1)out.push({t:m,kind:'apsis',title:name,body:bd});}a=t;ga=gb;}}}
+const PN={mercury:L('Меркурий','Mercury'),venus:L('Венера','Venus'),mars:L('Марс','Mars'),jupiter:L('Юпитер','Jupiter'),saturn:L('Сатурн','Saturn'),uranus:L('Уран','Uranus'),neptune:L('Нептун','Neptune')};
+const PG={mercury:['Меркурия','Mercury'],venus:['Венеры','Venus'],mars:['Марса','Mars'],jupiter:['Юпитера','Jupiter'],saturn:['Сатурна','Saturn'],uranus:['Урана','Uranus'],neptune:['Нептуна','Neptune']};
+function planetEvents(t0,t1,out){
+  const el=(n,ms)=>{const T=Tof(ms),g=geo(n,T);return sig(g.lon-g.sunLon);};
+  for(const n of ['mars','jupiter','saturn','uranus','neptune']){
+    const g=ms=>{const e=el(n,ms);return e>=0?e-180:e+180;}; // ноль при элонгации ±180°
+    let a=t0-2*DAY,ga=g(a);for(let t=t0;t<=t1+2*DAY;t+=2*DAY){const gb=g(t);if(ga*gb<=0&&Math.abs(ga)<90&&Math.abs(gb)<90){const m=root(g,a,t);if(m>=t0&&m<=t1){const d=geo(n,Tof(m)).d;out.push({t:m,kind:'planet',title:L('Противостояние: '+PN[n].ru,'Opposition: '+PN[n].en),body:L(PG[n][0]+' в противостоянии: виден всю ночь, ближе всего к Земле ('+d.toFixed(2).replace('.',',')+' а.е.). Лучшее время для наблюдений.',PG[n][1]+' at opposition: visible all night and closest to Earth ('+d.toFixed(2)+' AU). Best time to observe.')});}}a=t;ga=gb;}}
+  for(const n of ['mercury','venus']){
+    const step=DAY,ab=ms=>Math.abs(el(n,ms));
+    for(let t=t0;t<=t1;t+=step){const v0=ab(t-step),v1=ab(t),v2=ab(t+step);if(v1>v0&&v1>=v2&&v1>10){const m=parabolaMax(ab,t,step);if(m>=t0&&m<=t1){const e=el(n,m),east=e>0;out.push({t:m,kind:'planet',title:L('Наибольшая элонгация: '+PN[n].ru,'Greatest elongation: '+PN[n].en),body:L(PG[n][0]+' на '+ab(m).toFixed(0)+'° от Солнца, '+(east?'вечерняя видимость, после заката на западе':'утренняя видимость, перед рассветом на востоке')+'.',PG[n][1]+' '+ab(m).toFixed(0)+'° from the Sun, '+(east?'evening sky, west after sunset':'morning sky, east before sunrise')+'.')});}}}
+    // нижнее соединение
+    const g=ms=>{const T=Tof(ms),gg=geo(n,T),e=sig(gg.lon-gg.sunLon);return e;},near=ms=>geo(n,Tof(ms)).d<1;
+    let a=t0-DAY,ga=g(a);for(let t=t0;t<=t1+DAY;t+=DAY){const gb=g(t);if(ga*gb<=0&&Math.abs(ga)<20&&Math.abs(gb)<20){const m=root(g,a,t);if(m>=t0&&m<=t1&&near(m))out.push({t:m,kind:'planet',title:L('Нижнее соединение: '+PN[n].ru,'Inferior conjunction: '+PN[n].en),body:L(PG[n][0]+' проходит между Землёй и Солнцем и на несколько дней пропадает из вида.',PG[n][1]+' passes between Earth and the Sun and disappears from view for days.')});}a=t;ga=gb;}}
+  // сближения планет
+  const names=['mercury','venus','mars','jupiter','saturn'];
+  for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const A=names[i],B=names[j];
+    const sep=ms=>{const T=Tof(ms),a=geo(A,T),b=geo(B,T),dl=Math.abs(sig(a.lon-b.lon))*cos((a.lat+b.lat)/2*D2R),db=a.lat-b.lat;return Math.hypot(dl,db);};
+    for(let t=t0;t<=t1;t+=DAY){const s0=sep(t-DAY),s1=sep(t),s2=sep(t+DAY);if(s1<s0&&s1<=s2&&s1<1.6){const neg=ms=>-sep(ms),m=parabolaMax(neg,t,DAY);if(m<t0||m>t1)continue;const T=Tof(m),a=geo(A,T),sunEl=Math.abs(sig(a.lon-a.sunLon));if(sunEl<25)continue;const s=sep(m);
+      out.push({t:m,kind:'conj',title:L('Сближение: '+PN[A].ru+' и '+PN[B].ru,'Conjunction: '+PN[A].en+' & '+PN[B].en),body:L('Планеты на небе в '+s.toFixed(1).replace('.',',')+'° друг от друга. Ищите рядом, пока небо тёмное.','The planets are '+s.toFixed(1)+'° apart in the sky. Look for them together in the dark.')});}}}
+}
+// пики метеорных потоков (даты почти не меняются из года в год)
+const METEORS=[[1,4,'Квадрантиды','Quadrantids',80],[4,22,'Лириды','Lyrids',18],[5,6,'η-Аквариды','η-Aquariids',50],[7,30,'δ-Аквариды','δ-Aquariids',25],[8,12,'Персеиды','Perseids',100],[10,8,'Дракониды','Draconids',10],[10,21,'Орионииды','Orionids',20],[11,17,'Леониды','Leonids',15],[12,14,'Геминиды','Geminids',150],[12,22,'Урсиды','Ursids',10]];
+function meteorEvents(t0,t1,out){const y0=new Date(t0).getUTCFullYear(),y1=new Date(t1).getUTCFullYear();
+  for(let y=y0;y<=y1;y++)for(const [mo,d,ru,en,zhr] of METEORS){const t=Date.UTC(y,mo-1,d,2,0,0);if(t>=t0&&t<=t1)out.push({t,kind:'meteor',title:L('Метеорный поток: '+ru,'Meteor shower: '+en),body:L('Пик около этой ночи, до '+zhr+' метеоров в час при тёмном небе. Смотрите после полуночи вдали от огней.','Peaks around tonight, up to '+zhr+' meteors/hour under dark skies. Look after midnight, away from city lights.')});}}
+function list(t0,t1,kinds){const out=[];moonEvents(t0,t1,out);seasonEvents(t0,t1,out);planetEvents(t0,t1,out);meteorEvents(t0,t1,out);
+  return out.filter(e=>!kinds||kinds.includes(e.kind)).sort((a,b)=>a.t-b.t);}
+G.AphEvents={list,KINDS:['eclipse','planet','conj','season','apsis','meteor','super','moon'],_moon:moon,_sun:sunLon,_geo:geo};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+<script>
+// Космические события: настройки, список ближайших и локальные напоминания (iOS/Android через @capacitor/local-notifications)
+(function(){
+const E=window.AphEvents;if(!E)return;
+const en=()=>typeof LANG!=='undefined'&&LANG==='en';
+const t=(ru,e)=>en()?e:ru, P=o=>en()?o.en:o.ru;
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(_){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
+const DEF={on:false,lead:'eve',kinds:{eclipse:1,planet:1,conj:1,season:1,meteor:1,super:1,apsis:0,moon:0}};
+let cfg;try{cfg=Object.assign({},DEF,JSON.parse(lsGet('aph_ev')||'{}'));cfg.kinds=Object.assign({},DEF.kinds,cfg.kinds);}catch(_){cfg=JSON.parse(JSON.stringify(DEF));}
+const save=()=>lsSet('aph_ev',JSON.stringify(cfg));
+const KN={eclipse:['Затмения','Eclipses','Солнечные и лунные'],planet:['Противостояния и элонгации','Oppositions & elongations','Марс, Юпитер, Сатурн, Венера, Меркурий'],conj:['Сближения планет','Planet conjunctions','Планеты рядом на небе'],season:['Солнцестояния и равноденствия','Solstices & equinoxes','Начало сезонов'],meteor:['Метеорные потоки','Meteor showers','Пики Персеид, Геминид и других'],super:['Суперлуния','Supermoons','Полнолуние у перигея'],apsis:['Перигелий и афелий Земли','Earth perihelion & aphelion','Ближайшая и дальняя точки орбиты'],moon:['Фазы Луны','Moon phases','Новолуние, четверти, полнолуние']};
+const KNE={eclipse:'Solar and lunar',planet:'Mars, Jupiter, Saturn, Venus, Mercury',conj:'Planets close together',season:'Start of seasons',meteor:'Perseids, Geminids and more',super:'Full Moon near perigee',apsis:'Closest and farthest points of the orbit',moon:'New, quarters, full'};
+const LN=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.LocalNotifications||null;};
+const enabledKinds=()=>Object.keys(cfg.kinds).filter(k=>cfg.kinds[k]);
+function notifyTime(ev){
+  const d=new Date(ev.t);
+  if(cfg.lead==='now')return ev.t;
+  if(cfg.lead==='hour')return ev.t-3600000;
+  const e=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1,18,0,0); // накануне в 18:00 по местному времени
+  return e.getTime();
+}
+async function schedule(){
+  const ln=LN();if(!ln)return {native:false};
+  try{
+    const pend=await ln.getPending();if(pend&&pend.notifications&&pend.notifications.length)await ln.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    if(!cfg.on)return {native:true,n:0};
+    let perm=await ln.checkPermissions();if(perm.display!=='granted')perm=await ln.requestPermissions();
+    if(perm.display!=='granted')return {native:true,denied:true};
+    const now=Date.now(),evs=E.list(now,now+400*86400000,enabledKinds()),items=[];
+    const KI=E.KINDS;
+    for(const ev of evs){const at=notifyTime(ev);if(at<now+60000)continue;
+      items.push({id:(Math.floor(ev.t/60000)%2000000)*10+Math.max(0,KI.indexOf(ev.kind)),title:P(ev.title),body:fmtWhen(ev.t)+'. '+P(ev.body),schedule:{at:new Date(at),allowWhileIdle:true}});
+      if(items.length>=60)break;}
+    if(items.length)await ln.schedule({notifications:items});
+    return {native:true,n:items.length};
+  }catch(e){return {native:true,err:String(e&&e.message||e)};}
+}
+function fmtWhen(ms){try{return new Date(ms).toLocaleString(en()?'en':'ru',{weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}catch(_){return new Date(ms).toISOString();}}
+function build(){
+  const setp=document.getElementById('setp');if(!setp)return;
+  const old=document.getElementById('evSec');if(old){const h=old.previousElementSibling;old.remove();if(h&&h.className==='mh')h.remove();}
+  const mhd=document.createElement('div');mhd.className='mh';mhd.textContent=t('Космические события','Space events');const sec=document.createElement('div');sec.id='evSec';sec.className='grp';
+  const kinds=Object.keys(KN).map(k=>'<button class="tg" data-k="'+k+'"><span class="st"><b>'+t(KN[k][0],KN[k][1])+'</b><i>'+t(KN[k][2],KNE[k])+'</i></span></button>').join('');
+  sec.innerHTML=''
+   +'<button class="tg" id="evOn"><span class="st"><b>'+t('Напоминания','Reminders')+'</b><i id="evNote"></i></span></button>'
+   +'<div class="lbl">'+t('Когда напоминать','When to remind')+'</div><div class="seg" id="evLead"><button data-v="eve">'+t('Накануне','Day before')+'</button><button data-v="hour">'+t('За час','1 hour before')+'</button><button data-v="now">'+t('В момент','At the time')+'</button></div>'
+   +'<div class="lbl">'+t('О чём напоминать','What to remind about')+'</div>'+kinds
+   +'<div class="lbl">'+t('Ближайшие события','Upcoming events')+'</div><div id="evList"></div>'
+   +'<button class="advb" id="evMore" aria-expanded="false">'+t('Показать больше','Show more')+'</button>';
+  {const hs=[...setp.querySelectorAll('.mh')].find(h=>/^(Вибрация интерфейса|Interface haptics)$/.test(h.textContent.trim()));if(hs){setp.insertBefore(mhd,hs.closest('#setp>*')||hs);setp.insertBefore(sec,hs.closest('#setp>*')||hs);}else{setp.appendChild(mhd);setp.appendChild(sec);}}
+  if(!document.getElementById('evCss')){const st=document.createElement('style');st.id='evCss';st.textContent='#evList{padding:2px 16px 6px;text-transform:none;letter-spacing:0;font-weight:400}#evList .ev{display:block;padding:10px 0;border-top:1px solid rgba(128,128,128,.22)}#evList .ev:first-child{border-top:0}#evList .ev time{display:block;font:500 12px var(--f-body);color:var(--dim)}#evList .ev b{display:block;font:600 15px/1.3 var(--f-body);margin-top:2px}#evList .ev span{display:block;font:400 13px/1.4 var(--f-body);color:var(--dim);margin-top:3px}#setp .grp>button.advb{min-height:56px;background:var(--fill2);color:var(--fg);font:600 17px var(--f-body);padding:8px 22px;display:flex;align-items:center;justify-content:space-between}#setp .grp>button.advb::after{content:"";width:9px;height:9px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);float:none;margin:-4px 4px 0 0;transition:transform .2s}#setp .grp>button.advb[aria-expanded=true]::after{transform:rotate(225deg);margin:4px 4px 0 0}';document.head.appendChild(st);}
+  let all=false;
+  const sync=()=>{
+    document.getElementById('evOn').classList.toggle('on',!!cfg.on);document.getElementById('evOn').setAttribute('role','switch');document.getElementById('evOn').setAttribute('aria-checked',String(!!cfg.on));
+    document.querySelectorAll('#evLead button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.lead));
+    sec.querySelectorAll('.tg[data-k]').forEach(b=>{b.classList.toggle('on',!!cfg.kinds[b.dataset.k]);b.setAttribute('role','switch');b.setAttribute('aria-checked',String(!!cfg.kinds[b.dataset.k]));});
+    const evs=E.list(Date.now(),Date.now()+400*86400000,enabledKinds());
+    document.getElementById('evList').innerHTML=(evs.length?evs.slice(0,all?40:6).map(e=>'<div class="ev"><time>'+fmtWhen(e.t)+'</time><b>'+P(e.title)+'</b><span>'+P(e.body)+'</span></div>').join(''):'<div class="ev"><span>'+t('Нет событий в выбранных категориях.','No events in the selected categories.')+'</span></div>');
+    document.getElementById('evMore').style.display=evs.length>6?'':'none';document.getElementById('evMore').setAttribute('aria-expanded',String(all));
+  };
+  const note=r=>{const n=document.getElementById('evNote');
+    if(!LN())n.textContent=t('Работают в приложении на iPhone и Android. Здесь доступен календарь событий.','Work in the iPhone and Android app. A calendar of events is available here.');
+    else if(r&&r.denied)n.textContent=t('Нет разрешения: включите уведомления для Aphelion в настройках телефона.','Permission denied: enable notifications for Aphelion in the phone settings.');
+    else if(r&&r.err)n.textContent=t('Не удалось запланировать: ','Could not schedule: ')+r.err;
+    else if(!cfg.on)n.textContent=t('Выключены. Включите, чтобы получать напоминания о затмениях, противостояниях и других событиях.','Off. Turn on to get reminders about eclipses, oppositions and other events.');
+    else n.textContent=t('Запланировано напоминаний: ','Scheduled reminders: ')+((r&&r.n)||0);};
+  const apply=async()=>{save();sync();const r=await schedule();note(r);};
+  document.getElementById('evOn').onclick=()=>{cfg.on=!cfg.on;apply();};
+  document.getElementById('evLead').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.lead=b.dataset.v;apply();};
+  sec.querySelectorAll('.tg[data-k]').forEach(b=>b.onclick=()=>{cfg.kinds[b.dataset.k]=cfg.kinds[b.dataset.k]?0:1;apply();});
+  document.getElementById('evMore').onclick=()=>{all=!all;sync();};
+  sync();note(null);
+  // при каждом запуске пересчитываем расписание (список событий скользит вперёд)
+  if(cfg.on)setTimeout(()=>schedule().then(note),4000);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(build,0));else setTimeout(build,0);
+const sl=window.setLang;if(typeof sl==='function')window.setLang=function(l){const r=sl.apply(this,arguments);try{build();}catch(_){}return r;};
+window.__evBuild=build;
+})();
+
 </script>
 </body>
 </html>

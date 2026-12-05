@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 20
       - name: Установка пакетов
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Создание iOS-проекта
         run: |
           npx cap add ios

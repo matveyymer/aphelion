@@ -18,7 +18,7 @@ jobs:
         with:
           workspaces: src-tauri
       - name: Установка пакетов
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Проверка физики и встроенных эфемерид
         run: npm test
       - name: Список музыки
