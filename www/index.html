@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=128;
+window.__V=129;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -750,9 +750,10 @@ html.rt #musp .mbg{display:none}
 
 /* ===== v101: сайдбар-кнопка, библиотека в ряд, настройки ===== */
 @media(min-width:701px){
- #sbtog,body.sbc #sbtog{width:40px!important;height:40px!important;min-height:40px!important;min-width:40px!important;padding:0!important;top:calc(18px + var(--sat))!important;transition:left .45s cubic-bezier(.2,.9,.25,1),background-color .3s ease,box-shadow .3s ease!important}
- #sbtog{left:calc(max(12px,var(--sal)) + var(--sbw) - 52px)!important}
- body.sbc #sbtog{left:max(16px,var(--sal))!important}
+ #sbtog,body.sbc #sbtog{box-sizing:border-box;width:var(--tb);height:var(--tb);min-width:var(--tb);min-height:var(--tb);padding:0;top:calc(12px + var(--sat));transition:left .45s cubic-bezier(.2,.9,.25,1),background-color .3s ease,box-shadow .3s ease}
+ #sbtog{left:calc(max(12px,var(--sal)) + var(--sbw) - var(--tb) - 12px)}
+ #sbtog svg{width:21px;height:21px}
+ body.sbc #sbtog{left:max(16px,var(--sal))}
 }
 @media(min-width:900px){
  #musp #mqs>#mql,#musp #mqs>.mshd{width:min(1120px,100%)}
