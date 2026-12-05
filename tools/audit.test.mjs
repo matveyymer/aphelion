@@ -48,6 +48,27 @@ test('OTA bootstrap defers replacement until parsing finishes and rolls back an 
   assert.equal(storage.has('aph_boot'),false);
 });
 
+test('iOS OTA bypasses a recursive fetch wrapper and accepts GitHub text responses',async()=>{
+  let fetchCalls=0;
+  const request=runInNewContext(section('async function requestOta(', 'const OTA=')+'\nrequestOta',{
+    fetch(){fetchCalls++;throw new RangeError('Maximum call stack size exceeded');}
+  });
+  const url='https://raw.githubusercontent.com/matveyymer/aphelion/main/www/version.json';
+  const calls=[];
+  const ios={get:async options=>{
+    calls.push(options);
+    return {status:200,data:'{"v":127}'};
+  }};
+  assert.equal((await request(url,true,ios)).v,127);
+  assert.equal(await request(url,false,ios),'{"v":127}');
+  assert.equal((await request(url,true,{get:async()=>({status:200,data:{v:127}})})).v,127);
+  await assert.rejects(request(url,false,{get:async()=>({status:403})}),/HTTP 403/);
+  assert.equal(fetchCalls,0);
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].url,url);
+  assert.equal(calls[0].responseType,'text');
+});
+
 test('inline scripts parse',()=>{
   for(const [i,part] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
     new Script(part[1],{filename:'index.html inline script '+i});
@@ -193,4 +214,19 @@ test('osculating orbit contains the integrated state in its three-dimensional pl
   assert.ok(o);
   assert.ok(Math.hypot(...o.fn(o.E0).map((x,i)=>x-origin[i]-r[i]))<1e-12);
   assert.equal(sampler(r,[20,1,0],NB_GMSUN,origin),null);
+});
+
+test('orbit lines use the live sampler and include the body position',()=>{
+  const points=[];
+  const at=angle=>[Math.cos(angle),Math.sin(angle)];
+  const stroke=runInNewContext(section('function strokeOrbit(', '// Следы:')+'\nstrokeOrbit',{
+    orbitSampler:()=>({a:1,e:0,E0:.65,fn:at}),
+    tsim:0,cam:{ppa:20},PTS:{ok:false},follow:null,toX:x=>x,toY:y=>y,
+    ctx:{beginPath(){},moveTo:(...p)=>points.push(p),lineTo:(...p)=>points.push(p),stroke(){}}
+  });
+  stroke({orbit:[[10,10],[20,20]]},'#fff');
+  const expected=at(.65);
+  assert.ok(points.length>2);
+  assert.ok(points.every(p=>Math.hypot(...p)<1.00001));
+  assert.ok(points.some(p=>Math.hypot(p[0]-expected[0],p[1]-expected[1])<1e-12));
 });
