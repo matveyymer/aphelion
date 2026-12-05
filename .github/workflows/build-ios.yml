@@ -1,9 +1,11 @@
 name: iOS (.ipa без подписи)
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ['www/**', 'tools/**', 'package*.json', 'capacitor.config.json', 'assets/**', '.github/workflows/build-ios.yml']
   push:
     branches: [main]
-    paths: ['www/**', 'capacitor.config.json', 'assets/**']
+    paths: ['www/**', 'tools/**', 'package*.json', 'capacitor.config.json', 'assets/**', '.github/workflows/build-ios.yml']
 
 jobs:
   ios:
@@ -14,7 +16,7 @@ jobs:
         with:
           node-version: 20
       - name: Установка пакетов
-        run: npm install
+        run: npm ci
       - name: Создание iOS-проекта
         run: |
           npx cap add ios
@@ -35,14 +37,8 @@ jobs:
           $B -c "Add :UIStatusBarStyle string UIStatusBarStyleLightContent" "$PL"
           $B -c "Delete :UIUserInterfaceStyle" "$PL" || true
           $B -c "Add :UIUserInterfaceStyle string Dark" "$PL"
-      - name: Эфемериды JPL (DE440/441)
-        continue-on-error: true
-        shell: bash
-        run: node tools/fetch-ephemeris.mjs
-      - name: Проверка файла эфемерид
-        shell: bash
-        run: |
-          if [ -s www/ephem/de.json ]; then echo "de.json: $(wc -c < www/ephem/de.json) байт"; else echo "::warning::www/ephem/de.json не создан — приложение будет использовать элементы Стэндиша"; fi
+      - name: Проверка физики и встроенных эфемерид
+        run: npm test
       - name: Музыка в фоне и список треков
         run: |
           B=/usr/libexec/PlistBuddy
