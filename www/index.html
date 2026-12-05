@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=127;
+window.__V=128;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -798,16 +798,14 @@ html[data-theme=light] #accp .row,html[data-theme=light] #accp .kv,html[data-the
 html.hc #simtop{background-color:rgba(10,12,18,.94)!important;border:1.5px solid rgba(255,255,255,.7)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.hc[data-theme=light] #simtop,html.rt[data-theme=light] #simtop{background-color:#fff!important;border:1.5px solid #000!important}
 html.rt #simtop{background-color:#050506!important;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* v112: док симуляции — высота как у кнопки «о симуляции»; светлой темы нет */
-html #simp #simtop{height:var(--tb)!important;min-height:var(--tb)!important;padding:3px!important;gap:2px!important;align-items:center;overflow-x:auto;overflow-y:hidden}
-html #simp #simtop button{background:transparent!important;background-color:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important;min-height:0!important;height:calc(var(--tb) - 6px)!important;padding:0 16px!important;color:var(--fg)}
-html #simp #simtop button.on{background:var(--tint)!important;background-color:var(--tint)!important;color:#04202b!important}
-/* v113 */
-html #simp #simtop{border:0!important;box-shadow:none!important;outline:0!important;overflow:hidden!important;display:block!important;background-image:none!important}
-html #simp #simtop{border-radius:999px!important}
-html #simp #simtop #simtsc{display:flex;gap:2px;align-items:center;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+/* The indicator is inset from the scrollport so its curves fit at every text size. */
+html #simp #simtop{box-sizing:border-box;height:var(--tb)!important;min-height:var(--tb)!important;padding:2px 4px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;outline:0!important;overflow:hidden!important;display:block!important;background-image:none!important}
+html #simp #simtop #simtsc{display:flex;gap:2px;align-items:stretch;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 html #simp #simtop #simtsc::-webkit-scrollbar{display:none}
-html #simp #simtop #simtsc button{flex:none;border-radius:999px!important;background-clip:padding-box}
+html #simp #simtop #simtsc button{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;box-sizing:border-box;height:100%!important;min-height:0!important;padding:0 16px!important;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important;color:var(--fg)}
+html #simp #simtop #simtsc button.on{--sim-indicator:var(--tint);color:#04202b!important}
+html #simp #simtop #simtsc button.on::before{content:"";position:absolute;inset:3px 0;z-index:-1;border-radius:999px;background:var(--sim-indicator);pointer-events:none}
+html #simp #simtop #simtsc button:focus-visible{outline:1px solid currentColor;outline-offset:-4px}
 #simctl{width:min(345px,calc(100% - 32px))!important;gap:8px!important}
 #simctl button{min-height:38px!important;height:38px;padding:0 14px!important;font-size:13px!important}
 #simctl .sl{gap:6px;font-size:12px;min-width:0}
@@ -824,11 +822,11 @@ body:has(#simp:not([hidden])) #fpsbox{bottom:auto!important;top:calc(var(--sat) 
 html.hc #simp #simtop{background-color:rgba(10,12,18,.96)!important;border:1.5px solid rgba(255,255,255,.75)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.hc #simp #simtop #simtsc{-webkit-mask-image:none;mask-image:none}
 html.hc #simp #simtop button{color:#fff!important;font-weight:700}
-html.hc #simp #simtop button.on{background:#fff!important;background-color:#fff!important;color:#000!important}
+html.hc #simp #simtop #simtsc button.on{--sim-indicator:#fff;color:#000!important}
 html.rt #simp #simtop{background-color:#050506!important;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.big #simp #simtop{height:calc(var(--tb) + 14px)!important;min-height:calc(var(--tb) + 14px)!important}
 html.big #simp #simabt{width:calc(var(--tb) + 14px);height:calc(var(--tb) + 14px);min-height:calc(var(--tb) + 14px)}
-html.big #simp #simtop button{font-size:17px!important;height:calc(var(--tb) + 8px)!important;padding:0 20px!important}
+html.big #simp #simtop #simtsc button{font-size:17px!important;padding:0 20px!important}
 html.big #simp #simtop{left:calc(50% + 35px)!important;max-width:calc(100% - 106px)!important}
 html.big #simctl button{font-size:16px!important;height:46px;min-height:46px!important}
 html.big #simctl .sl{font-size:15px}
