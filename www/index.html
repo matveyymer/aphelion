@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=140;
+window.__V=141;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -854,10 +854,10 @@ html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:
 #evNav .on{background:var(--tint);color:#04202b}
 #evHub main{max-width:620px;margin:auto;padding:12px 16px 72px}
 #evHub h1{font-size:clamp(24px,5vw,36px)}
-#evHub .grp{background:var(--fill2);border-radius:20px;padding:12px}
+#evHub #prefs .grp,#evHub #prefs .tg{background:transparent}
 #evNav{min-width:0}
 #evNav button{white-space:nowrap}
-#evPrefs.on{color:var(--tint)}
+#evHub #evPrefs[aria-pressed=true]{color:var(--tint);background:#151515!important;-webkit-tap-highlight-color:transparent}
 #evHub #evList{padding-inline:0}
 #evHub[open] main{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 #evHub[open] header{animation:fade2 .6s ease both}
@@ -865,10 +865,9 @@ html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:
 #evHub [hidden]{display:none!important}
 #news a{display:block;color:var(--fg);text-decoration:none;padding:14px 4px;border-bottom:1px solid var(--hair)}
 #news small,#news strong{display:block}#news small{color:var(--dim);margin-bottom:5px}
-#prefs select{margin:12px;padding:6px}
 </style>
 <dialog id="evHub" aria-labelledby="evTitle">
-  <header><button id="evPrefs" class="panel" data-page="prefs"></button><nav class="panel" id="evNav"><button data-page="events"></button><button data-page="news"></button></nav><button id="evClose" class="panel"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button></header>
+  <header><button id="evPrefs" class="panel" data-page="prefs"></button><nav class="panel" id="evNav"><button data-page="events"></button><button data-page="news"></button></nav><button id="evClose" class="panel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></header>
   <main><h1 id="evTitle"></h1><section id="events"></section><section id="news" hidden aria-live="polite"></section><section id="prefs" hidden></section></main>
 </dialog>
 <div id="top" class="ui">
@@ -6253,6 +6252,7 @@ const OTA=(function(){
   }
   return o;
 })();
+window.aphRequestRemote=requestOta;
 (function(){
   const setp=$('setp');if(!setp)return;
   const mh=[...setp.querySelectorAll('.mh')].find(e=>e.textContent==='Карта');
@@ -6677,23 +6677,15 @@ function build(){
    +'<div class="lbl">'+t('О чём напоминать','What to remind about')+'</div>'+kinds
    ;
   events.innerHTML='<div id="evList"></div><button id="evMore">'+t('Показать больше','Show more')+'</button>';
-  const filter=document.createElement('label'), select=document.createElement('select');
-  filter.textContent=t('Тема новостей','News topic');
-  for(const [value,label] of [['',t('Весь космос','All space news')],['Moon',t('Луна','Moon')],['Mars',t('Марс','Mars')],['launch',t('Запуски','Launches')]]) select.add(new Option(label,value));
-  select.value=lsGet('aph_news_topic')||'';
-  select.onchange=()=>lsSet('aph_news_topic',select.value);
-  filter.append(select);prefs.prepend(filter);
   let request=0;
   async function loadNews(){
     const current=++request;
     news.textContent=t('Загрузка новостей…','Loading news…');
     try{
-      const url=new URL('https://api.spaceflightnewsapi.net/v4/articles/');
-      url.searchParams.set('limit','20');
-      if(select.value)url.searchParams.set('search',select.value);
-      const response=await fetch(url);
-      if(!response.ok)throw Error();
-      const data=await response.json();
+      const url='https://api.spaceflightnewsapi.net/v4/articles/?limit=20';
+      const cap=window.Capacitor;
+      const http=cap?.isNativePlatform?.()?cap.Plugins?.CapacitorHttp:null;
+      const data=await window.aphRequestRemote(url,true,http);
       if(current!==request)return;
       news.replaceChildren();
       for(const article of data.results){
@@ -6703,7 +6695,7 @@ function build(){
         source.textContent=article.news_site+' · '+new Date(article.published_at).toLocaleDateString(en()?'en':'ru');
         title.textContent=article.title;link.append(source,title);news.append(link);
       }
-      if(!news.childElementCount)news.textContent=t('По этой теме пока нет новостей.','No news for this topic yet.');
+      if(!news.childElementCount)news.textContent=t('Пока нет новостей.','No news yet.');
     }catch(_){
       if(current!==request)return;
       news.textContent=t('Не удалось загрузить новости. ','Could not load news. ');
@@ -6716,7 +6708,7 @@ function build(){
     document.getElementById('evTitle').textContent=labels[page];
     for(const button of buttons){
       const active=button.dataset.page===page;
-      button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active));
+      button.classList.toggle('on',active&&button.dataset.page!=='prefs');button.setAttribute('aria-pressed',String(active));
       document.getElementById(button.dataset.page).hidden=!active;
     }
     hub.scrollTop=0;
@@ -6730,7 +6722,7 @@ function build(){
   }
   open.title=t('Космические события и новости','Space events and news');open.setAttribute('aria-label',open.title);
   open.onclick=()=>{show('events');hub.showModal();};
-  close.setAttribute('aria-label',t('Закрыть','Close'));close.onclick=()=>hub.close();
+  close.setAttribute('aria-label',t('Назад','Back'));close.onclick=()=>hub.close();
   if(!document.getElementById('evCss')){const st=document.createElement('style');st.id='evCss';st.textContent='#evList{padding:2px 16px 6px;text-transform:none;letter-spacing:0;font-weight:400}#evList .ev{display:block;padding:10px 0;border-top:1px solid rgba(128,128,128,.22)}#evList .ev:first-child{border-top:0}#evList .ev time{display:block;font:500 12px var(--f-body);color:var(--dim)}#evList .ev b{display:block;font:600 15px/1.3 var(--f-body);margin-top:2px}#evList .ev span{display:block;font:400 13px/1.4 var(--f-body);color:var(--dim);margin-top:3px}#setp .grp>button.advb{min-height:56px;background:var(--fill2);color:var(--fg);font:600 17px var(--f-body);padding:8px 22px;display:flex;align-items:center;justify-content:space-between}#setp .grp>button.advb::after{content:"";width:9px;height:9px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);float:none;margin:-4px 4px 0 0;transition:transform .2s}#setp .grp>button.advb[aria-expanded=true]::after{transform:rotate(225deg);margin:4px 4px 0 0}';document.head.appendChild(st);}
   let all=false;
   const sync=()=>{
