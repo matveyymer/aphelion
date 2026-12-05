@@ -6109,35 +6109,53 @@ html.rt #accp{transition:none}
 })();
 
 // ===== Автообновление: веб-часть приложения тянется из GitHub и применяется при следующем запуске =====
+async function requestOta(url,json,iosHttp){
+  if(iosHttp){
+    const response=await iosHttp.get({
+      url,responseType:'text',connectTimeout:10000,readTimeout:20000,
+      headers:{'Cache-Control':'no-cache'}
+    });
+    if(response.status<200||response.status>=300)throw new Error('HTTP '+response.status);
+    if(json)return typeof response.data==='string'?JSON.parse(response.data):response.data;
+    if(typeof response.data!=='string')throw new Error('GitHub вернул ответ без HTML');
+    return response.data;
+  }
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  return json?response.json():response.text();
+}
 const OTA=(function(){
   const URL='https://raw.githubusercontent.com/matveyymer/aphelion/main/www/',V=window.__V|0;
   const cap=window.Capacitor;
   const native=Boolean(cap?.isNativePlatform?.()||window.__TAURI__||window.__TAURI_INTERNALS__);
+  const iosHttp=native&&cap?.getPlatform?.()==='ios'?cap.Plugins?.CapacitorHttp:null;
   const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}};
   const lset=(k,v)=>{localStorage.setItem(k,v);};
   const o={V,native,auto:ls('aph_auto','1')!=='0',last:+ls('aph_last','0'),msg:'',pending:0,busy:false};
   let cached=null;try{cached=JSON.parse(ls('aph_ota','null'));}catch(e){}
   o.src=cached&&cached.v>=V&&window.__OTA_USED?'загруженная из GitHub':'встроенная';
   o.ver=window.__OTA_USED&&cached?cached.v:V;
-  async function get(url,json){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return json?r.json():r.text();}
   o.check=async function(manual){
     if(o.busy)return;o.busy=true;o.msg='Проверяю GitHub…';o.ui&&o.ui();
+    let stage='проверить версию';
     try{
-      const ver=await get(URL+'version.json?t='+Date.now(),true);
+      const ver=await requestOta(URL+'version.json?t='+Date.now(),true,iosHttp);
       if(!Number.isSafeInteger(ver.v)||ver.v<=0)throw new Error('некорректная версия');
       const cur=o.ver;
       if(o.pending===ver.v){o.last=Date.now();return;}
       if(ver.v<=cur){o.last=Date.now();lset('aph_last',String(o.last));o.msg='Установлена последняя версия ('+cur+')';o.pending=0;return;}
       o.msg='Скачиваю версию '+ver.v+'…';o.ui&&o.ui();
-      const html=await get(URL+'index.html?t='+Date.now(),false);
+      stage='скачать обновление';
+      const html=await requestOta(URL+'index.html?t='+Date.now(),false,iosHttp);
       if(html.length<200000||!/^<!doctype html>/i.test(html)||!/<\/html>\s*$/i.test(html))throw new Error('файл обновления повреждён');
       const m=html.match(/window\.__V=(\d+)/);if(!m||+m[1]!==ver.v)throw new Error('версия в файле не совпала');
+      stage='сохранить обновление';
       lset('aph_ota',JSON.stringify({v:ver.v,html}));
       o.last=Date.now();
       try{lset('aph_last',String(o.last));}catch(e){}
       o.pending=ver.v;o.msg='Версия '+ver.v+' загружена — применится при следующем запуске';
       if(typeof toast==='function')try{toast('Обновление '+ver.v+' загружено');}catch(e){}
-    }catch(e){o.msg='Не удалось проверить обновления: '+(e&&e.message||e);if(!manual)o.msg='';}
+    }catch(e){o.msg='Не удалось '+stage+' · '+(e&&e.message||e);if(!manual)o.msg='';}
     finally{o.busy=false;o.ui&&o.ui();}
   };
   o.apply=()=>{location.reload();};

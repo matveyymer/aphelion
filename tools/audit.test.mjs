@@ -48,6 +48,27 @@ test('OTA bootstrap defers replacement until parsing finishes and rolls back an 
   assert.equal(storage.has('aph_boot'),false);
 });
 
+test('iOS OTA bypasses a recursive fetch wrapper and accepts GitHub text responses',async()=>{
+  let fetchCalls=0;
+  const request=runInNewContext(section('async function requestOta(', 'const OTA=')+'\nrequestOta',{
+    fetch(){fetchCalls++;throw new RangeError('Maximum call stack size exceeded');}
+  });
+  const url='https://raw.githubusercontent.com/matveyymer/aphelion/main/www/version.json';
+  const calls=[];
+  const ios={get:async options=>{
+    calls.push(options);
+    return {status:200,data:'{"v":127}'};
+  }};
+  assert.equal((await request(url,true,ios)).v,127);
+  assert.equal(await request(url,false,ios),'{"v":127}');
+  assert.equal((await request(url,true,{get:async()=>({status:200,data:{v:127}})})).v,127);
+  await assert.rejects(request(url,false,{get:async()=>({status:403})}),/HTTP 403/);
+  assert.equal(fetchCalls,0);
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].url,url);
+  assert.equal(calls[0].responseType,'text');
+});
+
 test('inline scripts parse',()=>{
   for(const [i,part] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
     new Script(part[1],{filename:'index.html inline script '+i});
