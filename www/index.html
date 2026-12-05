@@ -791,7 +791,15 @@ html #simp #simtop #simtsc::-webkit-scrollbar{display:none}
 html #simp #simtop #simtsc button{flex:none}
 #simctl{width:min(345px,calc(100% - 32px))!important;gap:8px!important}
 #simctl button{min-height:38px!important;height:38px;padding:0 14px!important;font-size:13px!important}
-#simctl .sl{gap:6px;font-size:12px}
+#simctl .sl{gap:6px;font-size:12px;min-width:0}
+#simctl button{flex:none;white-space:nowrap}
+#simctl input[type=range]{min-width:0;width:0;margin-inline:0}
+@media(min-width:1000px){html #simp #simtop{left:50%!important;max-width:calc(100% - 152px)!important}}
+@media(max-width:360px){
+  #simctl{gap:6px!important}
+  #simctl button{padding-inline:8px!important}
+  #simctl .sl{gap:4px}
+}
 body:has(#simp:not([hidden])) #fpsbox{bottom:auto!important;top:calc(var(--sat) + 124px)!important}
 /* v114: верхний док симуляций следует настройкам универсального доступа */
 html.hc #simp #simtop{background-color:rgba(10,12,18,.96)!important;border:1.5px solid rgba(255,255,255,.75)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -4877,7 +4885,7 @@ void main(){
   vec3 radial=normalize(p);
   vec3 v=dir+(sqrt(1.-1./length(p))-1.)*dot(dir,radial)*radial;
   vec3 cr=cross(p,v);float h2=dot(cr,cr);
-  vec3 col=vec3(0.);float tr=1.;bool escaped=false;
+  vec3 col=vec3(0.),ringGlow=vec3(0.);float tr=1.;bool escaped=false;
   for(int i=0;i<230;i++){
     float r=length(p);
     if(r<=1.)break;
@@ -4889,6 +4897,9 @@ void main(){
     if(rn<=1.)break;
     vec3 an=-1.5*h2*pn/pow(rn,5.);
     vec3 vn2=v+.5*dt*(a+an);
+    // Artistic warm glow around the photon sphere, sampled along the traced ray.
+    float ringOffset=(.5*(r+rn)-1.5)/.12;
+    ringGlow+=tr*vec3(1.,.86,.62)*.45*exp(-ringOffset*ringOffset)*dt;
     if(p.y*pn.y<0.){
       float f=p.y/(p.y-pn.y);vec3 hp=mix(p,pn,f);float rr=length(hp.xz);
       if(rr>=3.&&rr<15.){
@@ -4911,7 +4922,7 @@ void main(){
     }
     p=pn;v=vn2;
   }
-  if(escaped)col+=tr*stars(normalize(v))*1.1;
+  if(escaped)col+=ringGlow+tr*stars(normalize(v))*1.1;
   o=vec4(min(col,vec3(30.)),1.);
 }`;
 function simBhInit(){
@@ -4927,7 +4938,7 @@ function simBhDraw(){
   gl.uniform1f(u.uT,SIMV.t);gl.uniform1f(u.uTan,Math.tan(CAM.fov/2));
   gl.drawArrays(GL_TRI,0,3);
   sceneEnd(.012,2.1);
-  setCap('<span class="cn">Трассировка лучей · метрика Шварцшильда</span><b>Чёрная дыра с аккреционным диском</b>Лучи света отклоняются по геодезическим. Захват лучей создаёт тень, а геодезические дают вторичные изображения модельного диска. Сторона диска, летящая к нам, ярче (эффект Доплера), звёзды фона линзируются. Тяните — вращать, колесо — масштаб.');
+  setCap('<span class="cn">Трассировка лучей · метрика Шварцшильда</span><b>Чёрная дыра с аккреционным диском</b>Захват лучей создаёт тень, а гравитация изгибает изображение диска и фоновых звёзд. Сторона диска, летящая к нам, ярче из-за эффекта Доплера. Золотистое свечение — художественный эффект. Тяните — вращать, колесо — масштаб.');
 }
 const EPOCHS=[
  {t:'10⁻⁴³ с',n:'Эпоха Планка',d:'Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.'},
@@ -6166,7 +6177,7 @@ var SIMEN=[
 ['Вещество диска разогрето до миллионов градусов. Сторона, летящая к нам, ярче из-за эффекта Доплера. Гравитация изгибает свет: заднюю часть диска мы видим над и под тенью. Наклон можно менять ползунком.','Disk matter is heated to millions of degrees. The side moving toward us is brighter because of the Doppler effect. Gravity bends light: we see the back of the disk above and below the shadow. Use the slider to change the tilt.'],
 ['Трассировка лучей · метрика Шварцшильда','Ray tracing · Schwarzschild metric'],
 ['Чёрная дыра с аккреционным диском','Black hole with an accretion disk'],
-['Лучи света отклоняются по геодезическим. Тень горизонта, яркое фотонное кольцо и вторичное изображение задней части диска возникают сами. Сторона диска, летящая к нам, ярче (эффект Доплера), звёзды фона линзируются. Тяните — вращать, колесо — масштаб.','Light rays follow geodesics. The horizon shadow, the bright photon ring and the secondary image of the back of the disk emerge on their own. The side of the disk moving toward us is brighter (Doppler effect), background stars are lensed. Drag to rotate, wheel to zoom.'],
+['Захват лучей создаёт тень, а гравитация изгибает изображение диска и фоновых звёзд. Сторона диска, летящая к нам, ярче из-за эффекта Доплера. Золотистое свечение — художественный эффект. Тяните — вращать, колесо — масштаб.','Captured rays create the shadow, and gravity bends the image of the disk and the background stars. The approaching side of the disk is brighter because of the Doppler effect. The golden glow is an artistic effect. Drag to rotate, wheel to zoom.'],
 ['10⁻⁴³ с','10⁻⁴³ s'],['Эпоха Планка','Planck epoch'],
 ['Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.','All space, time and energy are squeezed into a point. The physics is still unknown. Temperature about 10³² K.'],
 ['10⁻³² с','10⁻³² s'],['Инфляция','Inflation'],
