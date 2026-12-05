@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {runInNewContext, Script} from 'node:vm';
+
+const html=readFileSync(new URL('../www/index.html',import.meta.url),'utf8');
+const ephem=JSON.parse(readFileSync(new URL('../www/ephem/de.json',import.meta.url),'utf8'));
+const section=(from,to)=>{
+  const start=html.indexOf(from), end=html.indexOf(to,start);
+  assert.ok(start>=0&&end>start);
+  return html.slice(start,end);
+};
+const {NBody,NB_GMSUN,NB_C}=runInNewContext(
+  section('const NB_GM_SCALE=', "if(typeof module!=='undefined')module.exports={NBody")+
+  '\n({NBody,NB_GMSUN,NB_C})');
+const tsScales=runInNewContext(section('const TS_J2000_MS=', 'let DT_TDB=')+'\ntsScales');
+const ephValid=runInNewContext(section('const EPH_IDS=', 'const nbGM=')+
+  section('function ephValid(', 'function ephUse(')+'\nephValid');
+
+test('inline scripts parse',()=>{
+  for(const [i,part] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
+    new Script(part[1],{filename:'index.html inline script '+i});
+  }
+});
+
+function orbit(gr=0){
+  const model=new NBody();
+  model.add(NB_GMSUN,[0,0,0],[0,0,0]);
+  model.add(0,[.3075,0,0],[0,Math.sqrt(NB_GMSUN*(1+.2056)/.3075),0]);
+  model.gr=gr;
+  return model;
+}
+
+test('integrates both directions from an ephemeris epoch',()=>{
+  const model=orbit();
+  const initial=[...model.x[1],...model.v[1]];
+  model.t=100;
+  model.advanceTo(80,.1);
+  assert.ok(Math.abs(model.t-80)<1e-10);
+  assert.ok(Math.hypot(...model.x[1].map((x,i)=>x-initial[i]))>.2);
+  model.advanceTo(100,.1);
+  assert.ok(Math.hypot(...[...model.x[1],...model.v[1]].map((x,i)=>x-initial[i]))<1e-10);
+  assert.throws(()=>model.advanceTo(102,0),/interval/);
+});
+
+test('velocity-dependent force is integrated at fourth order',()=>{
+  // Exaggerate the 1PN term to separate its integration error from round-off.
+  const propagate=h=>{
+    const model=orbit(NB_C/50);
+    model.advanceTo(30,h);
+    return model.x[1];
+  };
+  const exact=propagate(.003125);
+  const error=h=>Math.hypot(...propagate(h).map((x,i)=>x-exact[i]));
+  assert.ok(error(1)/error(.5)>13);
+  assert.ok(error(.5)/error(.25)>13);
+});
+
+test('Newtonian mutual gravity preserves barycentric momentum',()=>{
+  const model=new NBody();
+  model.add(NB_GMSUN,[0,0,0],[0,0,0]);
+  model.add(NB_GMSUN/1047,[5.2,0,0],[0,Math.sqrt(NB_GMSUN/5.2),0]);
+  model.barycentre();
+  const baseline=model.diag();
+  model.advanceTo(3652.5,1);
+  const result=model.diag(baseline);
+  assert.ok(Math.abs(result.dE)<1e-10);
+  assert.ok(result.dL<1e-11);
+  assert.ok(result.Pn<1e-13);
+});
+
+test('coincident massless test particles remain independent',()=>{
+  const model=orbit();
+  model.add(0,model.x[1],model.v[1]);
+  model.step(.1);
+  assert.ok(model.x[1].every(Number.isFinite));
+  assert.deepEqual(model.x[1],model.x[2]);
+  assert.ok(Number.isFinite(model.energy()));
+  const cloned=model.clone();
+  cloned.add(0,[1,0,0],[0,0,0]);
+  assert.equal(model.gm.length,model.n);
+  model.add(0,[1,0,0],[0,0,0]);
+  model.step(.1);
+  assert.ok(model.x[3].every(Number.isFinite));
+});
+
+test('UTC to TT/TDB handles the 2016 leap second boundary',()=>{
+  const before=tsScales(Date.UTC(2016,11,31,23,59,59));
+  const after=tsScales(Date.UTC(2017,0,1));
+  assert.equal(before.taiUtc,36);
+  assert.equal(after.taiUtc,37);
+  assert.ok(Math.abs((after.dTDB-before.dTDB)*86400-2)<1e-5);
+  assert.ok(Math.abs(after.tdbTt)<.002);
+});
+
+test('rejects old geocentric/planetocentric data and malformed vectors',()=>{
+  assert.ok(ephValid(ephem));
+  assert.equal(ephem.source,'JPL NAIF DE440s');
+  assert.equal(ephem.epochs.length,71);
+  assert.equal(ephem.epochs[0],-.5);
+  assert.equal(ephem.epochs.at(-1),25567.5);
+  const old={...ephem,schema:1};
+  const bad={...ephem,bodies:{...ephem.bodies,earth:[['0',0,0,0,0,0],...ephem.bodies.earth.slice(1)]}};
+  assert.equal(ephValid(old),false);
+  assert.equal(ephValid(bad),false);
+  assert.equal(ephValid({...ephem,center:0}),false);
+});
+
+test('DE440 Earth–Moon barycenter agrees with independent Horizons DE441 samples',()=>{
+  // Horizons target 3, geometric, center 500@10, J2000 ecliptic, AU/day, TDB.
+  const references=[
+    [2461041.5,-.1742697585483051,.9677856743241913,-.0000568660813624551,-.0172115951930511,-.003113653580027250,.0000002763727760594844],
+    [2461406.5,-.1698585326582894,.9685539962344365,-.00005972870584947812,-.01722563848029144,-.003037029677205347,.0000002815746744822256]
+  ];
+  for(const [jd,...expected] of references){
+    const state=ephem.bodies.earth[ephem.epochs.indexOf(jd-2451545)];
+    assert.ok(Math.hypot(...state.slice(0,3).map((x,i)=>x-expected[i]))*149597870.7<.00001);
+    assert.ok(Math.hypot(...state.slice(3).map((x,i)=>x-expected[i+3]))*149597870.7/86400<1e-9);
+  }
+});
+
+test('DE440 lunar polynomial matches Horizons Moon relative to Earth',()=>{
+  const lunar=readFileSync(new URL('../www/ephem/moon.bin',import.meta.url));
+  const data=new DataView(lunar.buffer,lunar.byteOffset,lunar.byteLength);
+  const l=runInNewContext(section('function lunarState(', 'const NBS=')+'\nlunarState',{
+    KM_AU:149597870.7,
+    eq2ecl:([x,y,z])=>{
+      const ob=84381.448*Math.PI/648000;
+      return [x,Math.cos(ob)*y+Math.sin(ob)*z,-Math.sin(ob)*y+Math.cos(ob)*z];
+    }
+  });
+  const expected=[.0009647578994045626,.002201875129333777,.0002122555367574619,-.0005800399503606030,.0002430699973629355,.000003225729443022998];
+  const state=l(data,2461041.5-2451545).flat();
+  // Two different JPL solutions can differ at the meter level for the Moon.
+  assert.ok(Math.hypot(...state.slice(0,3).map((x,i)=>x-expected[i]))*149597870.7<.005);
+  assert.ok(Math.hypot(...state.slice(3).map((x,i)=>x-expected[i+3]))*149597870.7/86400<1.5e-8);
+  assert.equal(l(data,0),null);
+});
+
+test('spacecraft track reproduces JPL knots and stays inside coverage',()=>{
+  const data=JSON.parse(readFileSync(new URL('../www/ephem/spacecraft.json',import.meta.url),'utf8'));
+  const validate=runInNewContext(section('const CRAFT_IDS=', '(async function(){\n  try{\n    const response=await fetch(\'ephem/spacecraft.json\');')+'\ncraftEphemerisValid');
+  const sample=runInNewContext(section('function craftPosition(', '// The relative Moon')+'\ncraftPosition');
+  assert.ok(validate(data));
+  assert.equal(Object.keys(data.tracks).length,7);
+  for(const track of Object.values(data.tracks)){
+    assert.equal(sample(track,track.first-.01),null);
+    const last=track.first+(track.states.length-1)*track.step;
+    assert.equal(sample(track,last+.01),null);
+    for(const i of [0,1,track.states.length-1]){
+      const p=sample(track,track.first+i*track.step);
+      assert.deepEqual([...p],track.states[i].slice(0,3));
+    }
+  }
+});
+
+test('osculating orbit contains the integrated state in its three-dimensional plane',()=>{
+  const sampler=runInNewContext(section('const cross3=', 'const PB=')+
+    section('function osculatingOrbit(', 'function orbitSampler0(')+'\nosculatingOrbit');
+  const r=[1,.4,.1],v=[-.008,.012,.006],origin=[3,2,1];
+  const o=sampler(r,v,NB_GMSUN,origin);
+  assert.ok(o);
+  assert.ok(Math.hypot(...o.fn(o.E0).map((x,i)=>x-origin[i]-r[i]))<1e-12);
+  assert.equal(sampler(r,[20,1,0],NB_GMSUN,origin),null);
+});

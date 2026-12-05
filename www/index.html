@@ -1182,7 +1182,7 @@ const CATS=[{id:'planet',t:'Планеты'},{id:'dwarf',t:'Карликовые
 // Объекты с точными размерами для отображения сферы: у аппаратов сферы нет
 OBJS.forEach(o=>{o.isCraft=(o.cat==='craft'||o.cat==='scope');});
 // ===== Ближайшая звёздная система: Альфа Центавра A, B и Проксима =====
-const OBL=23.4392911*D2R, LY_AU=63241.077;
+const OBL=(84381.448/3600)*D2R, LY_AU=63241.077;
 // экваториальные координаты J2000 (α, δ в градусах) и расстояние (а.е.) -> эклиптические x, y, z
 function eclFromEq(raDeg,decDeg,dist){
   const a=raDeg*D2R,d=decDeg*D2R,x=Math.cos(d)*Math.cos(a),y=Math.cos(d)*Math.sin(a),z=Math.sin(d);
@@ -1485,29 +1485,38 @@ for(const o of OBJS){
 // 1 — полосы с чередующимся направлением, 2 — весь слой облаков целиком (суперротация Венеры, период около 4 суток)
 const ZON={jupiter:[1,.12],saturn:[1,.45],uranus:[1,.5],neptune:[1,1.2],venus:[2,-1.5]};
 // ===== Точная физика: взаимное притяжение N тел. Алгоритм совпадает с Rust-ядром (nbody-rs/src/lib.rs) =====
-const NB_GMSUN=2.959122082855911e-4;
+// NAIF gm_de440.tpc, system GMs in km³/s² converted to AU³/day².
+const NB_GM_SCALE=86400**2/149597870.7**3;
+const NB_JPL_GM={sun:132712440041.27942,mercury:22031.8685514,venus:324858.592,earth:403503.2356254802,mars:42828.3758157561,jupiter:126712764.1,saturn:37940584.8418,uranus:5794556.4,neptune:6836527.100580399,pluto:975.5};
+const NB_GMSUN=NB_JPL_GM.sun*NB_GM_SCALE;
+const EPH_IDS=['mercury','venus','earth','mars','jupiter','saturn','uranus','neptune','pluto'];
 const NB_RATIO={mercury:6023600,venus:408523.71,earth:328900.56,mars:3098708,jupiter:1047.3486,saturn:3497.898,uranus:22902.98,neptune:19412.24,pluto:1.35e8,ceres:2.12e9,eris:1.2e8,haumea:4.97e8,makemake:6.4e8,gonggong:1.1e9,quaoar:1.3e9,sedna:1e10};
+const nbGM=id=>NB_JPL_GM[id]===undefined?NB_GMSUN/NB_RATIO[id]:NB_JPL_GM[id]*NB_GM_SCALE;
 const NB_C=173.1446326846693; // скорость света, а.е./сут
 const NB_W1=1.3512071919596578,NB_W0=-1.7024143839193153;
 class NBody{
   constructor(){this.n=0;this.gm=[];this.x=[];this.v=[];this.t=0;}
-  add(gm,x,v){this.gm.push(gm);this.x.push(x.slice());this.v.push(v.slice());return this.n++;}
+  add(gm,x,v){this._a=null;this.gm.push(gm);this.x.push(x.slice());this.v.push(v.slice());return this.n++;}
   barycentre(){
     let m=0;const cx=[0,0,0],cv=[0,0,0];
     for(let i=0;i<this.n;i++){m+=this.gm[i];for(let k=0;k<3;k++){cx[k]+=this.gm[i]*this.x[i][k];cv[k]+=this.gm[i]*this.v[i][k];}}
+    if(m===0)return;
     for(let i=0;i<this.n;i++)for(let k=0;k<3;k++){this.x[i][k]-=cx[k]/m;this.v[i][k]-=cv[k]/m;}
   }
-  accel(a){
-    const n=this.n,x=this.x,gm=this.gm;
+  accel(a,x=this.x,v=this.v){
+    const n=this.n,gm=this.gm;
     for(let i=0;i<n;i++){a[i][0]=0;a[i][1]=0;a[i][2]=0;}
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-      const dx=x[j][0]-x[i][0],dy=x[j][1]-x[i][1],dz=x[j][2]-x[i][2],r2=dx*dx+dy*dy+dz*dz,inv=1/(r2*Math.sqrt(r2));
+      if(gm[i]===0&&gm[j]===0)continue;
+      const dx=x[j][0]-x[i][0],dy=x[j][1]-x[i][1],dz=x[j][2]-x[i][2],r2=dx*dx+dy*dy+dz*dz;
+      if(r2===0)throw new RangeError("Coincident gravitating bodies");
+      const inv=1/(r2*Math.sqrt(r2));
       a[i][0]+=gm[j]*dx*inv;a[i][1]+=gm[j]*dy*inv;a[i][2]+=gm[j]*dz*inv;
       a[j][0]-=gm[i]*dx*inv;a[j][1]-=gm[i]*dy*inv;a[j][2]-=gm[i]*dz*inv;
     }
     // релятивизм (1PN, поле центрального тела №0): a = GM/(c²r³)·[(4GM/r − v²)·r + 4(r·v)·v]; даёт 43″/век прецессии Меркурия
     const G=this.gr;
-    if(G&&n>1){const mu=gm[0],c2=G*G,v=this.v;
+    if(G&&gm[0]>0&&n>1){const mu=gm[0],c2=G*G;
       for(let i=1;i<n;i++){
         const rx=x[i][0]-x[0][0],ry=x[i][1]-x[0][1],rz=x[i][2]-x[0][2],ux=v[i][0]-v[0][0],uy=v[i][1]-v[0][1],uz=v[i][2]-v[0][2];
         const r2=rx*rx+ry*ry+rz*rz,r=Math.sqrt(r2),A=4*mu/r-(ux*ux+uy*uy+uz*uz),B=4*(rx*ux+ry*uy+rz*uz),f=mu/(c2*r2*r);
@@ -1541,7 +1550,37 @@ class NBody{
     this.accel(this._a);
     for(let i=0;i<this.n;i++)for(let k=0;k<3;k++)this.v[i][k]+=this._a[i][k]*h;
   }
-  step(dt){ // симплектический интегратор Йошиды 4-го порядка
+  // RK4 evaluates the velocity-dependent 1PN acceleration at each stage.
+  stepRelativistic(h){
+    const x=this.x,v=this.v;
+    const work=this._rk&&this._rk.x.length===this.n?this._rk:(this._rk={
+      x:x.map(()=>[0,0,0]),v:v.map(()=>[0,0,0]),
+      a:Array.from({length:4},()=>x.map(()=>[0,0,0])),
+      dx:x.map(()=>[0,0,0]),dv:x.map(()=>[0,0,0])
+    });
+    for(let stage=0;stage<4;stage++){
+      const weight=stage===0||stage===3?1:2;
+      if(stage===0){for(let i=0;i<this.n;i++){work.dx[i].fill(0);work.dv[i].fill(0);}}
+      const xs=stage===0?x:work.x,vs=stage===0?v:work.v;
+      this.accel(work.a[stage],xs,vs);
+      for(let i=0;i<this.n;i++)for(let k=0;k<3;k++){
+        work.dx[i][k]+=weight*vs[i][k];
+        work.dv[i][k]+=weight*work.a[stage][i][k];
+        if(stage<3){
+          const dt=stage===2?h:h/2;
+          const nextX=x[i][k]+dt*vs[i][k];
+          work.v[i][k]=v[i][k]+dt*work.a[stage][i][k];
+          work.x[i][k]=nextX;
+        }
+      }
+    }
+    for(let i=0;i<this.n;i++)for(let k=0;k<3;k++){
+      x[i][k]+=h/6*work.dx[i][k];v[i][k]+=h/6*work.dv[i][k];
+    }
+  }
+  step(dt){
+    if(this.gr){this.stepRelativistic(dt);this.t+=dt;return;}
+    // Yoshida fourth order for position-dependent forces with a fixed step.
     const c1=NB_W1/2,c2=(NB_W0+NB_W1)/2;
     this.drift(c1*dt);this.kick(NB_W1*dt);this.drift(c2*dt);this.kick(NB_W0*dt);this.drift(c2*dt);this.kick(NB_W1*dt);this.drift(c1*dt);
     this.t+=dt;
@@ -1550,11 +1589,15 @@ class NBody{
   // а при включённом адаптивном режиме — ещё и не длиннее η·(самое короткое динамическое время пары тел √(r³/GM)).
   advanceTo(tEnd,dt){
     const ad=this.adapt,hmax=ad&&this.hmax?this.hmax:dt;
-    while(tEnd-this.t>1e-10){
+    if(!Number.isFinite(tEnd)||!Number.isFinite(hmax)||hmax<=0)throw new RangeError("Invalid integration interval");
+    const direction=Math.sign(tEnd-this.t);
+    while(Math.abs(tEnd-this.t)>1e-10){
       let h=hmax;
       if(ad)h=Math.min(h,Math.max(this.hmin||1e-5,(this.eta||.002)*this.tauMin()));
-      h=Math.min(h,tEnd-this.t);this.step(h);this.hLast=h;this.nstep=(this.nstep||0)+1;
-      if(ad&&this.tol&&this.nstep%(this.ctl||32)===0)this.control(h);
+      h=Math.min(h,Math.abs(tEnd-this.t));
+      if(this.t+direction*h===this.t)throw new RangeError("Integration step below time precision");
+      this.step(direction*h);this.hLast=h;this.nstep=(this.nstep||0)+1;
+      if(ad&&this.tol&&this.nstep%(this.ctl||32)===0)this.control(direction*h);
     }
   }
   tauMin(){
@@ -1562,7 +1605,7 @@ class NBody{
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const g=gm[i]+gm[j];if(g<=0)continue;const dx=x[j][0]-x[i][0],dy=x[j][1]-x[i][1],dz=x[j][2]-x[i][2],r2=dx*dx+dy*dy+dz*dz,t2=r2*Math.sqrt(r2)/g;if(t2<m)m=t2;}
     return Math.sqrt(m);
   }
-  clone(){const c=new NBody();c.n=this.n;c.gm=this.gm;c.x=this.x.map(a=>a.slice());c.v=this.v.map(a=>a.slice());c.t=this.t;c.gr=this.gr;c.j2=this.j2;c.tide=this.tide?{gm:this.tide.gm,R:this.tide.R.slice()}:null;c.ext=this.ext;return c;}
+  clone(){const c=new NBody();c.n=this.n;c.gm=this.gm.slice();c.x=this.x.map(a=>a.slice());c.v=this.v.map(a=>a.slice());c.t=this.t;c.gr=this.gr;c.j2=this.j2;c.tide=this.tide?{gm:this.tide.gm,R:this.tide.R.slice()}:null;c.ext=this.ext;return c;}
   // оценка локальной ошибки шага h методом удвоения шага: (x_h − x_{2·h/2})/(2⁴−1), максимум по телам, а.е.
   localError(h){
     const A=this.clone(),B=this.clone();A.step(h);B.step(h/2);B.step(h/2);let m=0;
@@ -1589,7 +1632,7 @@ class NBody{
     let e=0;
     for(let i=0;i<this.n;i++){
       const v=this.v[i];e+=.5*this.gm[i]*(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);
-      for(let j=i+1;j<this.n;j++)e-=this.gm[i]*this.gm[j]/Math.hypot(this.x[i][0]-this.x[j][0],this.x[i][1]-this.x[j][1],this.x[i][2]-this.x[j][2]);
+      for(let j=i+1;j<this.n;j++)if(this.gm[i]&&this.gm[j])e-=this.gm[i]*this.gm[j]/Math.hypot(this.x[i][0]-this.x[j][0],this.x[i][1]-this.x[j][1],this.x[i][2]-this.x[j][2]);
     }
     return e/NB_GMSUN;
   }
@@ -1610,10 +1653,42 @@ try{const q=JSON.parse(localStorage.getItem('ss_phys')||'null');if(q)Object.assi
 // J2 и экваториальный радиус (км) планет с лунами
 const NB_J2={earth:[1.08263e-3,6378.137],mars:[1.96045e-3,3396.19],jupiter:[1.4736e-2,71492],saturn:[1.6298e-2,60268],uranus:[3.34343e-3,25559],neptune:[3.411e-3,24764]};
 // начальные условия из эфемерид JPL (Horizons, DE440/441): файл ephem/de.json делает tools/fetch-ephemeris.mjs; без файла берутся элементы Стэндиша
-let EPH=null;
+let EPH=null,LUNAR=null,CRAFT_EPH=null;
+function craftPosition(track,d){
+  if(!track)return null;
+  const time=(d-track.first)/track.step,last=track.states.length-1;
+  if(time<0||time>last)return null;
+  const i=Math.min(last-1,Math.floor(time)),u=time-i,u2=u*u,u3=u2*u;
+  const left=track.states[i],right=track.states[i+1];
+  // Cubic Hermite interpolant using the supplied positions and velocities.
+  return [0,1,2].map(k=>(2*u3-3*u2+1)*left[k]+(u3-2*u2+u)*track.step*left[k+3]+
+    (-2*u3+3*u2)*right[k]+(u3-u2)*track.step*right[k+3]);
+}
+// The relative Moon–Earth DE440s segment has three Chebyshev series per record.
+function lunarState(data,d){
+  if(!data)return null;
+  const et=d*86400,first=data.getFloat64(0,true),interval=data.getFloat64(8,true),count=data.getUint32(16,true);
+  const records=(data.byteLength-20)/(24*count);
+  const index=Math.floor((et-first)/interval);
+  if(index<0||index>=records)return null;
+  const x=2*((et-first)/interval-index)-1;
+  const value=[],velocity=[];
+  for(let axis=0;axis<3;axis++){
+    const base=20+(index*3+axis)*count*8;
+    let prev=1,curr=x,dPrev=0,dCurr=1;
+    let p=data.getFloat64(base,true)+data.getFloat64(base+8,true)*x,v=data.getFloat64(base+8,true);
+    for(let k=2;k<count;k++){
+      const next=2*x*curr-prev,dNext=2*curr+2*x*dCurr-dPrev,c=data.getFloat64(base+k*8,true);
+      p+=c*next;v+=c*dNext;
+      prev=curr;curr=next;dPrev=dCurr;dCurr=dNext;
+    }
+    value.push(p/KM_AU);velocity.push(v*172800/(interval*KM_AU));
+  }
+  return [eq2ecl(value),eq2ecl(velocity)];
+}
 const NBS={on:true,eng:null,idx:{},has:{},subs:[],bin:null,belt:null};
-const KMS2AUD=86400*86400/Math.pow(149597870.7,3);
-const MOON_GM={moon:4902.8,io:5959.9,europa:3202.7,ganymede:9887.8,callisto:7179.3,titan:8978.1,rhea:153.9,iapetus:120.5,dione:73.1,tethys:41.2,enceladus:7.2,mimas:2.5,triton:1427.6,charon:105.9,titania:228.2,oberon:205.3,ariel:90.3,umbriel:78.2,miranda:4.4,phobos:7.1e-4,deimos:9.8e-5};
+const KMS2AUD=NB_GM_SCALE;
+const MOON_GM={moon:4902.80011845755,io:5959.9,europa:3202.7,ganymede:9887.8,callisto:7179.3,titan:8978.1,rhea:153.9,iapetus:120.5,dione:73.1,tethys:41.2,enceladus:7.2,mimas:2.5,triton:1427.6,charon:105.9,titania:228.2,oberon:205.3,ariel:90.3,umbriel:78.2,miranda:4.4,phobos:7.1e-4,deimos:9.8e-5};
 const NB_STEP=.02,NB_GAP=.004; // максимальный шаг; разрыв по времени больше NB_GAP (сон вкладки) → состояние заново берётся из элементов
 function nbSet(o,x,s){o.pos=[x[0]-s[0],x[1]-s[1]];o.z=x[2]-s[2];NBS.has[o.id]=1;}
 // Аппарат на орбите около L1/L2 Земли: начальные условия — линейное решение ограниченной задачи трёх тел (колебания Лиссажу вокруг точки Лагранжа), переведённое в инерциальную систему
@@ -1626,10 +1701,10 @@ function nbInit(d){
   const e=new NBody(),h=.05;NBS.idx={};NBS.has={};NBS.eph=0;NBS.lag=[];
   // ближайшая эпоха эфемерид (не дальше 400 суток), иначе — Кеплер на момент d
   let ei=-1,d0=d;
-  if(EPH&&EPH.epochs){let bd=1e9;EPH.epochs.forEach((t,i)=>{if(Math.abs(t-d)<bd){bd=Math.abs(t-d);ei=i;}});if(bd<=400)d0=EPH.epochs[ei];else ei=-1;}
+  if(EPH&&EPH.epochs){let bd=Infinity;EPH.epochs.forEach((t,i)=>{if(Math.abs(t-d)<bd){bd=Math.abs(t-d);ei=i;}});if(bd<=200)d0=EPH.epochs[ei];else ei=-1;}
   e.add(NB_GMSUN,[0,0,0],[0,0,0]);
   for(const b of OBJS){
-    if(b.fixed)continue;
+    if(b.fixed||craftPosition(CRAFT_EPH?.[b.id],d))continue;
     const massive=NB_RATIO[b.id]&&(b.Lr!==undefined||b.cat==='dwarf');
     const lag=b.mode==='lag'&&NBS.idx.earth!==undefined;
     const test=!massive&&(b.cat==='comet'||lag||(b.cat==='craft'&&(b.mode==='kep'||b.mode==='fixed')));
@@ -1637,9 +1712,9 @@ function nbInit(d){
     const pl=x=>{if(b.mode==='kep'||b.mode==='fixed')placeObj(b,x);else place(b,x);return [b.pos[0],b.pos[1],b.z||0];};
     if(lag){const st=nbLagState(b,d0,e.x[NBS.idx.earth],e.v[NBS.idx.earth]);NBS.idx[b.id]=e.add(0,st[0],st[1]);(NBS.lag=NBS.lag||[]).push({o:b,t:d0,t0:d0,dv:0,n:0});continue;}
     const ev=ei>=0&&EPH.bodies[b.id]&&EPH.bodies[b.id][ei];
-    if(ev){NBS.idx[b.id]=e.add(NB_GMSUN/NB_RATIO[b.id],ev.slice(0,3),ev.slice(3,6));NBS.eph=(NBS.eph|0)+1;continue;}
+    if(ev){NBS.idx[b.id]=e.add(nbGM(b.id),ev.slice(0,3),ev.slice(3,6));NBS.eph=(NBS.eph|0)+1;continue;}
     const a=pl(d0-h),c=pl(d0+h),p=pl(d0);
-    NBS.idx[b.id]=e.add(massive?NB_GMSUN/NB_RATIO[b.id]:0,p,[(c[0]-a[0])/(2*h),(c[1]-a[1])/(2*h),(c[2]-a[2])/(2*h)]);
+    NBS.idx[b.id]=e.add(massive?nbGM(b.id):0,p,[(c[0]-a[0])/(2*h),(c[1]-a[1])/(2*h),(c[2]-a[2])/(2*h)]);
   }
   e.barycentre();e.t=d0;
   e.gr=PHYS.gr?NB_C:0;e.adapt=!!PHYS.adapt;e.eta=.002;e.etaMax=.02;e.hmax=.5;e.hmin=1e-5;e.tol=1e-10;e.ctl=64;
@@ -1673,7 +1748,7 @@ function nbInitSubs(d){
   for(const [host,sats] of groups){
     const base=nbSysBase(host,s),e=new NBody();
     let gmH,gms=sats.map(o=>(MOON_GM[o.id]||0)*KMS2AUD),sum=gms.reduce((u,v)=>u+v,0);
-    if(base){gmH=NB_GMSUN/NB_RATIO[host.id]-sum;}
+    if(base){gmH=nbGM(host.id)-sum;}
     else{let k=0,n=0;for(const o of sats)if(o.P&&o.aAU){k+=Math.pow(2*Math.PI/o.P,2)*Math.pow(o.aAU,3);n++;}gmH=n?k/n:1e-12;}
     if(!base){ if(host.mode==='bin'){/* позиция берётся из двойной ниже */} else placeObj(host,d); }
     e.add(gmH,[0,0,0],[0,0,0]);
@@ -1685,7 +1760,7 @@ function nbInitSubs(d){
       host.pos=hp;host.z=hz; // родитель не двигается, пока считаем «рельсы»
       const a=rel(d-hh),c=rel(d+hh),p=rel(d);
       let pp=p,vv=[(c[0]-a[0])/(2*hh),(c[1]-a[1])/(2*hh),(c[2]-a[2])/(2*hh)];
-      if(o.id==='moon'&&host.id==='earth'){[pp,vv]=nbTilt(p,vv,5.145*Math.PI/180,(125.0445479-.0529538083*d)*Math.PI/180);}
+      if(o.id==='moon'&&host.id==='earth'){[pp,vv]=lunarState(LUNAR,d)||nbTilt(p,vv,5.145*Math.PI/180,(125.0445479-.0529538083*d)*Math.PI/180);}
       e.add(gms[sats.indexOf(o)],pp,vv);
     }
     e.barycentre();e.t=d;
@@ -1723,11 +1798,16 @@ function nbApply(d){
   const e=NBS.eng;e.advanceTo(d,NB_STEP);if(NBS.eph===undefined)NBS.eph=0;
   const s=e.x[0];
   for(const id in NBS.idx){nbSet(byId[id],e.x[NBS.idx[id]],s);}
-  if(NBS.lag&&NBS.lag.length){const ie=NBS.idx.earth,E=[0,1,2].map(i=>e.x[ie][i]-s[i]),V=[0,1,2].map(i=>e.v[ie][i]-e.v[0][i]);
+  if(NBS.lag&&NBS.lag.length){
     for(const L of NBS.lag){const k=NBS.idx[L.o.id];
-      if(d-L.t>=20){const dvv=nbLagShoot(e,k,L.o,d,20);if(dvv){for(let q=0;q<3;q++)e.v[k][q]+=dvv[q];L.dv+=Math.hypot(dvv[0],dvv[1],dvv[2])*KM_AU/86400*1000;L.t=d;L.n++;}else{const st=nbLagState(L.o,d,E,V);
-        L.dv+=Math.hypot(e.v[k][0]-st[1][0]-e.v[0][0],e.v[k][1]-st[1][1]-e.v[0][1],e.v[k][2]-st[1][2]-e.v[0][2])*KM_AU/86400*1000; // м/с
-        for(let q=0;q<3;q++){e.x[k][q]=st[0][q]+s[q];e.v[k][q]=st[1][q]+e.v[0][q];}L.t=d;L.n++;}}
+      if(d-L.t>=20){
+        const dv=nbLagShoot(e,k,L.o,d,20);
+        L.t=d;
+        if(dv){
+          for(let q=0;q<3;q++)e.v[k][q]+=dv[q];
+          L.dv+=Math.hypot(...dv)*KM_AU/86400*1000;L.n++;
+        }
+      }
       const p=L.o.pos,z=L.o.z;placeObj(L.o,d);L.o.pos=p;L.o.z=z; // обновляет вспомогательные поля рисования
     }}
 
@@ -1740,7 +1820,7 @@ function nbApply(d){
     let base;
     if(S.helio){base=nbSysBase(S.host,s);e2.tide.R=[-base[0],-base[1],-base[2]];
       // остальные планеты тоже возмущают спутники (Юпитер, Венера…): положение относительно планеты-хозяина
-      if(!S.xl){S.xl=Object.keys(NBS.idx).filter(id=>NB_RATIO[id]&&byId[id].cat==='planet'&&id!==S.host.id).map(id=>({id,gm:NB_GMSUN/NB_RATIO[id],R:[0,0,0]}));e2.ext=S.xl;}
+      if(!S.xl){S.xl=Object.keys(NBS.idx).filter(id=>NB_RATIO[id]&&byId[id].cat==='planet'&&id!==S.host.id).map(id=>({id,gm:nbGM(id),R:[0,0,0]}));e2.ext=S.xl;}
       const kh=NBS.idx[S.host.id],xh=e.x[kh];
       for(const q of S.xl){const xp=e.x[NBS.idx[q.id]];q.R[0]=xp[0]-xh[0];q.R[1]=xp[1]-xh[1];q.R[2]=xp[2]-xh[2];}}
     else{ if(S.host.mode!=='bin')placeObj(S.host,d); base=[S.host.pos[0],S.host.pos[1],S.host.z||0]; }
@@ -1948,6 +2028,10 @@ function placeAll(d){
   for(const b of BODIES)place(b,d);
   nbApply(d);
   for(let i=BODIES.length;i<OBJS.length;i++){if(NBS.has[OBJS[i].id])continue;placeObj(OBJS[i],d);}
+  if(CRAFT_EPH)for(const [id,track] of Object.entries(CRAFT_EPH)){
+    const o=byId[id],p=craftPosition(track,d);
+    if(p){o.pos=p.slice(0,2);o.z=p[2];}
+  }
   // истинные 3D-координаты; в виде сбоку на экран идут (x, z), а y становится глубиной
   for(const o of OBJS){o.P3=[o.pos[0],o.pos[1],o.z||0];if(TILT>1e-4){o.pos=[o.P3[0],tY(o.P3[1],o.P3[2])];o.z=-o.P3[1]*TS+o.P3[2]*TC;}}
 }
@@ -1979,6 +2063,7 @@ vec3 txs(sampler2D s,vec2 uv){ // выборка без шва по долгот
  a=(ia+.5+ra)/sz;b=(ib+.5+rb)/sz;
  bool useB=(abs(dxb.x)+abs(dyb.x))<(abs(dxa.x)+abs(dya.x));
  return textureGrad(s,a,useB?dxb:dxa,useB?dyb:dya).rgb;}
+float smoothFall(float lo,float hi,float x){return 1.-smoothstep(lo,hi,x);}
 vec3 txp(sampler2D s,vec2 uv,float lat){vec3 t=txs(s,uv);float pw=smoothstep(.9,.995,abs(lat));if(pw>0.)t=mix(t,textureLod(s,vec2(.37,uv.y),6.).rgb,pw);return t;}
 // ячейки Вороного: x — расстояние до ближайшей точки, y — случайное число ячейки, z — второе число
 vec3 vor(vec3 p){vec3 i=floor(p),f=fract(p);float d1=9.,id=0.,id2=0.;
@@ -1995,7 +2080,7 @@ float craters(vec3 p,float s,float amt){
   vec3 o=vec3(h31(c),h31(c+17.1),h31(c+41.7));
   vec3 r=g+o-f;float rr=.1+.22*h31(c+7.7);float t=length(r)/rr;
   if(t>1.45)continue;
-  float bowl=smoothstep(1.,.2,t)*(1.-.35*smoothstep(.0,.4,.4-t));float rim=exp(-pow((t-1.03)*4.5,2.));
+  float bowl=smoothFall(.2,1.,t)*(1.-.35*smoothstep(.0,.4,.4-t));float rim=exp(-pow((t-1.03)*4.5,2.));
   h+=-bowl*.9*amt+rim*.4*amt;}
  return h;}
 mat3 rotA(vec3 a,float ang){float c=cos(ang),s=sin(ang);float t=1.-c;
@@ -2042,14 +2127,14 @@ void main(){
   float f2=fbm(vec3(q.x*2.5,q.y*7.,q.z*2.5)+8.);col=mix(col,uC3,smoothstep(.4,.7,f2)*uP.w);
   col*=.95+.09*fbm(vec3(q.x*4.,q.y*16.,q.z*4.));
   col=mix(col,uC3,smoothstep(.55,.7,fbm(vec3(q.x*5.+tb*2.,q.y*18.,q.z*5.)))*.12*uP.w);
-  vec3 ov=vor(vec3(q.x*7.,q.y*14.,q.z*7.));col=mix(col,vec3(.95,.92,.86),smoothstep(.22,.05,ov.x)*step(.9,ov.y)*.55*step(.5,uP.w));
+  vec3 ov=vor(vec3(q.x*7.,q.y*14.,q.z*7.));col=mix(col,vec3(.95,.92,.86),smoothFall(.05,.22,ov.x)*step(.9,ov.y)*.55*step(.5,uP.w));
   if(uP.z>.5&&uP.z<1.5){ // Большое красное пятно
    vec2 q=vec2(atan(sin(lon-1.0),cos(lon-1.0))/.55,(lat+.36)/.13);float d=length(q);
-   float s=smoothstep(1.,.35,d);vec3 rc=vec3(.74,.3,.16)*(.85+.3*fbm(p*30.));col=mix(col,rc,s);
-   col=mix(col,vec3(.95,.9,.82),smoothstep(1.35,1.0,d)*smoothstep(.85,1.0,d)*.35);}
+   float s=smoothFall(.35,1.,d);vec3 rc=vec3(.74,.3,.16)*(.85+.3*fbm(p*30.));col=mix(col,rc,s);
+   col=mix(col,vec3(.95,.9,.82),smoothFall(1.0,1.35,d)*smoothstep(.85,1.0,d)*.35);}
   if(uP.z>1.5){ // Большое тёмное пятно
    vec2 q=vec2(atan(sin(lon+.6),cos(lon+.6))/.5,(lat-.28)/.16);float d=length(q);
-   col=mix(col,vec3(.02,.05,.28),smoothstep(1.,.3,d)*.9);col=mix(col,vec3(.9,.95,1.),smoothstep(.5,.9,fbm(p*vec3(6.,25.,6.)))*smoothstep(1.4,1.,d)*smoothstep(.7,1.,d)*.5);}
+   col=mix(col,vec3(.02,.05,.28),smoothFall(.3,1.,d)*.9);col=mix(col,vec3(.9,.95,1.),smoothstep(.5,.9,fbm(p*vec3(6.,25.,6.)))*smoothFall(1.,1.4,d)*smoothstep(.7,1.,d)*.5);}
   rim=1.;
  }else if(uK==3){ // Земля
   float hgt=fbm(p*2.1+vec3(3.));
@@ -2060,7 +2145,7 @@ void main(){
   float dz=fbm(p*5.+2.);
   vec3 green=mix(vec3(.08,.28,.07),vec3(.2,.36,.1),fbm(p*9.));
   vec3 lc=mix(green,vec3(.5,.4,.24),smoothstep(.5,.72,dz));
-  lc=mix(lc,vec3(.78,.65,.4),smoothstep(.55,.7,fbm(p*3.+7.))*smoothstep(.55,.15,lt)*smoothstep(.0,.35,lt));
+  lc=mix(lc,vec3(.78,.65,.4),smoothstep(.55,.7,fbm(p*3.+7.))*smoothFall(.15,.55,lt)*smoothstep(.0,.35,lt));
   lc=mix(lc,vec3(.5,.45,.4),smoothstep(.6,.78,hgt+(mk-.5)*.2));
   lc=mix(lc,vec3(.95,.97,1.),smoothstep(.78,.9,lt+fbm(p*6.)*.1));
   col=mix(ocean,lc,cont);
@@ -2082,8 +2167,8 @@ void main(){
   spec=(1.-cont)*(1.-cl)*.9;night=smoothstep(.5,.9,fbm(p*22.))*cont*(1.-cl)*.8;
  }else if(uK==4){ // Ио
   float f=fbm(p*3.);col=mix(uC1,uC2,f);col=mix(col,uC3,smoothstep(.55,.8,fbm(p*7.+4.))*.7);
-  vec3 v=vor(p*6.);float sp=smoothstep(.09,.04,v.x)*step(.78,v.y);col=mix(col,vec3(.03,.02,.02),sp);
-  float ring=smoothstep(.0,.18,v.x)*smoothstep(.3,.18,v.x)*step(.72,v.z);col=mix(col,vec3(.85,.28,.1),ring*.8);
+  vec3 v=vor(p*6.);float sp=smoothFall(.04,.09,v.x)*step(.78,v.y);col=mix(col,vec3(.03,.02,.02),sp);
+  float ring=smoothstep(.0,.18,v.x)*smoothFall(.18,.3,v.x)*step(.72,v.z);col=mix(col,vec3(.85,.28,.1),ring*.8);
   col=mix(col,vec3(1.,.98,.9),smoothstep(.7,.9,fbm(p*12.))*.35);
  }else if(uK==5){ // Титан
   float t=fbm(vec3(p.x*2.,lat*5.,p.z*2.));col=mix(uC1,uC2,t);col*=.92+.1*fbm(p*10.);rim=1.;
@@ -2102,28 +2187,28 @@ void main(){
   col=mix(uC1,uC2,base);
   if(uSp==7){ // лунные моря на реальных местах (селенографические долгота и широта)
    float cl=sqrt(max(1.-lat*lat,0.));float mar=0.;
-   #define MARE(lo,la,rd,el) {float la_=radians(la),lo_=radians(lo);float dd=acos(clamp(lat*sin(la_)+cl*cos(la_)*cos(lon-lo_),-1.,1.))/radians(rd);mar=max(mar,smoothstep(1.,.45,dd*el+(fbm(p*5.+5.)-.5)*.6+(vn(p*18.)-.5)*.18));}
+   #define MARE(lo,la,rd,el) {float la_=radians(la),lo_=radians(lo);float dd=acos(clamp(lat*sin(la_)+cl*cos(la_)*cos(lon-lo_),-1.,1.))/radians(rd);mar=max(mar,smoothFall(.45,1.,dd*el+(fbm(p*5.+5.)-.5)*.6+(vn(p*18.)-.5)*.18));}
    MARE(-16.,35.,13.,1.) MARE(18.,28.,9.,1.) MARE(31.,8.,10.,1.) MARE(59.,17.,6.,1.) MARE(51.,-4.,8.,1.)
    MARE(34.,-15.,5.,1.) MARE(-17.,-21.,10.,1.) MARE(-39.,-24.,5.,1.) MARE(-58.,15.,18.,1.) MARE(3.,13.,5.,1.) MARE(0.,57.,5.,1.) MARE(-22.,-8.,4.,1.)
    col=mix(col*1.1,uC1*.6*(.8+.4*fbm(p*9.)),mar*.78);
    float ty=acos(clamp(lat*sin(radians(-43.))+cl*cos(radians(-43.))*cos(lon+.19),-1.,1.));
-   col=mix(col,vec3(.95),smoothstep(.05,.0,ty)*.85+smoothstep(.55,.05,ty)*.18*vn(p*30.));
+   col=mix(col,vec3(.95),smoothFall(.0,.05,ty)*.85+smoothFall(.05,.55,ty)*.18*vn(p*30.));
   }
   if(uSp==1){ // Марс: тёмные области, Фарсида, Долины Маринер, Эллада
    float cl=sqrt(max(1.-lat*lat,0.));float dk=0.;
-   #define MDK(lo,la,rd) {float la_=radians(la),lo_=radians(lo);float dd=acos(clamp(lat*sin(la_)+cl*cos(la_)*cos(lon-lo_),-1.,1.))/radians(rd);dk=max(dk,smoothstep(1.,.5,dd+(fbm(p*5.+2.)-.5)*.4));}
+   #define MDK(lo,la,rd) {float la_=radians(la),lo_=radians(lo);float dd=acos(clamp(lat*sin(la_)+cl*cos(la_)*cos(lon-lo_),-1.,1.))/radians(rd);dk=max(dk,smoothFall(.5,1.,dd+(fbm(p*5.+2.)-.5)*.4));}
    MDK(69.,9.,10.) MDK(-30.,50.,14.) MDK(-150.,-35.,13.) MDK(145.,-30.,12.) MDK(0.,-3.,8.) MDK(-175.,-28.,10.) MDK(25.,-35.,10.)
    col=mix(col,uC1*.5,dk*.8);
-   float vm=smoothstep(.07,.0,abs(lat+.23))*smoothstep(1.,.85,abs(lon+1.0)/.55);col=mix(col,uC1*.3,vm*.9);
-   float hl=acos(clamp(lat*sin(radians(-42.))+cl*cos(radians(-42.))*cos(lon-1.22),-1.,1.))/radians(16.);col=mix(col,vec3(.9,.72,.58),smoothstep(1.,.5,hl)*.75);
-   col=mix(col,uC2*1.1,smoothstep(.6,.0,length(vec2((lon+1.9)*.9,lat-.25))/.4)*.5);
+   float vm=smoothFall(.0,.07,abs(lat+.23))*smoothFall(.85,1.,abs(lon+1.0)/.55);col=mix(col,uC1*.3,vm*.9);
+   float hl=acos(clamp(lat*sin(radians(-42.))+cl*cos(radians(-42.))*cos(lon-1.22),-1.,1.))/radians(16.);col=mix(col,vec3(.9,.72,.58),smoothFall(.5,1.,hl)*.75);
+   col=mix(col,uC2*1.1,smoothFall(.0,.6,length(vec2((lon+1.9)*.9,lat-.25))/.4)*.5);
   }
-  if(uSp==1){float cap=smoothstep(.86,.93,abs(lat)+fbm(p*6.)*.04);col=mix(col,vec3(.95,.95,.97),cap);col=mix(col,uC1*.6,smoothstep(.5,.4,fbm(p*2.2+3.))*.5);}
+  if(uSp==1){float cap=smoothstep(.86,.93,abs(lat)+fbm(p*6.)*.04);col=mix(col,vec3(.95,.95,.97),cap);col=mix(col,uC1*.6,smoothFall(.4,.5,fbm(p*2.2+3.))*.5);}
   if(uSp==2){float s=sin(lon);col=mix(uC1,uC2,smoothstep(-.35,.35,s)*.95+base*.06);}
-  if(uSp==3){float hh=length(vec2(atan(sin(lon-.45),cos(lon-.45))/.6,(lat+.05)/.42));col=mix(col,vec3(.96,.9,.82),smoothstep(1.,.5,hh)*.9);col=mix(col,vec3(.18,.1,.08),smoothstep(.5,.15,length(vec2(atan(sin(lon-2.9),cos(lon-2.9))/.4,(lat-.05)/.3)))*.7);}
+  if(uSp==3){float hh=length(vec2(atan(sin(lon-.45),cos(lon-.45))/.6,(lat+.05)/.42));col=mix(col,vec3(.96,.9,.82),smoothFall(.5,1.,hh)*.9);col=mix(col,vec3(.18,.1,.08),smoothFall(.15,.5,length(vec2(atan(sin(lon-2.9),cos(lon-2.9))/.4,(lat-.05)/.3)))*.7);}
   if(uSp==4){col=mix(col,vec3(.55,.22,.12),smoothstep(.78,.97,lat+fbm(p*7.)*.06)*.9);}
-  if(uSp==5||uSp==8){float cr=abs(vn(p*5.+vn(p*2.5)*3.)-.5)*2.;col=mix(col,vec3(.5,.28,.18),smoothstep(.1,.0,cr)*.85);}
-  if(uSp==6){vec3 v=vor(p*18.);col=mix(col,vec3(.97),smoothstep(.07,.0,v.x)*step(.93,v.y)*.9);}
+  if(uSp==5||uSp==8){float cr=abs(vn(p*5.+vn(p*2.5)*3.)-.5)*2.;col=mix(col,vec3(.5,.28,.18),smoothFall(.0,.1,cr)*.85);}
+  if(uSp==6){vec3 v=vor(p*18.);col=mix(col,vec3(.97),smoothFall(.0,.07,v.x)*step(.93,v.y)*.9);}
   if(uSp==9){col*=.8+.35*fbm(p*3.);}
   float hx=dFdx(h),hy=dFdy(h);
   nn=normalize(n-vec3(hx,hy,0.)*uR*.03);
@@ -2146,8 +2231,8 @@ void main(){
  vec3 lit=col*(dif*term+.09);
  if(uK==3){
   vec3 V=vec3(0.,0.,1.);vec3 R=reflect(-L,n);lit+=vec3(1.,.95,.85)*pow(max(dot(R,V),0.),48.)*spec*term*.7;
-  lit+=vec3(1.,.8,.4)*night*smoothstep(.12,-.2,ndl)*.7*(uTm==1?0.:1.);
-  lit+=nlc*smoothstep(.1,-.25,ndl)*2.4;
+  lit+=vec3(1.,.8,.4)*night*smoothFall(-.2,.12,ndl)*.7*(uTm==1?0.:1.);
+  lit+=nlc*smoothFall(-.25,.1,ndl)*2.4;
  }
  if(emit>.5)lit=col*1.15;
  float lim=pow(1.-z,2.6);
@@ -2155,7 +2240,7 @@ void main(){
  else if(uAtm.a>0.&&emit<.5)lit+=uAtm.rgb*lim*(term*.8+.1)*.7;
  oC=vec4(lit*edge,edge);
 }`;
-let GLP=null,GLU={},GLB=null;
+let GLP=null,GLU={},GLB=null,GLGEN=0;
 function initGL(){
   if(!GL)return false;
   const sh=(t,s)=>{const o=GL.createShader(t);GL.shaderSource(o,s);GL.compileShader(o);if(!GL.getShaderParameter(o,GL.COMPILE_STATUS)){console.warn(GL.getShaderInfoLog(o));return null;}return o;};
@@ -2171,7 +2256,9 @@ function initGL(){
   GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_S,GL.REPEAT);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_T,GL.CLAMP_TO_EDGE);
   GL.uniform1i(GLU.uMap,0);
   GL.uniform1i(GLU.uTx,1);GL.uniform1i(GLU.uTx2,2);GL.uniform1i(GLU.uTx3,3);
+  const generation=GLGEN;
   for(const k of TEXFILES){const im=new Image();im.onload=()=>{
+    if(generation!==GLGEN||GL.isContextLost())return;
     const tx=GL.createTexture();GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tx);
     GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL,false);
     GL.texImage2D(GL.TEXTURE_2D,0,GL.RGBA,GL.RGBA,GL.UNSIGNED_BYTE,im);GL.generateMipmap(GL.TEXTURE_2D);
@@ -2202,8 +2289,8 @@ function texHiOn(){const m=GFX.tex;if(m===1||(typeof simRun!=='undefined'&&simRu
 function texHiDrop(id){for(const k of (HIG[id]||[])){if(TEXH[k]){try{GL.deleteTexture(TEXH[k]);}catch(e){}delete TEXH[k];}}delete TEXHS[id];const i=TEXHL.indexOf(id);if(i>=0)TEXHL.splice(i,1);}
 function texApply(){if(!texHiOn())for(const id of TEXHL.slice())texHiDrop(id);}
 function texHiReq(id){
-  if(TEXHS[id])return;TEXHS[id]=1;let left=HIG[id].length;const loaded={};
-  for(const k of HIG[id]){const im=new Image();im.onload=()=>{loaded[k]=im;if(--left)return;
+  if(TEXHS[id])return;TEXHS[id]=1;let left=HIG[id].length;const loaded={},generation=GLGEN;
+  for(const k of HIG[id]){const im=new Image();im.onload=()=>{if(generation!==GLGEN||GL.isContextLost())return;loaded[k]=im;if(--left)return;
     if(!texHiOn()||TEXHS[id]!==1){delete TEXHS[id];return;}
     for(const kk in loaded){const tx=GL.createTexture();GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tx);GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL,false);
       try{GL.texImage2D(GL.TEXTURE_2D,0,GL.RGBA,GL.RGBA,GL.UNSIGNED_BYTE,texCap(loaded[kk]));}catch(e){GL.deleteTexture(tx);GL.activeTexture(GL.TEXTURE0);delete TEXHS[id];return;}
@@ -2212,7 +2299,7 @@ function texHiReq(id){
       const an=GL.getExtension('EXT_texture_filter_anisotropic');if(an)GL.texParameterf(GL.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,GL.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       TEXH[kk]=tx;}
     GL.activeTexture(GL.TEXTURE0);TEXHS[id]=2;TEXHL.push(id);while(TEXHL.length>(matchMedia('(pointer:coarse)').matches?1:((navigator.deviceMemory||4)>=8?3:2)))texHiDrop(TEXHL[0]);};
-    im.onerror=()=>{TEXHS[id]=3;};im.src='tex/hi/'+k+'.jpg';}
+    im.onerror=()=>{if(generation===GLGEN)TEXHS[id]=3;};im.src='tex/hi/'+k+'.jpg';}
 }
 const TEXMAP={earth:1,moon:2,mars:2,mercury:2,venus:3,uranus:3,neptune:3,jupiter:3,saturn:3,ceres:2,haumea:2,makemake:2,eris:2};
 const TEXFICT={ceres:1,haumea:1,makemake:1,eris:1}; // условные художественные карты: реальных снимков поверхности нет
@@ -2283,7 +2370,7 @@ function glSpheres(list){
 const PTS={ok:false,fail:false};
 function ptsRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function ptsInit(){
-  if(PTS.ok||PTS.fail||!GL)return PTS.ok;
+  if(PTS.ok||PTS.fail||!GL||GL.isContextLost())return PTS.ok;
   try{
     const sh=(t,s)=>{const o=GL.createShader(t);GL.shaderSource(o,s);GL.compileShader(o);if(!GL.getShaderParameter(o,GL.COMPILE_STATUS))throw new Error(GL.getShaderInfoLog(o));return o;};
     const p=GL.createProgram();
@@ -2412,6 +2499,16 @@ function ptsSeg(x0,y0,x1,y1,w,r,g,b,a){
 // ===== Слои, рисование и подписи =====
 document.body.insertBefore(glc,cv.nextSibling);document.body.insertBefore(fgc,glc.nextSibling);
 let GLOK=false;try{GLOK=initGL();}catch(e){GLOK=false;console.warn(e);}
+glc.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();GLGEN++;window.GLOST++;GLOK=false;
+  Object.keys(PTS).forEach(key=>delete PTS[key]);
+  PTS.ok=false;PTS.fail=false;
+  for(const cache of [TEXS,TEXH,TEXHS])Object.keys(cache).forEach(key=>delete cache[key]);
+  TEXHL.length=0;
+});
+glc.addEventListener('webglcontextrestored',()=>{
+  try{GLOK=initGL();}catch(e){GLOK=false;console.warn(e);}
+});
 let FDPR=1; // слой подписей и маркеров всегда рисуется в родном разрешении экрана, независимо от адаптивного DPR карты
 function resizeLayers(){
   FDPR=Math.min(Math.max(window.devicePixelRatio||1,1),3);
@@ -2439,7 +2536,38 @@ function orbitSampler(o,d){
   const s=orbitSampler0(o,d);if(!s||TILT<=1e-4)return s;
   const f=s.fn;return Object.assign({},s,{fn:E=>{const p=f(E);return [p[0],tY(p[1],p[2]||0),-p[1]*TS+(p[2]||0)*TC];}});
 }
+function osculatingOrbit(r,v,mu,origin){
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const radius=Math.hypot(...r),h=cross3(r,v),hLen=Math.hypot(...h);
+  if(radius===0||hLen===0||!(mu>0))return null;
+  const reciprocalA=2/radius-dot(v,v)/mu;
+  if(!(reciprocalA>0))return null;
+  const a=1/reciprocalA,ev=cross3(v,h).map((x,i)=>x/mu-r[i]/radius),e=Math.hypot(...ev);
+  if(e>=1)return null;
+  const normal=h.map(x=>x/hLen),p=e>1e-10?ev.map(x=>x/e):r.map(x=>x/radius),q=cross3(normal,p);
+  const b=a*Math.sqrt(1-e*e),E0=Math.atan2(dot(r,q)/b,dot(r,p)/a+e);
+  return {a,e,E0,fn:E=>{
+    const x=a*(Math.cos(E)-e),y=b*Math.sin(E);
+    return origin.map((o,i)=>o+x*p[i]+y*q[i]);
+  }};
+}
 function orbitSampler0(o,d){
+  const main=NBS.eng,index=NBS.idx[o.id];
+  if(main&&index!==undefined&&(o.Lr!==undefined||o.mode==="kep")&&o.P3){
+    const system=NBS.subs.find(group=>group.host===o&&group.helio);
+    const relativeV=main.v[index].map((v,i)=>v-main.v[0][i]+(system?system.e.v[0][i]:0));
+    const orbit=osculatingOrbit(o.P3,relativeV,main.gm[0]+main.gm[index],[0,0,0]);
+    if(orbit)return orbit;
+  }
+  if(o.mode==="moon"&&o.P3&&o.parent.P3){
+    const system=NBS.subs.find(group=>group.host===o.parent);
+    const index=system?system.sats.indexOf(o):-1;
+    if(index>=0){
+      const {x,v,gm}=system.e,k=index+1;
+      const orbit=osculatingOrbit(x[k].map((value,i)=>value-x[0][i]),v[k].map((value,i)=>value-v[0][i]),gm[0]+gm[k],o.parent.P3);
+      if(orbit)return orbit;
+    }
+  }
   const T2=2*Math.PI,wrap=m=>((m%T2)+T2)%T2;
   if(o.Lr!==undefined&&!o.fixed){
     const T=d/36525,vp=o.w+o.wr*T,N=o.N+o.nr*T,L=o.L+o.Lr*T,M=wrap((L-vp)*D2R);
@@ -2831,6 +2959,9 @@ function renderInfo(b){
   infobtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.4" r=".6" fill="currentColor"/></svg>';infobtn.setAttribute('aria-label',infoLabel(b));infobtn.title=infoLabel(b);
   const row=(k,v,id)=>'<dt>'+k+'</dt><dd'+(id?' id="'+id+'"':'')+'>'+v+'</dd>';
   let h=XBTN+'<h2>'+b.name+'</h2><div class="sub">'+b.type+'</div><dl>';
+  const craftTrack=CRAFT_EPH?.[b.id];
+  if(craftPosition(craftTrack,tsim))h+=row('Траектория','JPL Horizons · '+craftTrack.solution);
+  else if(b.isCraft&&b.cat!=='meteor')h+=row('Траектория','Расчётная модель');
   if(b.mode==='moon'){
     h+=row('Вокруг',b.parent.name)+row('Расстояние от центра',fmtLen(b.aAU))+row('Период обращения',fmtP(b.P))+(b.massTxt?row('Масса',b.massTxt):'')+(b.teq?row('Температура (расчёт)','≈ '+b.teq+' К'):'');
   }else if(b.mode==='lag'){
@@ -3243,11 +3374,6 @@ dockEl2.addEventListener('pointercancel',()=>{dpress=false;dind.classList.remove
 addEventListener('resize',()=>dockInd(false));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>dockInd(false));
 dockInd(false);
-
-// ---- офлайн-режим PWA: работает, когда сайт открыт с собственного адреса (хостинг), в песочнице предпросмотра регистрация недоступна ----
-try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
-}}catch(_){}
 
 // ---- вибрация (тактильный отклик) ----
 // Android/Chrome: navigator.vibrate. iPhone (Safari 18+): API вибрации нет, поэтому используется системный переключатель, который даёт лёгкий отклик.
@@ -4730,6 +4856,7 @@ const GL_TRI=4;
 const BH_FS=`#version 300 es
 precision highp float;
 uniform vec2 uRes;uniform vec3 uE,uR,uU,uF;uniform float uT,uTan,uSp;out vec4 o;
+float smoothFall(float lo,float hi,float x){return 1.-smoothstep(lo,hi,x);}
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -4740,7 +4867,7 @@ vec3 stars(vec3 d){
   for(int L=0;L<3;L++){
     float sc=45.+55.*float(L);vec3 q=d*sc;vec3 id=floor(q);vec3 f=fract(q)-.5;
     float h=h3(id+float(L)*7.);
-    if(h>.972){vec3 off=vec3(h3(id+1.3),h3(id+2.7),h3(id+4.1))-.5;float m=length(f-off*.7);float s=smoothstep(.2,.0,m)*(.35+.9*h3(id+9.));vec3 tn=mix(vec3(1.,.72,.55),vec3(.65,.8,1.),h3(id+5.5));c+=s*tn*(1.+3.*step(.995,h));}
+    if(h>.972){vec3 off=vec3(h3(id+1.3),h3(id+2.7),h3(id+4.1))-.5;float m=length(f-off*.7);float s=smoothFall(.0,.2,m)*(.35+.9*h3(id+9.));vec3 tn=mix(vec3(1.,.72,.55),vec3(.65,.8,1.),h3(id+5.5));c+=s*tn*(1.+3.*step(.995,h));}
   }
   float band=exp(-pow(d.y*2.2+.25*sin(d.x*2.),2.)*4.);
   c+=vec3(.5,.55,.8)*band*.05*(.4+fbm(d.xz*5.+d.y*3.));
@@ -4748,41 +4875,47 @@ vec3 stars(vec3 d){
 }
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
-  vec3 p=uE,v=normalize(uF+uTan*2.*(uv.x*uR+uv.y*uU));
+  // Geometric units with Schwarzschild radius = 1. Convert the
+  // direction in the static observer frame to affine derivatives.
+  vec3 p=uE,dir=normalize(uF+uTan*2.*(uv.x*uR+uv.y*uU));
+  vec3 radial=normalize(p);
+  vec3 v=dir+(sqrt(1.-1./length(p))-1.)*dot(dir,radial)*radial;
   vec3 cr=cross(p,v);float h2=dot(cr,cr);
-  vec3 col=vec3(0.),ring=vec3(0.);float tr=1.;bool cap=false;
+  vec3 col=vec3(0.);float tr=1.;bool escaped=false;
   for(int i=0;i<230;i++){
     float r=length(p);
-    if(r<1.){cap=true;break;}
-    float dt=clamp(.105*(r-.85),.024,.7);
-    vec3 a=-1.5*h2*p/(r*r*r*r*r);
-    vec3 vn2=normalize(v+a*dt);vec3 pn=p+vn2*dt;
-    // фотонное кольцо
-    ring+=tr*vec3(1.,.86,.62)*.5*exp(-pow((r-1.5)/.12,2.))*dt*.9;
+    if(r<=1.)break;
+    if(r>max(46.,length(uE)+1.)&&dot(p,v)>0.){escaped=true;break;}
+    float dt=clamp(.075*(r-.85),.012,.7);
+    vec3 a=-1.5*h2*p/pow(r,5.);
+    vec3 pn=p+dt*(v+.5*dt*a);
+    float rn=length(pn);
+    if(rn<=1.)break;
+    vec3 an=-1.5*h2*pn/pow(rn,5.);
+    vec3 vn2=v+.5*dt*(a+an);
     if(p.y*pn.y<0.){
       float f=p.y/(p.y-pn.y);vec3 hp=mix(p,pn,f);float rr=length(hp.xz);
-      if(rr>2.95&&rr<15.){
+      if(rr>=3.&&rr<15.){
         float om=.7071*pow(rr,-1.5);
         float ca=cos(om*uT),sa=sin(om*uT);
         vec2 q=vec2(hp.x*ca+hp.z*sa,-hp.x*sa+hp.z*ca);
         float n=fbm(q*1.7)*.75+fbm(q*5.+3.)*.45;
         float streak=fbm(vec2(atan(q.y,q.x)*3.,rr*1.8));
         float inten=pow(3./rr,2.7)*(.25+1.05*n)*(.6+.8*streak);
-        inten*=smoothstep(2.95,3.7,rr)*smoothstep(15.,9.,rr);
-        float vk=sqrt(.5/rr);vec3 tv=normalize(vec3(-hp.z,0.,hp.x));
-        float cth=dot(tv,-vn2);float gam=1./sqrt(1.-vk*vk);
-        float g=1./(gam*(1.-vk*cth));g*=sqrt(max(.01,1.-1./rr));
+        inten*=smoothstep(2.95,3.7,rr)*smoothFall(9.,15.,rr);
+        float vk=sqrt(.5/(rr-1.));vec3 tv=normalize(vec3(-hp.z,0.,hp.x));
+        vec3 ray=mix(v,vn2,f),er=normalize(hp);
+        ray+=(inversesqrt(1.-1./rr)-1.)*dot(ray,er)*er;
+        float cth=dot(tv,-normalize(ray));float gam=inversesqrt(1.-vk*vk);
+        float g=1./(gam*(1.-vk*cth));g*=sqrt((1.-1./rr)/(1.-1./length(uE)));
         float T=pow(3./rr,.75)*1.1*g;
-        col+=tr*bb(T)*inten*pow(g,3.2)*2.6;
+        col+=tr*bb(T)*inten*pow(g,3.)*2.6;
         tr*=.42;
       }
     }
     p=pn;v=vn2;
-    if(r>46.&&dot(p,v)>0.)break;
   }
-  if(length(p)<6.)cap=true;
-  if(!cap)col+=ring;
-  if(!cap&&tr>0.&&length(p)>10.)col+=tr*stars(normalize(v))*1.1;
+  if(escaped)col+=tr*stars(normalize(v))*1.1;
   o=vec4(min(col,vec3(30.)),1.);
 }`;
 function simBhInit(){
@@ -4798,11 +4931,11 @@ function simBhDraw(){
   gl.uniform1f(u.uT,SIMV.t);gl.uniform1f(u.uTan,Math.tan(CAM.fov/2));
   gl.drawArrays(GL_TRI,0,3);
   sceneEnd(.012,2.1);
-  setCap('<span class="cn">Трассировка лучей · метрика Шварцшильда</span><b>Чёрная дыра с аккреционным диском</b>Лучи света отклоняются по геодезическим. Тень горизонта, яркое фотонное кольцо и вторичное изображение задней части диска возникают сами. Сторона диска, летящая к нам, ярче (эффект Доплера), звёзды фона линзируются. Тяните — вращать, колесо — масштаб.');
+  setCap('<span class="cn">Трассировка лучей · метрика Шварцшильда</span><b>Чёрная дыра с аккреционным диском</b>Лучи света отклоняются по геодезическим. Захват лучей создаёт тень, а геодезические дают вторичные изображения модельного диска. Сторона диска, летящая к нам, ярче (эффект Доплера), звёзды фона линзируются. Тяните — вращать, колесо — масштаб.');
 }
 const EPOCHS=[
  {t:'10⁻⁴³ с',n:'Эпоха Планка',d:'Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.'},
- {t:'10⁻³² с',n:'Инфляция',d:'Вселенная раздувается в 10²⁶ раз быстрее скорости света за ничтожную долю секунды и растягивает случайные квантовые флуктуации. Из них позже вырастут галактики.'},
+ {t:'10⁻³² с',n:'Инфляция',d:'Во время инфляции масштаб пространства быстро растёт, растягивая квантовые флуктуации. Из них позже вырастут галактики.'},
  {t:'10⁻⁶ с',n:'Кварк-глюонная плазма',d:'Горячий суп из кварков и глюонов. Температура свыше триллиона градусов.'},
  {t:'3 минуты',n:'Первичный нуклеосинтез',d:'Протоны и нейтроны слипаются в ядра: 75% водорода и 25% гелия по массе, как в звёздах и сегодня.'},
  {t:'380 000 лет',n:'Реликтовое излучение',d:'Температура падает до 3000 К, электроны соединяются с ядрами в атомы, и свет впервые свободно разлетается. Эхо этого момента мы видим как реликтовое излучение.'},
@@ -5360,33 +5493,67 @@ function physApply(){
   NBS.base=NBS.eng?NBS.eng.diag():null; // после смены модели отсчёт дрейфа начинается заново
 }
 physApply();
-const EPHST={src:'none',msg:''}; // откуда взяты эфемериды: file | cache | jpl | none
-function ephUse(j,src){if(j&&j.epochs&&j.bodies){EPH=j;NBS.eng=null;EPHST.src=src;return true;}return false;}
-(function(){
-  let done=false;
-  try{fetch('ephem/de.json').then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status))).then(j=>{done=ephUse(j,'file');if(!done)throw 0;}).catch(()=>{
-    try{const c=JSON.parse(localStorage.getItem('aph_eph')||'null');if(c)ephUse(c,'cache');}catch(e){}
-  });}catch(e){}
+const EPHST={src:'none',msg:''};
+const CRAFT_IDS={voyager1:-31,voyager2:-32,pioneer10:-23,pioneer11:-24,newhorizons:-98,jwst:-170,soho:-21};
+function craftEphemerisValid(data){
+  return data?.schema===1&&data.source==='JPL Horizons'&&
+    data.frame==='ECLIPJ2000'&&data.center===10&&data.time==='TDB'&&data.units==='AU-D'&&
+    Object.keys(data.tracks||{}).length===Object.keys(CRAFT_IDS).length&&Object.entries(CRAFT_IDS).every(([id,num])=>{
+      const track=data.tracks?.[id];
+      return track?.id===num&&typeof track.solution==='string'&&/^[\w.+-]+$/.test(track.solution)&&
+        Number.isFinite(track.first)&&Number.isFinite(track.step)&&track.step>0&&Array.isArray(track.states)&&
+        track.states.length>=2&&track.states.every(v=>Array.isArray(v)&&v.length===6&&v.every(Number.isFinite));
+    });
+}
+(async function(){
+  try{
+    const response=await fetch('ephem/spacecraft.json');
+    const data=response.ok?await response.json():null;
+    if(craftEphemerisValid(data)){CRAFT_EPH=data.tracks;NBS.eng=null;}
+  }catch(e){}
 })();
-// загрузка эпох прямо из JPL Horizons: ближайшие 1 января (две эпохи), девять планет
+function ephValid(j){
+  return j?.schema===2&&j.frame==='ECLIPJ2000'&&j.center===10&&j.time==='TDB'&&j.units==='AU-D'&&
+    Array.isArray(j.epochs)&&j.epochs.length>0&&j.epochs.every((d,i)=>Number.isFinite(d)&&(i===0||d>j.epochs[i-1]))&&
+    EPH_IDS.every(id=>{
+      const states=j.bodies?.[id];
+      return typeof j.solutions?.[id]==='string'&&j.solutions[id].length>0&&Array.isArray(states)&&
+        states.length===j.epochs.length&&states.every(v=>Array.isArray(v)&&v.length===6&&v.every(Number.isFinite));
+    });
+}
+function ephUse(j,src){
+  if(!ephValid(j))return false;
+  if(EPHST.src==='jpl'&&src!=='jpl')return false;
+  EPH=j;NBS.eng=null;EPHST.src=src;return true;
+}
+(async function(){
+  try{
+    const [planet,lunar]=await Promise.allSettled([
+      fetch('ephem/de.json').then(r=>r.ok?r.json():null),
+      fetch('ephem/moon.bin').then(r=>r.ok?r.arrayBuffer():null)
+    ]);
+    if(lunar.status==='fulfilled'&&lunar.value?.byteLength>20){
+      const data=new DataView(lunar.value),first=data.getFloat64(0,true);
+      if(Number.isFinite(first)&&data.getFloat64(8,true)===345600&&data.getUint32(16,true)===13&&
+         (data.byteLength-20)%(24*13)===0){LUNAR=data;NBS.eng=null;}
+    }
+    if(EPHST.src==='jpl')return;
+    try{
+      const saved=JSON.parse(localStorage.getItem('aph_eph')||'null');
+      if(saved?.source==='JPL Horizons'&&ephUse(saved,'cache'))return;
+    }catch(e){}
+    if(planet.status==='fulfilled')ephUse(planet.value,'file');
+  }catch(e){}
+})();
 async function ephFetchJPL(onProg){
-  const IDS={mercury:199,venus:299,earth:399,mars:499,jupiter:599,saturn:699,uranus:799,neptune:899,pluto:999};
-  const y=new Date().getUTCFullYear(),jd=yy=>2451544.5+Math.round((Date.UTC(yy,0,1)-Date.UTC(2000,0,1))/864e5);
-  const ep=[jd(y),jd(y+1)],out={source:'JPL Horizons (DE440/DE441), загружено приложением',generated:new Date().toISOString(),epochs:ep.map(j=>j-2451545),bodies:{}};
-  let k=0;
-  for(const [id,cmd] of Object.entries(IDS)){
-    const p=new URLSearchParams({format:'text',COMMAND:"'"+cmd+"'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",EPHEM_TYPE:"'VECTORS'",CENTER:"'500@10'",REF_PLANE:"'ECLIPTIC'",REF_SYSTEM:"'ICRF'",OUT_UNITS:"'AU-D'",VEC_TABLE:"'2'",CSV_FORMAT:"'YES'",TIME_TYPE:"'TDB'",TLIST:ep.map(j=>"'"+j+"'").join(' ')});
-    const r=await fetch('https://ssd.jpl.nasa.gov/api/horizons.api?'+p.toString());
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const t=await r.text(),a=t.indexOf('$$SOE'),b=t.indexOf('$$EOE');
-    if(a<0||b<0)throw new Error('неожиданный ответ Horizons');
-    const rows=t.slice(a+5,b).trim().split('\n').map(l=>l.split(',').map(s=>s.trim()));
-    if(rows.length!==ep.length)throw new Error('число эпох не совпало');
-    out.bodies[id]=rows.map(c=>c.slice(2,8).map(Number));
-    if(onProg)onProg(++k,9);
-  }
-  try{localStorage.setItem('aph_eph',JSON.stringify(out));}catch(e){}
-  ephUse(out,'jpl');return out;
+  // NASA's cross-origin policy excludes requests made by embedded websites.
+  const r=await fetch('ephem/horizons.json');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const data=await r.json();
+  if(data?.source!=='JPL Horizons'||!ephUse(data,'jpl'))throw new Error('Некорректный набор эфемерид Horizons');
+  try{localStorage.setItem('aph_eph',JSON.stringify(data));}catch(e){}
+  if(onProg)onProg(9,9);
+  return data;
 }
 // ---- Динамика вращения планет: ось s (единичный вектор момента импульса) прецессирует под действием гравитационных моментов ----
 // Момент от точечного тела массы GM на расстоянии r вдоль r̂: τ = 3·GM/r³·(C−A)·(r̂·ŝ)·(r̂×ŝ), поэтому
@@ -5397,7 +5564,7 @@ const SPIN={ // H, C/(M·R²)
 };
 const SPIN_G=6.6743e-11,SPIN_GMMOON=NB_GMSUN/27068708.7; // GM Луны, а.е.³/сут²
 const SPS={t:null,ax:{},ax0:{}};
-function spinGM(id){return NB_GMSUN/NB_RATIO[id];}
+function spinGM(id){return nbGM(id);}
 function spinRate(b,s,ax){ // вековая прецессия (рад/сут) от Солнца (+ Луны для Земли)
   const sp=SPIN[b.id],w=2*Math.PI/b.rot,ce=s[2]; // ω со знаком: у Венеры и Урана вращение обратное
   let k=NB_GMSUN/Math.pow(b.a,3)/Math.pow(1-b.e*b.e,1.5);
@@ -5504,11 +5671,11 @@ function stdStep(d){
     p[0]=e.x[k][0]+e.v[k][0]*dt-(s[0]+sv[0]*dt);p[1]=e.x[k][1]+e.v[k][1]*dt-(s[1]+sv[1]*dt);p[2]=e.x[k][2]+e.v[k][2]*dt-(s[2]+sv[2]*dt);});
 }
 {const _pa2=placeAll;placeAll=function(d){stdStep(d);_pa2(d);};}
-// 2) Экзопланеты: у каждой есть масса, поэтому планеты системы притягивают друг друга (резонансы TRAPPIST-1, Глизе 876 и др.), а не двигаются по рельсам
+// 2) Динамика экзопланет: оценённые массы дают возмущения, нижние пределы не используются как точные массы.
 {
   const GE=398600.4418,GJ=126686534;
   for(const o of OBJS){
-    if(!o.exo||!o.massTxt)continue;
+    if(!o.exo||!o.massTxt||/^\s*от\s/i.test(o.massTxt))continue;
     const m=/(\d+(?:[.,]\d+)?)\s+масс\S*\s+(Земли|Юпитера)/.exec(o.massTxt);if(!m)continue;
     MOON_GM[o.id]=parseFloat(m[1].replace(',','.'))*(m[2]==='Земли'?GE:GJ);
   }
@@ -5628,7 +5795,7 @@ const ACC=(function(){
   const worst=(ids)=>{const r=ephCheck();let mx=0,w='';for(const id of ids)if(r[id]>mx){mx=r[id];w=byId[id].name;}return{mx,w};};
   add('Эфемериды','Внутренние планеты: 20 лет полёта N-body','Численная модель стартует из элементов Стэндиша 20 лет назад, летит до сегодня и сравнивается с их же аналитической теорией. Расхождение — суммарная ошибка интегратора и самих элементов.',()=>{const r=worst(['mercury','venus','earth','mars']);return{m:r.mx*AUKM/1e6,e:0,tol:.02*AUKM/1e6,u:' млн км',d:2,extra:'наибольшее у планеты: '+r.w,heavy:1};});
   add('Эфемериды','Внешние планеты: 20 лет полёта N-body','У Юпитера…Нептуна элементы Стэндиша точны хуже, а великое неравенство Юпитера и Сатурна даёт колебания до сотых а.е. — допуск шире.',()=>{const r=worst(['jupiter','saturn','uranus','neptune']);return{m:r.mx*AUKM/1e6,e:0,tol:.15*AUKM/1e6,u:' млн км',d:1,extra:'наибольшее у планеты: '+r.w};});
-  add('Эфемериды','Источник начальных условий','Чем точнее стартовые данные, тем точнее вся модель. Лучший вариант — таблицы JPL DE440/441.',()=>{const s=EPHST.src;return s==='none'?{info:'элементы Стэндиша (точность ≈ тысячи км). Файл JPL не найден — нажмите «Загрузить эфемериды JPL» ниже'}:{ok:true,txt:'JPL DE440/441 ('+({file:'файл приложения',cache:'сохранено в памяти',jpl:'загружено из JPL'}[s])+')'};});
+  add('Эфемериды','Источник начальных условий','Чем точнее стартовые данные, тем точнее вся модель. Лучший вариант — таблицы JPL DE440/441.',()=>{const s=EPHST.src;return !NBS.eph?{info:'элементы Стэндиша (точность ≈ тысячи км). Файл JPL не найден — нажмите «Загрузить эфемериды JPL» ниже'}:{ok:true,txt:EPH.source+' · '+[...new Set(Object.values(EPH.solutions))].join(', ')+' · '+({file:'файл приложения',cache:'сохранено в памяти',jpl:'загружено из JPL'}[s])};});
   // ---------- вращение ----------
   const sp=id=>spinTable().find(r=>r.id===id);
   add('Вращение тел','Прецессия оси Земли','Ось Земли описывает конус за ≈ 26 000 лет: 50,3″ в год. Её тянут Солнце и Луна за экваториальное вздутие.',()=>{const r=sp('earth');return{m:r.psi,e:50.29,tol:50.29*.06,u:'″/год',d:1};});
@@ -5790,7 +5957,8 @@ html.rt #accp{transition:none}
     o.push(kv('UTC → TAI','+'+s.taiUtc+' с'),kv('TAI → TT','+32,184 с'),kv('TT → TDB',(s.tdbTt*1e3>=0?'+':'')+(s.tdbTt*1e3).toFixed(3).replace('.',',')+' мс'));
     o.push(kv('JD (TDB)',s.jdTDB.toFixed(6).replace('.',',')),kv('T от J2000.0',(s.dTDB/36525).toFixed(8).replace('.',',')+' вв.'));
     o.push(kv('Звёзд в динамике',String(STD.count)));
-    o.push(kv('Начальные условия',EPHST.src==='none'?'Стэндиш (файла JPL нет)':'JPL DE440/441'));
+    const ephSource=NBS.eph&&EPH?EPH.source+' ('+[...new Set(Object.values(EPH.solutions))].join(', ')+')':'Элементы Стэндиша';
+    o.push(kv('Начальные условия',ephSource));
     if(e&&NBS.base){const d=e.diag(NBS.base);o.push(kv('Тел в N-body',String(e.n)),kv('Шаг интегратора',((e.hLast||0)*86400).toFixed(e.hLast*86400<10?3:1).replace('.',',')+' с'),kv('ΔE/E',f(d.dE)),kv('ΔL/L',f(d.dL)),kv('|P| / Σmv',f(d.Pn)));}
     const L=(NBS.lag||[]).filter(l=>l.n>0);if(L.length)o.push(kv('Коррекции у L1/L2',L.map(l=>l.o.name+' '+(l.dv/((l.t-l.t0)/365.25)).toFixed(0)+' м/с в год').join(', ')));
     $a('acLive').innerHTML=o.join('');
@@ -5825,7 +5993,7 @@ const OTA=(function(){
   const REPO='matveyymer/aphelion',BR=['main','master'],V=window.__V|0;
   const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||!!window.__TAURI__||!!window.__TAURI_INTERNALS__;
   const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}};
-  const lset=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+  const lset=(k,v)=>{localStorage.setItem(k,v);};
   const o={V,native,auto:ls('aph_auto','1')!=='0',last:+ls('aph_last','0'),msg:'',pending:0,busy:false};
   let cached=null;try{cached=JSON.parse(ls('aph_ota','null'));}catch(e){}
   o.src=cached&&cached.v>=V&&window.__OTA_USED?'загруженная из GitHub':'встроенная';
@@ -5839,14 +6007,16 @@ const OTA=(function(){
       let ver=null,br=null,err=null;
       for(const b of BR){try{ver=await get('https://raw.githubusercontent.com/'+REPO+'/'+b+'/www/version.json?t='+Date.now(),true);br=b;break;}catch(e){err=e;}}
       if(!ver)throw err||new Error('нет ответа');
-      o.last=Date.now();lset('aph_last',String(o.last));
+      if(!Number.isSafeInteger(ver.v)||ver.v<=0)throw new Error('некорректная версия');
       const cur=o.ver;
-      if(!(ver.v>cur)){o.msg='Установлена последняя версия ('+cur+')';o.pending=0;return;}
+      if(ver.v<=cur){o.last=Date.now();lset('aph_last',String(o.last));o.msg='Установлена последняя версия ('+cur+')';o.pending=0;return;}
       o.msg='Скачиваю версию '+ver.v+'…';o.ui&&o.ui();
       const html=await get('https://raw.githubusercontent.com/'+REPO+'/'+br+'/www/index.html?t='+Date.now(),false);
       if(html.length<200000||html.indexOf('window.__V=')<0||html.indexOf('</html>')<0&&html.indexOf('<\/script>')<0)throw new Error('файл обновления повреждён');
       const m=html.match(/window\.__V=(\d+)/);if(!m||+m[1]!==ver.v)throw new Error('версия в файле не совпала');
       lset('aph_ota',JSON.stringify({v:ver.v,html}));
+      o.last=Date.now();
+      try{lset('aph_last',String(o.last));}catch(e){}
       o.pending=ver.v;o.msg='Версия '+ver.v+' загружена — применится при следующем запуске';
       if(typeof toast==='function')try{toast('Обновление '+ver.v+' загружено');}catch(e){}
     }catch(e){o.msg='Не удалось проверить обновления: '+(e&&e.message||e);if(!manual)o.msg='';}
@@ -5855,7 +6025,7 @@ const OTA=(function(){
   o.apply=()=>{location.reload();};
   // защита от сбоя: если обновлённая версия успешно проработала 6 секунд, снимаем флаг
   setTimeout(()=>{try{sessionStorage.removeItem('aph_boot');localStorage.removeItem('aph_boot');}catch(e){}},6000);
-  if(native&&o.auto&&!o.ios)setTimeout(()=>{if(Date.now()-o.last>6*3600e3||!o.last)o.check(false);},5000);
+  if(native&&o.auto&&!o.ios&&(window.__TAURI__||window.__TAURI_INTERNALS__))setTimeout(()=>{if(Date.now()-o.last>6*3600e3||!o.last)o.check(false);},5000);
   return o;
 })();
 (function(){
@@ -6102,14 +6272,14 @@ function lightView(b){
 // после которого аппарат через 20 суток снова оказывается на опорной гало-орбите. Положение не «телепортируется», учитывается тот же N-body.
 function nbLagShoot(e,k,o,d,T){
   const ids=[];for(let i=0;i<e.n;i++)if(e.gm[i]>5e-10||i===k||i===NBS.idx.earth)ids.push(i);
-  const last=ids.length-1,ie=ids.indexOf(NBS.idx.earth),dt=.25;
+  const craftIndex=ids.indexOf(k),ie=ids.indexOf(NBS.idx.earth),dt=.25;
   const run=dv=>{const c=new NBody();c.gr=e.gr;c.j2=e.j2;c.ext=e.ext;
     ids.forEach(i=>c.add(e.gm[i],e.x[i],i===k?[e.v[i][0]+dv[0],e.v[i][1]+dv[1],e.v[i][2]+dv[2]]:e.v[i]));
     c.t=d;c.advanceTo(d+T,dt);return c;};
   const c0=run([0,0,0]),s=c0.x[0];
   const E=[0,1,2].map(i=>c0.x[ie][i]-s[i]),V=[0,1,2].map(i=>c0.v[ie][i]-c0.v[0][i]);
   const ref=nbLagState(o,d+T,E,V)[0];
-  const res=c=>[0,1,2].map(i=>c.x[last][i]-c.x[0][i]-ref[i]);
+  const res=c=>[0,1,2].map(i=>c.x[craftIndex][i]-c.x[0][i]-ref[i]);
   let dv=[0,0,0],r=res(c0);
   for(let it=0;it<4;it++){
     if(Math.hypot(r[0],r[1],r[2])<2e-9)break;
@@ -6122,7 +6292,7 @@ function nbLagShoot(e,k,o,d,T){
       return(M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]))/det;});
     dv=dv.map((x,i)=>x-sol[i]);r=res(run(dv));
   }
-  return Math.hypot(dv[0],dv[1],dv[2])*KM_AU/86400*1000<60&&isFinite(dv[0])?dv:null;
+  return Math.hypot(...r)<2e-9&&Math.hypot(...dv)*KM_AU/86400*1000<60?dv:null;
 }
 
 // Оси карликовых планет без измеренного полюса (Эрида, Макемаке, Гонггун, Квавар, Седна, Хаумеа): принимаем ось по нормали к орбите
