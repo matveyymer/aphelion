@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=141;
+window.__V=142;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -864,6 +864,7 @@ html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:
 @media(max-width:380px){#evNav button{font-size:12px;padding-inline:6px}}
 #evHub [hidden]{display:none!important}
 #news a{display:block;color:var(--fg);text-decoration:none;padding:14px 4px;border-bottom:1px solid var(--hair)}
+#news img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:10px}
 #news small,#news strong{display:block}#news small{color:var(--dim);margin-bottom:5px}
 </style>
 <dialog id="evHub" aria-labelledby="evTitle">
@@ -5728,16 +5729,24 @@ function ephUse(j,src){
   if(EPHST.src==='jpl'&&src!=='jpl')return false;
   EPH=j;NBS.eng=null;EPHST.src=src;return true;
 }
+function lunarUse(buffer){
+  if(!buffer||buffer.byteLength<=20)return false;
+  const data=new DataView(buffer);
+  if(!Number.isFinite(data.getFloat64(0,true))||data.getFloat64(8,true)!==345600||
+     data.getUint32(16,true)!==13||(data.byteLength-20)%(24*13)!==0)return false;
+  LUNAR=data;NBS.eng=null;return true;
+}
+function lunarDecode(base64){
+  return Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer;
+}
 (async function(){
   try{
     const [planet,lunar]=await Promise.allSettled([
       fetch('ephem/de.json').then(r=>r.ok?r.json():null),
       fetch('ephem/moon.bin').then(r=>r.ok?r.arrayBuffer():null)
     ]);
-    if(lunar.status==='fulfilled'&&lunar.value?.byteLength>20){
-      const data=new DataView(lunar.value),first=data.getFloat64(0,true);
-      if(Number.isFinite(first)&&data.getFloat64(8,true)===345600&&data.getUint32(16,true)===13&&
-         (data.byteLength-20)%(24*13)===0){LUNAR=data;NBS.eng=null;}
+    if(!LUNAR&&!(lunar.status==='fulfilled'&&lunarUse(lunar.value))){
+      try{lunarUse(lunarDecode(localStorage.getItem('aph_lunar')||''));}catch(e){}
     }
     if(EPHST.src==='jpl')return;
     try{
@@ -5747,15 +5756,18 @@ function ephUse(j,src){
     if(planet.status==='fulfilled')ephUse(planet.value,'file');
   }catch(e){}
 })();
-async function ephFetchJPL(onProg){
-  // NASA's cross-origin policy excludes requests made by embedded websites.
-  const r=await fetch('ephem/horizons.json');
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const data=await r.json();
-  if(data?.source!=='JPL Horizons'||!ephUse(data,'jpl'))throw new Error('Некорректный набор эфемерид Horizons');
-  try{localStorage.setItem('aph_eph',JSON.stringify(data));}catch(e){}
-  if(onProg)onProg(9,9);
-  return data;
+async function ephFetchJPL(){
+  const cap=window.Capacitor;
+  const http=cap?.isNativePlatform?.()?cap.Plugins?.CapacitorHttp:null;
+  const root='https://raw.githubusercontent.com/matveyymer/aphelion/main/www/ephem/';
+  const planets=await requestOta(root+'horizons.json',true,http);
+  if(planets?.source!=='JPL Horizons'||!ephUse(planets,'jpl'))throw Error('Некорректный файл Horizons');
+  localStorage.setItem('aph_eph',JSON.stringify(planets));
+  if(!LUNAR){
+    const file=await requestOta('https://api.github.com/repos/matveyymer/aphelion/contents/www/ephem/moon.bin?ref=main',true,http);
+    if(file.encoding!=='base64'||!lunarUse(lunarDecode(file.content)))throw Error('Некорректный файл Луны');
+    localStorage.setItem('aph_lunar',file.content);
+  }
 }
 // ---- Динамика вращения планет: ось s (единичный вектор момента импульса) прецессирует под действием гравитационных моментов ----
 // Момент от точечного тела массы GM на расстоянии r вдоль r̂: τ = 3·GM/r³·(C−A)·(r̂·ŝ)·(r̂×ŝ), поэтому
@@ -5997,7 +6009,7 @@ const ACC=(function(){
   const worst=(ids)=>{const r=ephCheck();let mx=0,w='';for(const id of ids)if(r[id]>mx){mx=r[id];w=byId[id].name;}return{mx,w};};
   add('Эфемериды','Внутренние планеты: 20 лет полёта N-body','Численная модель стартует из элементов Стэндиша 20 лет назад, летит до сегодня и сравнивается с их же аналитической теорией. Расхождение — суммарная ошибка интегратора и самих элементов.',()=>{const r=worst(['mercury','venus','earth','mars']);return{m:r.mx*AUKM/1e6,e:0,tol:.02*AUKM/1e6,u:' млн км',d:2,extra:'наибольшее у планеты: '+r.w,heavy:1};});
   add('Эфемериды','Внешние планеты: 20 лет полёта N-body','У Юпитера…Нептуна элементы Стэндиша точны хуже, а великое неравенство Юпитера и Сатурна даёт колебания до сотых а.е. — допуск шире.',()=>{const r=worst(['jupiter','saturn','uranus','neptune']);return{m:r.mx*AUKM/1e6,e:0,tol:.15*AUKM/1e6,u:' млн км',d:1,extra:'наибольшее у планеты: '+r.w};});
-  add('Эфемериды','Источник начальных условий','Чем точнее стартовые данные, тем точнее вся модель. Лучший вариант — таблицы JPL DE440/441.',()=>{const s=EPHST.src;return !NBS.eph?{info:'элементы Стэндиша (точность ≈ тысячи км). Файл JPL не найден — нажмите «Загрузить эфемериды JPL» ниже'}:{ok:true,txt:EPH.source+' · '+[...new Set(Object.values(EPH.solutions))].join(', ')+' · '+({file:'файл приложения',cache:'сохранено в памяти',jpl:'загружено из JPL'}[s])};});
+  add('Эфемериды','Источник начальных условий','Чем точнее стартовые данные, тем точнее вся модель. Лучший вариант — таблицы JPL DE440/441.',()=>{const s=EPHST.src;return !EPH?{info:'элементы Стэндиша (точность ≈ тысячи км). Файл JPL не найден — нажмите «Загрузить эфемериды JPL» ниже'}:{ok:true,txt:EPH.source+' · '+[...new Set(Object.values(EPH.solutions))].join(', ')+' · '+({file:'файл приложения',cache:'сохранено в памяти',jpl:'загружено из репозитория'}[s])+(NBS.eng&&!NBS.eph?' · для текущей даты используются элементы Стэндиша':'')};});
   // ---------- вращение ----------
   const sp=id=>spinTable().find(r=>r.id===id);
   add('Вращение тел','Прецессия оси Земли','Ось Земли описывает конус за ≈ 26 000 лет: 50,3″ в год. Её тянут Солнце и Луна за экваториальное вздутие.',()=>{const r=sp('earth');return{m:r.psi,e:50.29,tol:50.29*.06,u:'″/год',d:1};});
@@ -6170,8 +6182,11 @@ html.rt #accp{transition:none}
   // ---------- JPL ----------
   $a('acJpl').onclick=async()=>{
     const b=$a('acJpl'),m=$a('acJplMsg');b.disabled=true;m.textContent='Запрашиваю JPL Horizons…';
-    try{await ephFetchJPL((i,n)=>{m.textContent='JPL Horizons: '+i+' из '+n+' планет…';});m.textContent='Готово: эфемериды DE440/441 загружены и сохранены в памяти приложения. Модель перезапущена с точными начальными условиями.';}
-    catch(e){m.textContent='Не удалось загрузить из JPL ('+(e&&e.message||e)+'). Браузер или сеть не разрешают прямой запрос; в собранном приложении файл создаётся при сборке (шаг «Эфемериды JPL» в GitHub Actions).';}
+    try{
+      await ephFetchJPL();
+      m.textContent='Готово. Планетные эфемериды JPL сохранены, лунная таблица DE440 подключена.';
+      if(!ACC.out.running)run();
+    }catch(e){m.textContent='Не удалось завершить загрузку и сохранение: '+(e.message||e)+'. Можно повторить попытку.';}
     b.disabled=false;
   };
   // ---------- открытие / закрытие ----------
@@ -6693,6 +6708,11 @@ function build(){
         const link=document.createElement('a'), source=document.createElement('small'), title=document.createElement('strong');
         link.href=article.url;link.target='_blank';link.rel='noopener noreferrer';
         source.textContent=article.news_site+' · '+new Date(article.published_at).toLocaleDateString(en()?'en':'ru');
+        if(/^https:\/\//i.test(article.image_url)){
+          const cover=document.createElement('img');
+          cover.alt='';cover.loading='lazy';cover.decoding='async';cover.referrerPolicy='no-referrer';
+          cover.onerror=()=>cover.remove();cover.src=article.image_url;link.append(cover);
+        }
         title.textContent=article.title;link.append(source,title);news.append(link);
       }
       if(!news.childElementCount)news.textContent=t('Пока нет новостей.','No news yet.');
