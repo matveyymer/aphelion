@@ -194,3 +194,18 @@ test('osculating orbit contains the integrated state in its three-dimensional pl
   assert.ok(Math.hypot(...o.fn(o.E0).map((x,i)=>x-origin[i]-r[i]))<1e-12);
   assert.equal(sampler(r,[20,1,0],NB_GMSUN,origin),null);
 });
+
+test('orbit lines use the live sampler and include the body position',()=>{
+  const points=[];
+  const at=angle=>[Math.cos(angle),Math.sin(angle)];
+  const stroke=runInNewContext(section('function strokeOrbit(', '// Следы:')+'\nstrokeOrbit',{
+    orbitSampler:()=>({a:1,e:0,E0:.65,fn:at}),
+    tsim:0,cam:{ppa:20},PTS:{ok:false},follow:null,toX:x=>x,toY:y=>y,
+    ctx:{beginPath(){},moveTo:(...p)=>points.push(p),lineTo:(...p)=>points.push(p),stroke(){}}
+  });
+  stroke({orbit:[[10,10],[20,20]]},'#fff');
+  const expected=at(.65);
+  assert.ok(points.length>2);
+  assert.ok(points.every(p=>Math.hypot(...p)<1.00001));
+  assert.ok(points.some(p=>Math.hypot(p[0]-expected[0],p[1]-expected[1])<1e-12));
+});

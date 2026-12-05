@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=126;
+window.__V=127;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -804,9 +804,10 @@ html #simp #simtop button{background:transparent!important;background-color:tran
 html #simp #simtop button.on{background:var(--tint)!important;background-color:var(--tint)!important;color:#04202b!important}
 /* v113 */
 html #simp #simtop{border:0!important;box-shadow:none!important;outline:0!important;overflow:hidden!important;display:block!important;background-image:none!important}
-html #simp #simtop #simtsc{display:flex;gap:2px;align-items:center;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-radius:999px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--ml,0px),#000 calc(100% - var(--mr,18px)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--ml,0px),#000 calc(100% - var(--mr,18px)),transparent 100%)}
+html #simp #simtop{border-radius:999px!important}
+html #simp #simtop #simtsc{display:flex;gap:2px;align-items:center;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 html #simp #simtop #simtsc::-webkit-scrollbar{display:none}
-html #simp #simtop #simtsc button{flex:none}
+html #simp #simtop #simtsc button{flex:none;border-radius:999px!important;background-clip:padding-box}
 #simctl{width:min(345px,calc(100% - 32px))!important;gap:8px!important}
 #simctl button{min-height:38px!important;height:38px;padding:0 14px!important;font-size:13px!important}
 #simctl .sl{gap:6px;font-size:12px;min-width:0}
@@ -1852,7 +1853,7 @@ function nbApply(d){
     const put=(o,x)=>{o.pos=[hb[0]+x[0],hb[1]+x[1]];o.z=hb[2]+x[2];NBS.has[o.id]=1;};
     if(S.helio)put(S.host,e2.x[0]);
     S.sats.forEach((o,i)=>{
-      const x=e2.x[i+1];put(o,x);
+      const x=e2.x[i+1];put(o,S.helio?x:x.map((p,k)=>p-e2.x[0][k]));
       const rx=x[0]-e2.x[0][0],ry=x[1]-e2.x[0][1],rz=x[2]-e2.x[0][2],b=o.basis,c=b?rx*b.u[0]+ry*b.u[1]+rz*b.u[2]:rx,q=b?rx*b.v[0]+ry*b.v[1]+rz*b.v[2]:ry;
       o.th=Math.atan2(q,c);
     });
@@ -2667,16 +2668,14 @@ function orbitSampler0(o,d){
   if(main&&index!==undefined&&(o.Lr!==undefined||o.mode==="kep")&&o.P3){
     const system=NBS.subs.find(group=>group.host===o&&group.helio);
     const relativeV=main.v[index].map((v,i)=>v-main.v[0][i]+(system?system.e.v[0][i]:0));
-    const orbit=osculatingOrbit(o.P3,relativeV,main.gm[0]+main.gm[index],[0,0,0]);
-    if(orbit)return orbit;
+    return osculatingOrbit(o.P3,relativeV,main.gm[0]+main.gm[index],[0,0,0]);
   }
   if(o.mode==="moon"&&o.P3&&o.parent.P3){
     const system=NBS.subs.find(group=>group.host===o.parent);
     const index=system?system.sats.indexOf(o):-1;
     if(index>=0){
       const {x,v,gm}=system.e,k=index+1;
-      const orbit=osculatingOrbit(x[k].map((value,i)=>value-x[0][i]),v[k].map((value,i)=>value-v[0][i]),gm[0]+gm[k],o.parent.P3);
-      if(orbit)return orbit;
+      return osculatingOrbit(x[k].map((value,i)=>value-x[0][i]),v[k].map((value,i)=>value-v[0][i]),gm[0]+gm[k],o.parent.P3);
     }
   }
   const T2=2*Math.PI,wrap=m=>((m%T2)+T2)%T2;
@@ -2694,9 +2693,16 @@ function orbitSampler0(o,d){
     const ee=o.ecc||0,cw=Math.cos(o.ecw||0),sw=Math.sin(o.ecw||0),k=Math.sqrt(1-ee*ee);
     return{fn:t=>{const X=a*(Math.cos(t)-ee),Y=a*k*Math.sin(t),c=X*cw-Y*sw,s=X*sw+Y*cw;
       return b?[pp[0]+c*b.u[0]+s*b.v[0],pp[1]+c*b.u[1]+s*b.v[1],pp[2]+c*b.u[2]+s*b.v[2]]:[pp[0]+c,pp[1]+s,pp[2]];},
-      E0:ee&&o.Me!==undefined?(((o.Me%T)+T)%T):(((o.th%T)+T)%T),a,e:ee};
+      E0:ee&&o.Me!==undefined?(((o.Me%T)+T)%T):(((o.th%T)+T)%T),dir:o.P<0?-1:1,a,e:ee};
   }
   if(o.mode==='bin'){
+    const binary=NBS.bin;
+    if(binary&&o.P3&&o.pair.P3){
+      const i=o===binary.A?0:1,j=1-i,{gm,v}=binary.e,total=gm[0]+gm[1],fraction=gm[j]/total;
+      const offset=o.P3.map((p,k)=>fraction*(p-o.pair.P3[k]));
+      const speed=v[i].map((p,k)=>fraction*(p-v[j][k]));
+      return osculatingOrbit(offset,speed,total*fraction**3,o.P3.map((p,k)=>p-offset[k]));
+    }
     const k=o.who==='A'?-BIN.fA:BIN.fB,M=wrap(T2*((2000+d/365.25)-BIN.T0)/BIN.P);
     return{fn:E=>{const r=binRel(E);return[BAR[0]+k*r[0],BAR[1]+k*r[1],BAR[2]+k*r[2]];},E0:kepler(M,BIN.e),a:o.a,e:o.e};
   }
@@ -2720,26 +2726,38 @@ function orbitWindow(s){
 function parseRGBA(st){const m=st.match(/rgba\(([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\)/);return m?[+m[1]/255,+m[2]/255,+m[3]/255,+m[4]]:[.85,.85,.85,.15];}
 function strokeOrbit(o,style){
   const s=orbitSampler(o,tsim);if(!s)return;
-  const ext=s.a*(1+s.e)*cam.ppa;if(ext<4)return;
-  if(PTS.ok){
-    const c=parseRGBA(style),al=Math.min(1,c[3]*2.3);let px=0,py=0,has=false;
-    const put=(x,y,a2)=>{if(has){const lo=-80,hx=W+80,hy=H+80;if(!((x<lo&&px<lo)||(x>hx&&px>hx)||(y<lo&&py<lo)||(y>hy&&py>hy)))ptsLine(px,py,x,y,c[0],c[1],c[2],a2===undefined?al:al*a2);}px=x;py=y;has=true;};
-    if(ext<4000&&o.orbit){for(let i=0;i<o.orbit.length;i++)put(toX(o.orbit[i][0]),toY(tY(o.orbit[i][1],o.orbit[i][2]||0)));}
-    else{const win=orbitWindow(s);if(!win)return;const bE=win.bE,dl=win.dl,n=Math.max(120,Math.min(600,Math.round(ext*.6)));const dir=(o.mode==='moon'&&o.P<0)?-1:1,TP=6.283185307,sel=o===follow;
-      for(let k=0;k<=n;k++){const E=bE-dl+2*dl*k/n,p=s.fn(E);let bh=((s.E0-E)*dir)%TP;if(bh<0)bh+=TP; // сколько оборота тело уже прошло от этой точки
-        put(toX(p[0]),toY(p[1]),sel?1:.28+.72*Math.pow(1-bh/TP,1.6));}}
-    return;
+  const ext=s.a*(1+s.e)*cam.ppa,turn=2*Math.PI;
+  if(ext<4)return;
+  const win=ext<4000?{bE:s.E0-Math.PI,dl:Math.PI}:orbitWindow(s);
+  if(!win)return;
+  const n=Math.max(72,Math.min(600,Math.ceil(4*Math.sqrt(ext))));
+  const from=win.bE-win.dl,to=win.bE+win.dl;
+  const phase=from+((s.E0-from)%turn+turn)%turn;
+  const dir=s.dir||1,sel=o===follow;
+  const c=PTS.ok?parseRGBA(style):null;
+  if(!c){ctx.strokeStyle=style;ctx.beginPath();}
+  let previous;
+  const put=E=>{
+    const p=s.fn(E),x=toX(p[0]),y=toY(p[1]);
+    if(!previous){if(!c)ctx.moveTo(x,y);}
+    else if(!c)ctx.lineTo(x,y);
+    else{
+      const [px,py]=previous;
+      if(!((x<-80&&px<-80)||(x>W+80&&px>W+80)||(y<-80&&py<-80)||(y>H+80&&py>H+80))){
+        const behind=((s.E0-E)*dir%turn+turn)%turn;
+        const alpha=sel?1:.28+.72*Math.pow(1-behind/turn,1.6);
+        ptsLine(px,py,x,y,c[0],c[1],c[2],Math.min(1,c[3]*2.3)*alpha);
+      }
+    }
+    previous=[x,y];
+  };
+  put(from);
+  for(let k=1;k<=n;k++){
+    const before=from+(to-from)*(k-1)/n,E=from+(to-from)*k/n;
+    if(phase>before&&phase<E)put(phase);
+    put(E);
   }
-  ctx.strokeStyle=style;ctx.beginPath();
-  if(ext<4000&&o.orbit){
-    for(let i=0;i<o.orbit.length;i++){const x=toX(o.orbit[i][0]),y=toY(tY(o.orbit[i][1],o.orbit[i][2]||0));i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-  }else{
-    // орбита больше экрана: хорды готовой ломаной заметно отходят от кривой, поэтому считаем точки заново только вокруг видимого участка
-    const win=orbitWindow(s);if(!win)return;
-    const bE=win.bE,dl=win.dl,n=600;
-    for(let k=0;k<=n;k++){const p=s.fn(bE-dl+2*dl*k/n),x=toX(p[0]),y=toY(p[1]);k?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-  }
-  ctx.stroke();
+  if(!c)ctx.stroke();
 }
 // Следы: короткий угасающий хвост позади тела строго по его орбите (около 120 px, не длиннее трети оборота)
 function drawTrails(){
@@ -2752,7 +2770,7 @@ function drawTrails(){
     const x0=toX(o.pos[0]),y0=toY(o.pos[1]);
     if(x0<-150||x0>W+150||y0<-150||y0>H+150)continue;
     const s=orbitSampler(o,tsim);if(!s)continue;
-    const dir=(o.mode==='moon'&&o.P<0)?-1:1,h=1e-4,pb=s.fn(s.E0-dir*h);
+    const dir=s.dir||1,h=1e-4,pb=s.fn(s.E0-dir*h);
     const px=Math.hypot(toX(pb[0])-x0,toY(pb[1])-y0)/h;
     if(!(px>0))continue;
     const span=Math.min(120/px,Math.PI*.66);if(span*px<6)continue;
@@ -2772,28 +2790,26 @@ function drawTrails(){
 function drawOrbits2(){
   ctx.lineWidth=1;
   for(const o of OBJS){
-    if(o.fixed||o.mode==='moon'||o.mode==='lag'||o.mode==='fixed'||o.mode==='static')continue;
-    const c=o===follow?'100,210,255':(o.cat==='comet'?'159,220,255':(o.cat==='craft'?'94,231,168':'215,215,215'));
-    strokeOrbit(o,'rgba('+c+','+orbitAlpha(o)+')');
-  }
-  // орбиты спутников и аппаратов: окружность в плоскости экватора планеты, точки считаются заново вокруг видимого участка
-  for(const o of OBJS){
-    const sel=o===follow;
+    const sel=o===follow,track=sel&&CRAFT_EPH?.[o.id];
+    const current=track&&craftPosition(track,tsim);
+    if(current){
+      const from=Math.max(track.first,tsim-60),to=Math.min(track.first+(track.states.length-1)*track.step,tsim+60);
+      const path=[...Array.from({length:81},(_,i)=>from+(to-from)*i/80),tsim].sort((a,b)=>a-b);
+      ctx.strokeStyle='rgba(94,231,168,.64)';ctx.beginPath();
+      path.forEach((d,i)=>{
+        const [x,y,z]=craftPosition(track,d);
+        if(i)ctx.lineTo(toX(x),toY(tY(y,z)));else ctx.moveTo(toX(x),toY(tY(y,z)));
+      });
+      ctx.stroke();continue;
+    }
+    if(o.fixed||o.mode==='lag'||o.mode==='fixed'||o.mode==='static')continue;
     if(o.mode==='moon'){
       const rp=o.aAU*cam.ppa;if(rp<10)continue;
       if(Math.hypot(toX(o.parent.pos[0])-W/2,toY(o.parent.pos[1])-H/2)-rp>Math.hypot(W,H))continue;
-      if(o.distFn&&o.lonFn){ // Луна: линия по её настоящему пути за один оборот (эллиптичность и эвекция), чтобы тело всегда лежало на орбите
-        const P=o.P||27.3217,N=Math.max(90,Math.min(360,Math.round(rp*.5))),bs=o.basis,pp=o.parent.P3||[o.parent.pos[0],o.parent.pos[1],o.parent.z||0];
-        ctx.strokeStyle=sel?'rgba(100,210,255,.75)':'rgba(215,215,215,.16)';ctx.beginPath();
-        for(let k=0;k<=N;k++){const dd=tsim-P/2+P*k/N,th=o.lonFn(dd),r=o.distFn(dd),c=r*Math.cos(th),s=r*Math.sin(th);
-          let X,Y,Z;if(bs){X=pp[0]+c*bs.u[0]+s*bs.v[0];Y=pp[1]+c*bs.u[1]+s*bs.v[1];Z=pp[2]+c*bs.u[2]+s*bs.v[2];}else{X=pp[0]+c;Y=pp[1]+s;Z=pp[2];}
-          const x=toX(X),y=toY(tY(Y,Z));k?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-        ctx.stroke();continue;}
       strokeOrbit(o,sel?'rgba(100,210,255,.75)':'rgba(215,215,215,.16)');
-    }else if(o.mode==='lag'&&o.lc&&TILT<.05){
-      const rx=o.hr*cam.ppa;if(rx<3)continue;
-      ctx.strokeStyle=sel?'rgba(100,210,255,.75)':'rgba(215,215,215,.18)';
-      ctx.beginPath();ctx.ellipse(toX(o.lc[0]),toY(o.lc[1]),rx,rx*.6,o.lrot,0,6.2832);ctx.stroke();
+    }else{
+      const color=sel?'100,210,255':o.cat==='comet'?'159,220,255':o.cat==='craft'?'94,231,168':'215,215,215';
+      strokeOrbit(o,'rgba('+color+','+orbitAlpha(o)+')');
     }
   }
 }
@@ -6267,9 +6283,16 @@ function camEye(){
 (function(){try{
   const top=document.getElementById('simtop');if(!top||document.getElementById('simtsc'))return;
   const sc=document.createElement('div');sc.id='simtsc';while(top.firstChild)sc.appendChild(top.firstChild);top.appendChild(sc);
-  const edge=()=>{sc.style.setProperty('--ml',sc.scrollLeft>4?'18px':'0px');sc.style.setProperty('--mr',sc.scrollLeft<sc.scrollWidth-sc.clientWidth-4?'18px':'0px');};sc.addEventListener('scroll',edge,{passive:true});setTimeout(edge,300);window.addEventListener('resize',edge);
   const orig=simSet;
-  simSet=function(id){const r=orig.apply(this,arguments);try{const b=sc.querySelector('[data-s="'+id+'"]');if(b)sc.scrollTo({left:b.offsetLeft-(sc.clientWidth-b.offsetWidth)/2,behavior:(typeof A11Y!=='undefined'&&A11Y.rm)?'auto':'smooth'});}catch(e){}return r;};
+  simSet=function(id){
+    const result=orig.apply(this,arguments);
+    const button=sc.querySelector('[data-s="'+id+'"]');
+    if(button){
+      const tab=button.getBoundingClientRect(),dock=sc.getBoundingClientRect();
+      sc.scrollTo({left:sc.scrollLeft+tab.left-dock.left-(sc.clientWidth-tab.width)/2,behavior:A11Y.rm?'auto':'smooth'});
+    }
+    return result;
+  };
 }catch(e){}})();
 
 // Английский для подписей симуляций (они собираются на лету из кусков)
@@ -6367,13 +6390,6 @@ function lightView(b){
   const x=hx-b.pos[0],y=hy-b.pos[1],z=hz-(b.z||0),l=Math.hypot(x,y,z)||1;
   return [x/l,y/l,z/l];
 }
-
-// Орбиты планет/карликов/комет: ломаная из средних элементов при загрузке уходит от тела до 0.9% a (и дальше при перемотке).
-// Рисуем всегда по живому сэмплеру orbitSampler(o,tsim) (≈0.2% a) — для тел с элементами w/wr.
-(function(){const so=strokeOrbit;
-  strokeOrbit=function(o,style){
-    if(o&&o.orbit&&o.a!=null&&o.wr!=null&&!o.fixed&&o.cat!=='star'){const k=o.orbit;o.orbit=null;try{return so(o,style);}finally{o.orbit=k;}}
-    return so(o,style);};})();
 
 // Поддержание гало-орбиты как у настоящих аппаратов: раз в 20 суток — один импульс (метод стрельбы по трём компонентам скорости),
 // после которого аппарат через 20 суток снова оказывается на опорной гало-орбите. Положение не «телепортируется», учитывается тот же N-body.

@@ -2,10 +2,10 @@ name: Android APK
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['www/**', 'tools/**', 'package*.json', 'capacitor.config.json', '.github/workflows/build-android.yml']
+    paths: ['www/**', 'tools/**', 'assets/**', 'package*.json', 'capacitor.config.json', '.github/workflows/build-android.yml']
   push:
     branches: [main]
-    paths: ['www/**', 'tools/**', 'package*.json', 'capacitor.config.json', '.github/workflows/build-android.yml']
+    paths: ['www/**', 'tools/**', 'assets/**', 'package*.json', 'capacitor.config.json', '.github/workflows/build-android.yml']
 
 jobs:
   android:
@@ -28,8 +28,14 @@ jobs:
       - run: npm run playlist
       - run: npx cap add android
       - run: npm run cap:sync:android
+      - run: node tools/android-icon.mjs
       - run: bash gradlew assembleDebug
         working-directory: android
+      - name: Verify Aphelion launcher resources
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -Z1 "$apk" | grep 'aphelion_icon\.png$'
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$apk" | grep 'aphelion_launcher'
       - uses: actions/upload-artifact@v4
         with:
           name: Aphelion-android-debug
