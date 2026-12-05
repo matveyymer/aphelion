@@ -17,6 +17,37 @@ const tsScales=runInNewContext(section('const TS_J2000_MS=', 'let DT_TDB=')+'\nt
 const ephValid=runInNewContext(section('const EPH_IDS=', 'const nbGM=')+
   section('function ephValid(', 'function ephUse(')+'\nephValid');
 
+test('OTA bootstrap defers replacement until parsing finishes and rolls back an interrupted start',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../www/version.json',import.meta.url),'utf8'));
+  const bootstrap=section('window.__V=', '</script>');
+  assert.equal(Number(bootstrap.match(/window\.__V=(\d+)/)[1]),manifest.v);
+  const version=manifest.v+1;
+  const cached={v:version,html:'<!doctype html><html></html>'};
+  const storage=new Map([['aph_ota',JSON.stringify(cached)]]);
+  const window={},pending=[],written=[];
+  let parsed;
+  const ctx={
+    window, setTimeout:fn=>pending.push(fn),
+    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    document:{
+      addEventListener:(name,fn)=>{assert.equal(name,'DOMContentLoaded');parsed=fn;},
+      open:()=>written.push('open'),write:value=>written.push(value),close:()=>written.push('close')
+    }
+  };
+  runInNewContext(bootstrap,ctx);
+  assert.equal(window.__OTA_PENDING,true);
+  assert.deepEqual(written,[]);
+  parsed();
+  assert.deepEqual(written,[]);
+  pending.pop()();
+  assert.equal(window.__OTA_USED,1);
+  assert.equal(window.__OTA_PENDING,false);
+  assert.deepEqual(written,['open',cached.html,'close']);
+  runInNewContext(bootstrap,{...ctx,window:{}});
+  assert.equal(storage.has('aph_ota'),false);
+  assert.equal(storage.has('aph_boot'),false);
+});
+
 test('inline scripts parse',()=>{
   for(const [i,part] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
     new Script(part[1],{filename:'index.html inline script '+i});
