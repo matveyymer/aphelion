@@ -40,5 +40,25 @@
     "en": [
       "The sidebar in landscape and on Windows is now shorter: it ends at Settings"
     ]
+  },
+  "159": {
+    "ru": [
+      "Хвосты комет стали плавными: без полос и резких краёв, пылевой и ионный хвосты не сливаются",
+      "Исправлено: при сильном приближении к комете пылевой хвост уезжал за пределы экрана"
+    ],
+    "en": [
+      "Comet tails are now smooth: no banding or hard edges, dust and ion tails stay distinct",
+      "Fixed: the dust tail flew off screen when zoomed far into a comet"
+    ]
+  },
+  "160": {
+    "ru": [
+      "Газовые гиганты вне Солнечной системы теперь выглядят по температуре: янтарные аммиачные, белёсые водяные, глубоко-синие, тёмные горячие юпитеры и раскалённые ультрагорячие",
+      "У горячих и холодных нептунов свои цвета, у части гигантов появились штормовые пятна"
+    ],
+    "en": [
+      "Gas giants outside the Solar System now look different by temperature: tan ammonia, pale water-cloud, deep blue, dark hot Jupiters and glowing ultra-hot ones",
+      "Hot and cold Neptunes have their own colors; some giants got storm spots"
+    ]
   }
 }
