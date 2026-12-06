@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=151;
+window.__V=152;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -118,8 +118,10 @@ body.mus #menubtn,body.mus #tools,body.mus #title,body.mus #clock,body.mus #info
 #cmp canvas{width:100%;height:240px;display:block}
 #cmp .res{font-size:14px;margin-top:10px;line-height:1.45;opacity:.9}
 #cmp .x{position:absolute;top:12px;right:14px}
-#bmbtn{margin-top:12px;padding:0 18px;min-height:40px;border-radius:999px;font:500 15px var(--f-body);background:rgba(255,255,255,.12);color:inherit;border:0;cursor:pointer}
+#info .object-actions{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+#info .object-actions button{min-width:0;padding:6px clamp(8px,3vw,18px);min-height:40px;border-radius:999px;font:500 15px var(--f-body);background:rgba(255,255,255,.12);color:inherit;border:0;cursor:pointer}
 #bmbtn.on{background:var(--tint);color:#111}
+#nasaOpen{margin-left:auto}
 
 /* анимации */
 button,#infobtn,#menubtn{transition:background-color .18s ease,filter .18s ease,transform .3s cubic-bezier(.34,1.56,.64,1),opacity .18s}
@@ -534,7 +536,7 @@ html[data-theme=light] #dind{background:linear-gradient(180deg,rgba(255,255,255,
 html[data-theme=light] :is(button.on,#dock button.on,#tools button.on,#musp button.on,#rail #list button.on,#bmbtn.on,#bldw button.on){background:var(--tint)!important;color:#fff!important}
 html[data-theme=light] #setp .seg button.on{background:var(--tint);color:#fff}
 html[data-theme=light] #oortbtn,html[data-theme=light] #acbtn{background:rgba(10,111,216,.14);color:#0a5fbd}
-html[data-theme=light] #cmp select,html[data-theme=light] #bmbtn{background:rgba(0,0,0,.07)}
+html[data-theme=light] #cmp select,html[data-theme=light] #info .object-actions button{background:rgba(0,0,0,.07)}
 html[data-theme=light] #tabs button.sel{background:#fff;color:#111}
 html[data-theme=light] .panel:not(#simp *),html[data-theme=light] #dock,html[data-theme=light] #info,html[data-theme=light] #cmp,html[data-theme=light] #tools,html[data-theme=light] #rail{background-image:none!important}
 html[data-theme=light] #dock button{color:#1c2030!important;opacity:1}
@@ -3458,8 +3460,9 @@ function renderInfo(b){
   if(b.day)h+=row('Сутки',b.day);
   if(b.moons)h+=row('Спутники',b.moons);
   h+='</dl><p>'+b.text+'</p>'+(NASA_MAPS.includes(b.id)?'<p>'+mediaText(b.exo?'NASA · художественная карта':'Карта из модели NASA',b.exo?'NASA · artist’s concept':'NASA surface map')+'</p>':b.id==='voyager1'?'<p>NASA / JPL-Caltech</p>':TEXFICT[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура условная, художественная (Solar System Scope, CC BY 4.0): настоящей карты поверхности с такой детализацией нет.</p>':TEXMAP[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура: Solar System Scope, NASA (CC BY 4.0)</p>':'<p style="font-size:11.5px;opacity:.6">Внешний вид сгенерирован процедурно: это не фотография, реальных снимков поверхности для этого тела в приложении нет.</p>')+'<p><a href="'+wikiHref(b)+'" target="_blank" rel="noopener">Читать в Википедии</a></p>';
-  if(MODEL_IDS.has(b.id))h+='<button id="nasaOpen">'+mediaText('Рассмотреть 3D-модель NASA','Explore NASA 3D model')+'</button>';
-  h+='<button id="bmbtn" data-bm="'+b.id+'">'+(isBM(b.id)?'★ В закладках':'☆ В закладки')+'</button>';
+  h+='<div class="object-actions"><button id="bmbtn" data-bm="'+b.id+'">'+(isBM(b.id)?'★ В закладках':'☆ В закладки')+'</button>';
+  if(MODEL_IDS.has(b.id))h+='<button id="nasaOpen" aria-label="'+mediaText('Рассмотреть 3D-модель NASA','Explore NASA 3D model')+'">'+mediaText('3D-модель','3D model')+'</button>';
+  h+='</div>';
   info.innerHTML=h;
   const nasaOpen=info.querySelector('#nasaOpen');if(nasaOpen){nasaOpen.hidden=!GFX.models;nasaOpen.onclick=()=>showNasaModel(b);}
   setInfoOpen(false);infoAvail(true);
