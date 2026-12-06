@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=148;
+window.__V=149;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -872,14 +872,29 @@ html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:
   <main><h1 id="evTitle"></h1><section id="events"></section><section id="news" hidden aria-live="polite"></section><section id="prefs" hidden></section></main>
 </dialog>
 <style>
-#nasaDialog{background:#080b10;color:#f5f7fa;border:1px solid #343940;border-radius:22px;padding:16px;width:min(88vw,820px);max-height:85dvh}
-#nasaDialog header{display:flex;align-items:center;gap:14px}#nasaDialog h2{font:600 20px var(--f-body)}
-#nasaDialog button{border-radius:50%;width:44px;height:44px;color:inherit;background:#242831}
-#nasaStage model-viewer{width:100%;height:min(58vh,560px);touch-action:pan-y}
-#nasaCredit,#nasaStatus{font:14px var(--f-body);color:#c3ccd8}
-#assetReload[hidden]{display:none!important}
+#nasaPage{position:fixed;z-index:2;inset:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);padding:calc(var(--sat) + 12px) max(16px,var(--sar)) calc(var(--sab) + 92px) max(16px,var(--sal));box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px}
+#nasaPage[hidden],#assetReload[hidden]{display:none!important}
+#nasaPage header{display:flex;align-items:center;gap:12px}
+#nasaPage h2{font-size:1.25rem;margin:0}
+#nasaBack{flex:none;width:var(--tb);height:var(--tb);color:var(--fg);display:grid;place-items:center;padding:0}
+#nasaBack:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
+#nasaStage model-viewer,#nasaStage img{width:100%;height:100%;object-fit:contain;display:block}
+#nasaCredit,#nasaStatus{font-size:.875rem;color:var(--dim);margin:0}
+#nasaStatus:empty{margin:0}
+html.big #nasaPage h2{font-size:1.5rem}
+html.big :is(#nasaCredit,#nasaStatus){font-size:1rem}
+html.hc :is(#nasaCredit,#nasaStatus){color:var(--fg)}
+html[data-theme=light] #nasaPage{background:#dde2ec}
+body.model-view :is(#top,#info,#rail,#tools,#cmp,#cap,#sbtog-dummy){display:none!important}
+@media(min-width:701px){
+  #nasaPage{padding-bottom:calc(var(--sab) + 16px)}
+  body:not(.sbc) #nasaPage{padding-left:calc(var(--sbw) + max(24px,var(--sal)))}
+}
 </style>
-<dialog id="nasaDialog" aria-labelledby="nasaTitle"><header><button aria-label="Назад">‹</button><h2 id="nasaTitle"></h2></header><div id="nasaStage"></div><p id="nasaStatus" aria-live="polite"></p><p id="nasaCredit"></p></dialog>
+<section id="nasaPage" aria-labelledby="nasaTitle" hidden>
+  <header><button id="nasaBack" class="panel" aria-label="Назад"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="nasaTitle"></h2></header>
+  <div id="nasaStage"></div><p id="nasaStatus" role="status"></p><p id="nasaCredit"></p>
+</section>
 <div id="top" class="ui">
   <div id="title" class="panel"><h1>Солнечная система</h1><div class="sub" id="viewsub">Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.</div></div>
   <div id="clock" class="panel"><span id="date"></span></div>
@@ -2510,15 +2525,32 @@ async function mediaImage(path){
   const blob=await localMedia(path),url=URL.createObjectURL(blob);
   try{return await texImage(url);}finally{URL.revokeObjectURL(url);}
 }
-let modelLibrary,modelSession=0;
+(function keepLocalModelRequestsInWebView(){
+  // CapacitorHttp sends absolute URLs through its network bridge, including local blob URLs.
+  if(typeof window.CapacitorWebFetch==='function'){
+    const fetchWithBridge=window.fetch.bind(window);
+    const browserFetch=window.CapacitorWebFetch.bind(window);
+    window.fetch=(input,options)=>{
+      const url=typeof input==='string'||input instanceof URL?String(input):input.url;
+      return (/^(blob|data):/i.test(url)?browserFetch:fetchWithBridge)(input,options);
+    };
+  }
+})();
+let modelLibrary,modelSession=0,modelURL,modelFocus;
+function leaveNasaModel(){
+  modelSession++;
+  $('nasaStage').replaceChildren();
+  if(modelURL){URL.revokeObjectURL(modelURL);modelURL=null;}
+}
 async function showNasaModel(body){
-  if(!GFX.models)return;
-  const dialog=document.getElementById('nasaDialog'),stage=document.getElementById('nasaStage'),status=document.getElementById('nasaStatus');
-  const session=++modelSession;
-  document.getElementById('nasaTitle').textContent=TR(body.name);
-  document.getElementById('nasaCredit').textContent=body.exo||['haumea','eris','makemake'].includes(body.id)?
+  if(!GFX.models||dockMode==='model')return;
+  modelFocus=document.activeElement;
+  const stage=$('nasaStage'),status=$('nasaStatus'),session=++modelSession;
+  $('nasaTitle').textContent=TR(body.name);
+  $('nasaCredit').textContent=body.exo||['haumea','eris','makemake'].includes(body.id)?
     mediaText('NASA · художественная модель','NASA · artist’s concept'):body.id==='67p'?'Rosetta / OSIRIS · NASA PDS / ESA':mediaText('3D-модель NASA','NASA 3D model');
-  stage.replaceChildren();status.textContent=mediaText('Загрузка модели…','Loading model…');dialog.showModal();
+  status.textContent=mediaText('Загрузка модели…','Loading model…');
+  showDock('model');$('nasaBack').focus();
   try{
     if(!modelLibrary)modelLibrary=(async()=>{
       const url=URL.createObjectURL(await localMedia('vendor/model-viewer.min.js'));
@@ -2527,18 +2559,33 @@ async function showNasaModel(body){
     await modelLibrary;
     const blob=await localMedia('models/'+body.id+'.glb');
     if(session!==modelSession)return;
-    const model=document.createElement('model-viewer'),url=URL.createObjectURL(blob);
-    dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
+    const model=document.createElement('model-viewer');
+    modelURL=URL.createObjectURL(blob);
     model.alt=TR(body.name);model.setAttribute('camera-controls','');model.setAttribute('interaction-prompt','none');
     model.addEventListener('load',()=>{if(session===modelSession)status.textContent='';});
-    model.addEventListener('error',()=>{if(session===modelSession)status.textContent=mediaText('Не удалось отобразить модель. Проверьте поддержку WebGL.','Could not render the model. Check WebGL support.');});
-    model.src=url;stage.append(model);
-  }catch(e){if(session===modelSession)status.textContent=mediaText('Восстановите файлы в настройках материалов.','Restore the files in media settings.');}
+    model.addEventListener('error',async()=>{
+      if(session!==modelSession)return;
+      status.textContent=mediaText('Не удалось отобразить 3D-модель.','Could not render the 3D model.');
+      if(body.id!=='voyager1')return;
+      try{
+        const image=await localMedia('models/voyager1.png');
+        if(session!==modelSession)return;
+        URL.revokeObjectURL(modelURL);
+        modelURL=URL.createObjectURL(image);
+        const preview=new Image();preview.src=modelURL;preview.alt=TR(body.name);stage.replaceChildren(preview);
+        status.textContent=mediaText('Показано изображение аппарата.','Showing a still image of the spacecraft.');
+      }catch(_){}
+    },{once:true});
+    model.src=modelURL;stage.append(model);
+  }catch(e){
+    if(session===modelSession)status.textContent=mediaText('Проверьте файлы в разделе «Математическая точность».','Check the files under Mathematical accuracy.');
+  }
 }
-const nasaDialog=document.getElementById('nasaDialog');
-nasaDialog.querySelector('button').onclick=()=>nasaDialog.close();
-nasaDialog.addEventListener('close',()=>{modelSession++;document.getElementById('nasaStage').replaceChildren();});
-
+$('nasaBack').onclick=()=>{
+  showDock(null);
+  if(modelFocus?.isConnected&&modelFocus.getClientRects().length)modelFocus.focus();
+  else $('dsys').focus();
+};
 function initGL(){
   if(!GL)return false;
   const sh=(t,s)=>{const o=GL.createShader(t);GL.shaderSource(o,s);GL.compileShader(o);if(!GL.getShaderParameter(o,GL.COMPILE_STATUS)){console.warn(GL.getShaderInfoLog(o));return null;}return o;};
@@ -3573,6 +3620,7 @@ function pick(sx,sy){
 // ---- главный цикл ----
 let last=performance.now(),frame=0;
 function loop(now){
+  if(dockMode==='model'){last=now;requestAnimationFrame(loop);return;}
   if(GFX.skip(now)){requestAnimationFrame(loop);return;}
   const dt=Math.min(.1,(now-last)/1000);last=now;
   // автоматическое облегчение: если кадры долго идут медленнее ~25 к/с, снижаем разрешение отрисовки
@@ -3664,6 +3712,9 @@ cv.addEventListener('wheel',tourStop,{passive:true});
 
 // ---- нижняя док-панель и меню «⋯» ----
 function showDock(m){
+  if(dockMode==='model'&&m!=='model')leaveNasaModel();
+  $('nasaPage').hidden=m!=='model';
+  document.body.classList.toggle('model-view',m==='model');
   $('evOpen').hidden=m!==null;
   dockMode=m;rail.hidden=m!=='sea';$('musp').hidden=m!=='mus';{const sp0=$('setp'),was=sp0.hidden;sp0.hidden=m!=='set';if(m==='set'&&was)sp0.scrollTop=0;}document.body.classList.toggle('mus',m==='mus'||m==='sim'||m==='set');
   {const sp=$('simp');if(sp){sp.hidden=m!=='sim';if(m==='sim')simStart();else simStop();}}
@@ -3697,6 +3748,7 @@ for(const id of ['tourbtn','sidebtn','hidebtn'])$(id).addEventListener('click',(
 // Горячие клавиши (компьютер): / или Ctrl+K — поиск, M — музыка, Home — вся система, Esc — закрыть, T — экскурсия, S — вид сбоку
 addEventListener('keydown',e=>{
   const typing=document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA');
+  if(e.key==='Escape'&&dockMode==='model'){$('nasaBack').click();return;}
   if(e.key==='Escape'){vis(cmpEl,false);if(typing)document.activeElement.blur();tourStop();showDock(null);setMenu(false);return;}
   if(typing||e.altKey||e.metaKey&&e.key!=='k')return;
   if(e.key==='/'||(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey))){e.preventDefault();tourStop();showDock('sea');return;}
@@ -3982,21 +4034,22 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   // ---- блок настроек ----
   const setp=$('setp'),blk=document.createElement('div');
   blk.innerHTML='<div class="mh">Графика</div><div class="grp">'
-   +'<div class="lbl">Качество</div><div class="seg" id="sSq"><button data-v="-1">Свои</button><button data-v="1">Быстро</button><button data-v="2">Красиво</button></div>'
+   +'<div class="lbl">Базовые</div><div class="seg" id="sSq"><button data-v="-1">Свои</button><button data-v="1">Быстро</button><button data-v="2">Красиво</button></div>'
    +'<p class="note" id="preNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
    +'<button class="advb" id="sAdvB" aria-controls="gAdv" aria-expanded="false">Тонкая настройка</button>'
    +'<div id="gAdv" hidden>'
    +'<div class="lbl">Разрешение отрисовки</div><div class="seg" id="sRes"><button data-v="0">Авто</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div>'
    +'<div class="lbl">Лимит кадров</div><div class="seg" id="sLim"><button data-v="0">Без лимита</button><button data-v="60">60</button><button data-v="30">30</button></div>'
    +'<div class="lbl">Текстуры карты</div><div class="seg" id="sTex"><button data-v="1">Комплект</button><button data-v="4">до 4K</button><button data-v="3">до 16K</button></div><p class="note" id="texNote" style="margin:4px 2px 8px;font-size:12px;opacity:.65"></p>'
-   +'<div class="grp"><button class="tg" id="sModels" role="switch"><span class="st"><b>3D-модели</b><i>Просмотр моделей в карточках и вид «Вояджера‑1» при приближении</i></span></button></div>'
    +'<button class="tg" id="sBg"><span class="st"><b>Звёзды, пояса и облако Оорта</b><i>Фон из частиц на карте. Выключите для скорости</i></span></button>'
    +'<button class="tg" id="sOrb"><span class="st"><b>Линии орбит</b><i>Траектории планет и малых тел</i></span></button>'
    +'<button class="tg" id="sLab"><span class="st"><b>Подписи объектов</b><i>Названия рядом с телами</i></span></button>'
    +'<button class="tg" id="sBloom"><span class="st"><b>Свечение</b><i>Мягкое сияние звёзд и дисков в симуляциях</i></span></button>'
    +'<button class="tg" id="sHdr"><span class="st"><b>Широкий цвет и HDR</b><i id="hdrNote"></i></span></button>'
    +'<button class="tg" id="sFps"><span class="st"><b>Счётчик FPS</b><i>Кадры в секунду и время кадра поверх экрана</i></span></button>'
-   +'</div></div>';
+   +'</div></div>'
+   +'<div class="mh">3D-модели</div><div class="grp"><button class="tg" id="sModels" role="switch"><span class="st"><b>Показывать 3D-модели</b><i>Просмотр моделей в карточках и вид «Вояджера‑1» при приближении</i></span></button>'
+   +'</div>';
   const mh=[...setp.querySelectorAll('.mh')].find(e=>e.textContent==='Карта');
   while(blk.firstChild)setp.insertBefore(blk.firstChild,mh||null);
   const st2=document.createElement('style');st2.textContent='#setp .lbl{font:500 13px var(--f-body);color:var(--dim);padding:10px 16px 4px}';document.head.appendChild(st2);
@@ -6377,6 +6430,8 @@ html.rt #accp{transition:none}
    +'<div class="hero"><div class="big" id="acScore">–</div><div class="vd" id="acVerdict">Проверка не запускалась</div><div class="vs" id="acSub">Приложение проверяет само себя: время, константы, законы сохранения, релятивность, эфемериды, вращение тел и звёзды.</div><div class="bar"><i id="acBar"></i></div></div>'
    +'<div class="acts"><button class="pri" id="acRun">Проверить заново</button><button id="acRes">Проверить ресурсы и текстуры</button><button id="acJpl">Загрузить эфемериды JPL</button></div>'
    +'<div class="nt" id="acJplMsg"></div>'
+   +'<div class="gh">Материалы NASA и текстуры</div><div class="acts"><button id="assetUpdate">Проверить и скачать файлы</button><button id="assetReload" hidden>Перезапустить приложение</button></div>'
+   +'<p id="assetStatus" class="nt" role="status">Карты и 3D-модели доступны офлайн после загрузки. Сеть нужна для восстановления или обновления файлов.</p>'
    +'<div id="acList"></div>'
    +'<div class="gh">Модель физики</div>'
    +'<button class="tg" id="sGR"><span class="st"><b>Общая теория относительности</b><i>Поправка 1PN к притяжению Солнца: прецессия перигелия Меркурия 43″ за век</i></span></button>'
@@ -6387,6 +6442,8 @@ html.rt #accp{transition:none}
    +'<div class="nt">Допуски выбраны честно: они равны точности самих эталонных теорий, а не подогнаны под результат. «Жёлтый» пункт — не ошибка, а предупреждение или недоступная проверка; в итог он не входит.</div>';
   document.body.appendChild(pg);
   const $a=id=>pg.querySelector('#'+id);
+  $a('assetUpdate').onclick=updateMedia;
+  $a('assetReload').onclick=()=>location.reload();
   // ---------- переключатели ----------
   const tgs=()=>{$a('sGR').classList.toggle('on',!!PHYS.gr);$a('sJ2').classList.toggle('on',!!PHYS.j2);$a('sAd').classList.toggle('on',!!PHYS.adapt);};
   for(const [id,k] of [['sGR','gr'],['sJ2','j2'],['sAd','adapt']])$a(id).onclick=()=>{PHYS[k]=PHYS[k]?0:1;physSave();physApply();tgs();};
@@ -6528,12 +6585,6 @@ window.aphRequestRemote=requestOta;
 (function(){
   const setp=$('setp');if(!setp)return;
   const mh=[...setp.querySelectorAll('.mh')].find(e=>e.textContent==='Карта');
-  const media=document.createElement('section');
-  media.innerHTML='<div class="mh">Материалы NASA и текстуры</div><div class="grp"><button id="assetUpdate" class="navrow"><span class="st"><b>Проверить и скачать файлы</b><i>Карты и 3D-модели доступны офлайн после загрузки. Сеть нужна для восстановления или обновления файлов.</i></span></button><button id="assetReload" hidden>Перезапустить приложение</button></div><p id="assetStatus" class="note" aria-live="polite"></p>';
-  media.id='mediaSettings';
-  setp.append(media);
-  media.querySelector('#assetUpdate').onclick=updateMedia;
-  media.querySelector('#assetReload').onclick=()=>location.reload();
   const w=document.createElement('div');w.className='upd';
   w.innerHTML='<div class="mh">Обновления</div><div class="grp">'
    +'<button class="tg" id="sAuto"><span class="st"><b>Автоматически с GitHub</b><i>Веб-часть приложения скачивается сама и применяется при запуске</i></span></button>'
@@ -6576,7 +6627,7 @@ window.aphRequestRemote=requestOta;
     const sys=$('sAcc').closest('.grp'),dg=$('sDiag');
     if(dg){const old=dg.closest('.grp');sys.appendChild(dg);const wrap=old&&old!==sys?old.parentElement:null;if(old&&!old.children.length){const h=old.previousElementSibling;old.remove();if(h&&h.classList.contains('mh'))h.remove();}}
     // порядок разделов: Язык, Оформление, Графика, Карта, Вибрации, Универсальный доступ, Обновления, Система
-    const order=['Язык','Оформление','Графика','Материалы NASA и текстуры','Карта','Вибрация интерфейса','Вибрация музыки','Универсальный доступ','Обновления','Система'];
+    const order=['Язык','Оформление','Графика','3D-модели','Карта','Вибрация интерфейса','Вибрация музыки','Универсальный доступ','Обновления','Система'];
     const blocks=[];let cur=null;
     for(const e of [...setp.children]){
       if(e.classList.contains('mtitle')||e.classList.contains('msub'))continue;
@@ -6683,6 +6734,8 @@ Object.assign(I18N.en, {
 Object.assign(I18N.en,{
 'Текстуры карты':'Map textures',
 '3D-модели':'3D models',
+'Базовые':'Basic',
+'Показывать 3D-модели':'Show 3D models',
 'Просмотр моделей в карточках и вид «Вояджера‑1» при приближении':'Models in object details and the Voyager 1 close-up',
 'Оформление, графика и данные приложения':'Appearance, graphics and app data',
 'Карты и 3D-модели доступны офлайн после загрузки. Сеть нужна для восстановления или обновления файлов.':'Downloaded maps and 3D models work offline. Connect to restore or update files.',
