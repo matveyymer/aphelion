@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=150;
+window.__V=151;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -878,6 +878,11 @@ html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:
 #nasaPage h2{font-size:1.25rem;margin:0}
 #nasaBack{flex:none;width:var(--tb);height:var(--tb);color:var(--fg);display:grid;place-items:center;padding:0}
 #nasaBack:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
+#nasaContent{height:100%}
+#nasaStage{position:relative;min-height:0;touch-action:none}
+#nasaZoom{position:absolute;right:0;bottom:0;display:flex;gap:8px}
+#nasaZoom[hidden]{display:none}
+#nasaZoom button{width:var(--tb);height:var(--tb);font:600 1.2rem var(--f-body);color:var(--fg)}
 #nasaStage model-viewer,#nasaStage img{width:100%;height:100%;object-fit:contain;display:block}
 #nasaCredit,#nasaStatus{font-size:.875rem;color:var(--dim);margin:0}
 #nasaStatus:empty{margin:0}
@@ -893,7 +898,7 @@ body.model-view :is(#top,#info,#rail,#tools,#cmp,#cap,#sbtog-dummy){display:none
 </style>
 <section id="nasaPage" aria-labelledby="nasaTitle" hidden>
   <header><button id="nasaBack" class="panel" aria-label="Назад"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="nasaTitle"></h2></header>
-  <div id="nasaStage"></div><p id="nasaStatus" role="status"></p><p id="nasaCredit"></p>
+  <div id="nasaStage"><div id="nasaContent"></div><div id="nasaZoom" hidden><button class="panel" id="nasaMinus" aria-label="Отдалить">−</button><button class="panel" id="nasaPlus" aria-label="Приблизить">+</button></div></div><p id="nasaStatus" role="status"></p><p id="nasaCredit"></p>
 </section>
 <div id="top" class="ui">
   <div id="title" class="panel"><h1>Солнечная система</h1><div class="sub" id="viewsub">Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.</div></div>
@@ -2383,6 +2388,7 @@ const MEDIA_INDEX={
   "models/umbriel.glb": "17198fd8200e243a94bed09c9cf8239490e80a3ea83a718057d3511cc94abe1a",
   "models/uranus.glb": "1b670872c4e1ce80f36074a7fba1ab58266be515c257a9fcf5d330501b3f8376",
   "models/venus.glb": "494536e9137c4613dcc67feefdd0b83578aef58535c96d1597a208f099950d4d",
+  "models/voyager1-close.png": "139677ea79c2f80947458d9ced826a5770058838181d27748ed829c16af5c90c",
   "models/voyager1.glb": "5338241f2e89e9cfe3ebb82f519b4cad64c97e66883cccba6fdda98667aec731",
   "models/voyager1.png": "5b87729376aeaa42bde41fb4928041dfa5819513528c918872e41135eb41d788",
   "tex/ariel.jpg": "74fcdd89d991724cdfa3d128083e0193dbba5fe6512d9750a980532b8085a468",
@@ -2539,13 +2545,14 @@ async function mediaImage(path){
 let modelLibrary,modelSession=0,modelURL,modelFocus;
 function leaveNasaModel(){
   modelSession++;
-  $('nasaStage').replaceChildren();
+  $('nasaContent').replaceChildren();
+  $('nasaZoom').hidden=true;
   if(modelURL){URL.revokeObjectURL(modelURL);modelURL=null;}
 }
 async function showNasaModel(body){
   if(!GFX.models||dockMode==='model')return;
   modelFocus=document.activeElement;
-  const stage=$('nasaStage'),status=$('nasaStatus'),session=++modelSession;
+  const stage=$('nasaContent'),status=$('nasaStatus'),session=++modelSession;
   $('nasaTitle').textContent=TR(body.name);
   $('nasaCredit').textContent=body.exo||['haumea','eris','makemake'].includes(body.id)?
     mediaText('NASA · художественная модель','NASA · artist’s concept'):body.id==='67p'?'Rosetta / OSIRIS · NASA PDS / ESA':mediaText('3D-модель NASA','NASA 3D model');
@@ -2561,11 +2568,22 @@ async function showNasaModel(body){
     if(session!==modelSession)return;
     const model=document.createElement('model-viewer');
     modelURL=URL.createObjectURL(blob);
-    model.alt=TR(body.name);model.setAttribute('camera-controls','');model.setAttribute('interaction-prompt','none');
-    model.addEventListener('load',()=>{if(session===modelSession)status.textContent='';});
+    model.alt=TR(body.name);
+    model.setAttribute('camera-controls','');
+    model.setAttribute('disable-pan','');
+    model.setAttribute('touch-action','none');
+    model.setAttribute('interaction-prompt','none');
+    model.setAttribute('camera-orbit','35deg 70deg 85%');
+    model.setAttribute('field-of-view','30deg');
+    model.setAttribute('min-field-of-view','12deg');
+    model.addEventListener('load',()=>{
+      if(session!==modelSession)return;
+      status.textContent='';$('nasaZoom').hidden=false;
+    });
     model.addEventListener('error',async()=>{
       if(session!==modelSession)return;
       status.textContent=mediaText('Не удалось отобразить 3D-модель.','Could not render the 3D model.');
+      $('nasaZoom').hidden=true;
       if(body.id!=='voyager1')return;
       try{
         const image=await localMedia('models/voyager1.png');
@@ -2573,7 +2591,7 @@ async function showNasaModel(body){
         URL.revokeObjectURL(modelURL);
         modelURL=URL.createObjectURL(image);
         const preview=new Image();preview.src=modelURL;preview.alt=TR(body.name);stage.replaceChildren(preview);
-        status.textContent=mediaText('Показано изображение аппарата.','Showing a still image of the spacecraft.');
+        status.textContent=mediaText('3D-модель не загрузилась. Показано статичное изображение.','The 3D model did not load. Showing a still image.');
       }catch(_){}
     },{once:true});
     model.src=modelURL;stage.append(model);
@@ -2581,6 +2599,8 @@ async function showNasaModel(body){
     if(session===modelSession)status.textContent=mediaText('Проверьте файлы в разделе «Математическая точность».','Check the files under Mathematical accuracy.');
   }
 }
+$('nasaMinus').onclick=()=>$('nasaContent').querySelector('model-viewer')?.zoom(-2);
+$('nasaPlus').onclick=()=>$('nasaContent').querySelector('model-viewer')?.zoom(2);
 $('nasaBack').onclick=()=>{
   showDock(null);
   if(modelFocus?.isConnected&&modelFocus.getClientRects().length)modelFocus.focus();
@@ -3199,19 +3219,28 @@ function drawGlowSun(x,y,R,rgb){rgb=rgb||'255,190,80';
     ctx.restore();}
   if(R<5){ctx.fillStyle='rgba(255,250,240,.85)';ctx.beginPath();ctx.arc(x,y,1.8,0,6.2832);ctx.fill();}
 }
-let voyagerPreview=null,voyagerRequested=false;
+let voyagerPreview=null,voyagerRequested=false,voyagerPreviewDetailed=false;
 function drawVoyager(x,y,scale){
   if(!voyagerRequested){
     voyagerRequested=true;
-    mediaImage('models/voyager1.png').then(im=>voyagerPreview=im).catch(()=>{});
+    mediaImage('models/voyager1-close.png').then(im=>{
+      voyagerPreview=im;voyagerPreviewDetailed=true;
+    }).catch(()=>mediaImage('models/voyager1.png').then(im=>voyagerPreview=im).catch(()=>{}));
   }
   if(!voyagerPreview){drawMarker(byId.voyager1,x,y,true);return;}
   // Orthographic render of the packaged NASA GLB, 32 metres across.
   const size=32*scale;
-  // Centre the visible spacecraft inside the transparent 1024×1024 render.
-  fctx.drawImage(voyagerPreview,x-size*398.5/1024,y-size*377.5/1024,size,size);
+  fctx.save();
+  fctx.imageSmoothingQuality='high';
+  if(voyagerPreviewDetailed){
+    const width=size*960/2048,height=size*900/2048;
+    fctx.drawImage(voyagerPreview,x-width/2,y-height/2,width,height);
+  }else{
+    fctx.drawImage(voyagerPreview,x-size*398.5/1024,y-size*377.5/1024,size,size);
+  }
+  fctx.restore();
   if(scale<4)return;
-  const bx=x-2*scale,by=y+3.4*scale;
+  const bx=x-2*scale,by=Math.min(H-90,y+7.2*scale+12);
   fctx.save();fctx.strokeStyle=fctx.fillStyle='#d6dce1';fctx.lineWidth=1;
   fctx.beginPath();fctx.moveTo(bx,by-4);fctx.lineTo(bx,by);fctx.lineTo(bx+scale,by);fctx.lineTo(bx+scale,by-4);fctx.stroke();
   fctx.textAlign='left';fctx.font='12px system-ui';fctx.fillText(mediaText('1 м','1 m'),bx,by+15);fctx.restore();
@@ -3299,12 +3328,11 @@ function render(){
     if(o.rings&&R>4&&R<4000)drawRings2(fctx,x,y,R,true,o);
     if(o.cat==='comet')drawTail(o,x,y);
     const metresToPixels=cam.ppa/(KM_AU*1000);
-    if(GFX.models&&o.id==='voyager1'&&metresToPixels>=1.8){
-      drawVoyager(x,y,metresToPixels);
-      continue;
-    }
-    if(!l.sphere)drawMarker(o,x,y,sel);
-    if(sel){fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();if(l.sphere&&o._ee&&R>4&&R<6000)fctx.ellipse(x,y,o._ee[0]+6,o._ee[1]+6,-o._ee[2],0,6.2832);else fctx.arc(x,y,l.sphere?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();}
+    const voyagerClose=GFX.models&&o.id==='voyager1'&&metresToPixels>=1.8;
+    if(voyagerClose)drawVoyager(x,y,metresToPixels);
+    else if(!l.sphere)drawMarker(o,x,y,sel);
+    if(sel){fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();if(voyagerClose&&voyagerPreview)fctx.ellipse(x,y,7.5*metresToPixels+6,7*metresToPixels+6,0,0,6.2832);else if(l.sphere&&o._ee&&R>4&&R<6000)fctx.ellipse(x,y,o._ee[0]+6,o._ee[1]+6,-o._ee[2],0,6.2832);else fctx.arc(x,y,l.sphere?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();}
+    if(voyagerClose)continue;
     if(l.sphere&&R>Math.min(W,H)*.34&&!sel)continue;
     if(l.sphere&&R>Math.min(W,H)*.34)continue;
     let show=true;
@@ -3575,7 +3603,7 @@ sync();
 
 // ---- мышь, касания ----
 const ptrs=new Map();let moved=0,pinch0=0,thr=4,pinchGesture=false;
-function voyagerMaxPpa(){return KM_AU*1000*Math.min(W,H)*.09;}
+function voyagerMaxPpa(){return KM_AU*1000*Math.min(W,H)*.06;}
 function zoomAt(sx,sy,k){
   const wx=fromX(sx),wy=fromY(sy);
   // у выбранного тела приближение ограничено: поверхность занимает не больше ~3 экранов, иначе шейдер «вылетает» за пределы точности и тормозит
@@ -3600,7 +3628,7 @@ cv.addEventListener('pointermove',e=>{
   if(ptrs.size===1&&!pinchGesture){
     const dx=e.clientX-p[0],dy=e.clientY-p[1];
     moved+=Math.abs(dx)+Math.abs(dy);
-    if(moved>thr){flight=null;if(follow){follow=null;setActive('');}cam.x-=dx/cam.ppa;cam.y+=dy/cam.ppa;}
+    if(moved>thr&&follow?.id!=='voyager1'){flight=null;if(follow){follow=null;setActive('');}cam.x-=dx/cam.ppa;cam.y+=dy/cam.ppa;}
   }else if(ptrs.size===2){
     const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
     if(pinch0>0&&d>0){flight=null;zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch0);}
@@ -6774,6 +6802,8 @@ Object.assign(I18N.en,{
 '3D-модели':'3D models',
 'Базовые':'Basic',
 'Показывать 3D-модели':'Show 3D models',
+'Отдалить':'Zoom out',
+'Приблизить':'Zoom in',
 'Просмотр моделей в карточках и вид «Вояджера‑1» при приближении':'Models in object details and the Voyager 1 close-up',
 'Оформление, графика и данные приложения':'Appearance, graphics and app data',
 'Карты и 3D-модели доступны офлайн после загрузки. Сеть нужна для восстановления или обновления файлов.':'Downloaded maps and 3D models work offline. Connect to restore or update files.',

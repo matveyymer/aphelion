@@ -253,6 +253,14 @@ test('a pinch keeps the map camera locked until all fingers are lifted',()=>{
   send('pointermove',3,70);
   send('pointerup',3,70);
   assert.equal(context.follow,null);
+  const voyager={id:'voyager1'};
+  context.follow=voyager;
+  const cameraX=cam.x;
+  send('pointerdown',4,20);
+  send('pointermove',4,70);
+  send('pointerup',4,70);
+  assert.equal(context.follow,voyager);
+  assert.equal(cam.x,cameraX);
 });
 
 test('simulation zoom stays outside the scene and reverses smoothly',()=>{
