@@ -302,3 +302,18 @@ test('the eclipse calendar includes all NASA solar and lunar events for 2027',()
     ['2027-08-17T07:13:43.000Z','Penumbral lunar eclipse']
   ]);
 });
+
+test('a steady 30 FPS limit does not trigger a resolution downgrade',()=>{
+  const GFX={lim:30,sl:0,se:16,simScale:1,cool:0,res:0,simQ:0,skip:()=>false};
+  let changes=0;
+  const frame=runInNewContext(section('let simFrame=0;', 'function simStart()')+'\nsimLoop',{
+    GFX,GLX:{},simRun:true,simLast:0,CAM:{auto:false},simId:'bang',
+    SIMF:{bang:[()=>{},()=>{},()=>{}]},glSize:()=>changes++,requestAnimationFrame:()=>0
+  });
+  for(let i=1;i<=90;i++)frame(i*1000/30);
+  assert.equal(changes,0);
+  assert.equal(GFX.simScale,1);
+  for(let i=1;i<=30;i++)frame(3000+i*55);
+  assert.ok(changes>0);
+  assert.ok(GFX.simScale<1);
+});

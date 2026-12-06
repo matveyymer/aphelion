@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=153;
+window.__V=154;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -874,6 +874,9 @@ html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:
   <main><h1 id="evTitle"></h1><section id="events"></section><section id="news" hidden aria-live="polite"></section><section id="prefs" hidden></section></main>
 </dialog>
 <style>
+#mapModel{position:fixed;z-index:1;left:0;top:0;pointer-events:none;contain:layout paint;transform-origin:center}
+#mapModel model-viewer{width:100%;height:100%;display:block;pointer-events:none;background:transparent}
+#mapModel[hidden]{display:none!important}
 #nasaPage{position:fixed;z-index:2;inset:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);padding:calc(var(--sat) + 12px) max(16px,var(--sar)) calc(var(--sab) + 92px) max(16px,var(--sal));box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px}
 #nasaPage[hidden],#assetReload[hidden]{display:none!important}
 #nasaPage header{display:flex;align-items:center;gap:12px}
@@ -2561,7 +2564,100 @@ async function mediaImage(path){
     };
   }
 })();
-let modelLibrary,modelSession=0,modelURL,modelFocus;
+let modelLibrary;
+function loadModelViewer(){
+  if(!modelLibrary)modelLibrary=(async()=>{
+    const url=URL.createObjectURL(await localMedia('vendor/model-viewer.min.js'));
+    try{
+      await import(url);
+      // Blob URLs are unique to each view, so released models cannot be reused.
+      customElements.get('model-viewer').modelCacheSize=0;
+    }finally{URL.revokeObjectURL(url);}
+  })().catch(error=>{modelLibrary=null;throw error;});
+  return modelLibrary;
+}
+const mapModelStage=document.createElement('div');
+mapModelStage.id='mapModel';mapModelStage.hidden=true;mapModelStage.inert=true;
+mapModelStage.setAttribute('aria-hidden','true');
+let mapModel=null;
+function clearMapModel(){
+  mapModelStage.hidden=true;
+  mapModelStage.replaceChildren();
+  if(mapModel?.url)URL.revokeObjectURL(mapModel.url);
+  mapModel=null;
+}
+async function loadMapModel(entry){
+  try{
+    await loadModelViewer();
+    if(mapModel!==entry)return;
+    const blob=await localMedia('models/'+entry.body.id+'.glb');
+    if(mapModel!==entry)return;
+    entry.url=URL.createObjectURL(blob);
+    const model=document.createElement('model-viewer');
+    model.setAttribute('loading','eager');
+    model.setAttribute('interaction-prompt','none');
+    model.setAttribute('min-field-of-view','1deg');
+    model.setAttribute('max-field-of-view','40deg');
+    model.setAttribute('camera-orbit','35deg 70deg 100%');
+    model.style.visibility='hidden';
+    model.addEventListener('load',()=>{
+      if(mapModel!==entry)return;
+      entry.ready=true;
+    },{once:true});
+    model.addEventListener('error',()=>{
+      if(mapModel!==entry)return;
+      entry.ready=false;entry.failed=true;mapModelStage.hidden=true;
+      mapModelStage.replaceChildren();
+      URL.revokeObjectURL(entry.url);entry.url=null;
+    },{once:true});
+    entry.model=model;model.src=entry.url;mapModelStage.replaceChildren(model);
+  }catch(_){
+    if(mapModel===entry){entry.failed=true;mapModelStage.hidden=true;}
+  }
+}
+function updateMapModel(){
+  const body=follow;
+  const voyager=body?.id==='voyager1';
+  const radius=body?(voyager?7.3*cam.ppa/(KM_AU*1000):body.r*cam.ppa):0;
+  const threshold=(voyager?13:48)*(mapModel?.body===body?0.75:1);
+  if(dockMode!==null||!GFX.models||!body||!MODEL_IDS.has(body.id)||radius<threshold){
+    if(mapModel)clearMapModel();
+    return null;
+  }
+  if(mapModel?.body!==body){
+    clearMapModel();
+    mapModel={body,ready:false,failed:false};
+    mapModelStage.hidden=false;
+    loadMapModel(mapModel);
+  }
+  const entry=mapModel;
+  if(entry.failed)return null;
+  // Saturn's embedded geometry includes the rings; its bounding box spans the ring system.
+  const diameter=2*radius*(body.id==='saturn'?2.3:1);
+  const span=Math.min(768,Math.max(104,Math.round(diameter*1.12/4)*4));
+  if(span!==entry.span){entry.span=span;mapModelStage.style.width=mapModelStage.style.height=span+'px';}
+  const x=toX(body.pos[0]),y=toY(body.pos[1]);
+  const axis=voyager?null:axisView(body,body.gp);
+  const tilt=axis&&Math.hypot(axis[0],axis[1])>.025?Math.atan2(axis[0],axis[1]):0;
+  const transform='translate('+snap(x-span/2)+'px,'+snap(y-span/2)+'px) rotate('+tilt.toFixed(3)+'rad)';
+  if(entry.transform!==transform){entry.transform=transform;mapModelStage.style.transform=transform;}
+  if(!entry.ready)return null;
+  const fov=2*Math.atan(Math.tan(Math.PI/12)*span/(diameter*1.12));
+  const fovSetting=Math.min(40,Math.max(1,fov*180/Math.PI)).toFixed(2)+'deg';
+  if(entry.model.fieldOfView!==fovSetting)entry.model.fieldOfView=fovSetting;
+  if(axis){
+    const theta=(spinOf(body)*180/Math.PI).toFixed(2);
+    const phi=(Math.acos(clamp(axis[2],-1,1))*180/Math.PI).toFixed(2);
+    const orbit=theta+'deg '+phi+'deg 100%';
+    if(entry.model.cameraOrbit!==orbit)entry.model.cameraOrbit=orbit;
+  }
+  if(entry.model.style.visibility!=='visible'){
+    entry.model.jumpCameraToGoal();
+    entry.model.style.visibility='visible';
+  }
+  return body;
+}
+let modelSession=0,modelURL,modelFocus;
 function leaveNasaModel(){
   modelSession++;
   $('nasaContent').replaceChildren();
@@ -2578,11 +2674,7 @@ async function showNasaModel(body){
   status.textContent=mediaText('Загрузка модели…','Loading model…');
   showDock('model');$('nasaBack').focus();
   try{
-    if(!modelLibrary)modelLibrary=(async()=>{
-      const url=URL.createObjectURL(await localMedia('vendor/model-viewer.min.js'));
-      try{await import(url);}finally{URL.revokeObjectURL(url);}
-    })().catch(e=>{modelLibrary=null;throw e;});
-    await modelLibrary;
+    await loadModelViewer();
     const blob=await localMedia('models/'+body.id+'.glb');
     if(session!==modelSession)return;
     const model=document.createElement('model-viewer');
@@ -2811,7 +2903,7 @@ function glSpheres(list){
     const zn=ZON[b.id]||[0,0];GL.uniform1i(GLU.uZm,zn[0]);GL.uniform1f(GLU.uZon,zn[1]);GL.uniform1f(GLU.uTs,tsim);
     const Lv=lightView(b);
     GL.uniform3f(GLU.uL,Lv[0],Lv[1],Lv[2]+.3); // реальное направление на Солнце + небольшая подсветка со стороны зрителя
-    if(HIG[b.id]&&s.R>90&&texHiOn()&&(TEXHL.length===0||TEXHL[0]===b.id||b===follow))texHiReq(b.id,s.R);
+    if(HIG[b.id]&&s.R>90&&!(mapModel?.body===b&&!mapModel.failed)&&texHiOn()&&(TEXHL.length===0||TEXHL[0]===b.id||b===follow))texHiReq(b.id,s.R);
     const tm=TEXMAP[b.id]||0,tk=TEXH[b.id]||TEXS[b.id==='moon'?'moon':b.id];
     if(tm&&tk&&(tm!==1||(TEXS.clouds&&TEXS.earthnight))){GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tk);
       if(tm===1){GL.activeTexture(GL.TEXTURE2);GL.bindTexture(GL.TEXTURE_2D,TEXH.clouds||TEXS.clouds);GL.activeTexture(GL.TEXTURE3);GL.bindTexture(GL.TEXTURE_2D,TEXH.earthnight||TEXS.earthnight);}
@@ -2951,7 +3043,7 @@ function ptsSeg(x0,y0,x1,y1,w,r,g,b,a){
   T.n+=6;
 }
 // ===== Слои, рисование и подписи =====
-document.body.insertBefore(glc,cv.nextSibling);document.body.insertBefore(fgc,glc.nextSibling);
+document.body.insertBefore(glc,cv.nextSibling);document.body.insertBefore(fgc,glc.nextSibling);document.body.insertBefore(mapModelStage,fgc);
 let GLOK=false;try{GLOK=initGL();}catch(e){GLOK=false;console.warn(e);}
 glc.addEventListener('webglcontextlost',e=>{
   e.preventDefault();GLGEN++;window.GLOST++;GLOK=false;
@@ -3258,6 +3350,9 @@ function drawVoyager(x,y,scale){
     fctx.drawImage(voyagerPreview,x-size*398.5/1024,y-size*377.5/1024,size,size);
   }
   fctx.restore();
+  drawVoyagerRuler(x,y,scale);
+}
+function drawVoyagerRuler(x,y,scale){
   if(scale<4)return;
   const bx=x-2*scale,by=Math.min(H-90,y+7.2*scale+12);
   fctx.save();fctx.strokeStyle=fctx.fillStyle='#d6dce1';fctx.lineWidth=1;
@@ -3314,6 +3409,7 @@ function drawTail(o,x,y){
   c.restore();
 }
 function render(){
+  const modelBody=updateMapModel();
   if(GFX.bg)drawBackground();else{ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);}
   if(GFX.bg){drawLyRings();drawOort();drawBelts();}if(GFX.orb)drawOrbits2();drawTrails();
   fctx.clearRect(0,0,W,H);HIT.length=0;
@@ -3323,9 +3419,9 @@ function render(){
     const x=toX(o.pos[0]),y=toY(o.pos[1]),R=o.isCraft?0:o.r*cam.ppa;
     if(x+R<-60||x-R>W+60||y+R<-60||y-R>H+60)continue;
     if(o.glowC)drawGlowSun(x,y,R,o.glowC);
-    if(o.rings&&R>4&&R<4000)drawRings2(ctx,x,y,R,false,o);
+    if(o.rings&&!(o===modelBody&&o.id==='saturn')&&R>4&&R<4000)drawRings2(ctx,x,y,R,false,o);
     const sphere=!o.isCraft&&R>=6&&R<2e7;
-    if(sphere)spheres.push({b:o,x,y,R});
+    if(sphere&&o!==modelBody)spheres.push({b:o,x,y,R});
     HIT.push({o,x,y,r:sphere?R:0});
     labels.push({o,x,y,R,sphere});
   }
@@ -3344,13 +3440,15 @@ function render(){
   labels.sort((a,b)=>((b.o===follow)-(a.o===follow))||(prio[a.o.cat]-prio[b.o.cat]));
   for(const l of labels){
     const o=l.o,x=l.x,y=l.y,R=l.R,sel=o===follow;
-    if(o.rings&&R>4&&R<4000)drawRings2(fctx,x,y,R,true,o);
+    if(o.rings&&!(o===modelBody&&o.id==='saturn')&&R>4&&R<4000)drawRings2(fctx,x,y,R,true,o);
     if(o.cat==='comet')drawTail(o,x,y);
     const metresToPixels=cam.ppa/(KM_AU*1000);
     const voyagerClose=GFX.models&&o.id==='voyager1'&&metresToPixels>=1.8;
-    if(voyagerClose)drawVoyager(x,y,metresToPixels);
-    else if(!l.sphere)drawMarker(o,x,y,sel);
-    if(sel){fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();if(voyagerClose&&voyagerPreview)fctx.ellipse(x,y,7.5*metresToPixels+6,7*metresToPixels+6,0,0,6.2832);else if(l.sphere&&o._ee&&R>4&&R<6000)fctx.ellipse(x,y,o._ee[0]+6,o._ee[1]+6,-o._ee[2],0,6.2832);else fctx.arc(x,y,l.sphere?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();}
+    if(o!==modelBody){
+      if(voyagerClose)drawVoyager(x,y,metresToPixels);
+      else if(!l.sphere)drawMarker(o,x,y,sel);
+    }else if(voyagerClose)drawVoyagerRuler(x,y,metresToPixels);
+    if(sel){fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();if(voyagerClose&&(voyagerPreview||o===modelBody))fctx.ellipse(x,y,7.5*metresToPixels+6,7*metresToPixels+6,0,0,6.2832);else if(l.sphere&&o._ee&&R>4&&R<6000)fctx.ellipse(x,y,o._ee[0]+6,o._ee[1]+6,-o._ee[2],0,6.2832);else fctx.arc(x,y,l.sphere?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();}
     if(voyagerClose)continue;
     if(l.sphere&&R>Math.min(W,H)*.34&&!sel)continue;
     if(l.sphere&&R>Math.min(W,H)*.34)continue;
@@ -3776,6 +3874,7 @@ cv.addEventListener('wheel',tourStop,{passive:true});
 // ---- нижняя док-панель и меню «⋯» ----
 function showDock(m){
   if(dockMode==='model'&&m!=='model')leaveNasaModel();
+  if(m!==null&&mapModel)clearMapModel();
   $('nasaPage').hidden=m!=='model';
   document.body.classList.toggle('model-view',m==='model');
   $('evOpen').hidden=m!==null;
@@ -4112,7 +4211,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
    +'<button class="tg" id="sHdr"><span class="st"><b>Широкий цвет и HDR</b><i id="hdrNote"></i></span></button>'
    +'<button class="tg" id="sFps"><span class="st"><b>Счётчик FPS</b><i>Кадры в секунду и время кадра поверх экрана</i></span></button>'
    +'</div></div>'
-   +'<div class="mh">3D-модели</div><div class="grp"><button class="tg" id="sModels" role="switch"><span class="st"><b>Показывать 3D-модели</b><i>Просмотр моделей в карточках и вид «Вояджера‑1» при приближении</i></span></button>'
+   +'<div class="mh">3D-модели</div><div class="grp"><button class="tg" id="sModels" role="switch"><span class="st"><b>Показывать 3D-модели</b><i>При приближении карта показывает модель выбранного тела, если она есть</i></span></button>'
    +'</div>';
   const mh=[...setp.querySelectorAll('.mh')].find(e=>e.textContent==='Карта');
   while(blk.firstChild)setp.insertBefore(blk.firstChild,mh||null);
@@ -6043,10 +6142,11 @@ let simFrame=0;
 function simLoop(now){
   if(!simRun)return;
   if(GLX.lost||GFX.skip(now)){simFrame=requestAnimationFrame(simLoop);return;}
-  // динамическое разрешение: держим не менее ~55 кадров/с, снижая число пикселей
+  // A deliberate FPS limit is not a sign of insufficient rendering performance.
+  const slowFrame=Math.max(19.5,GFX.lim?1160/GFX.lim:0);
   {const raw=GFX.sl?now-GFX.sl:16;GFX.sl=now;if(raw<250){GFX.se+=(raw-GFX.se)*.1;
    if(GFX.cool>0)GFX.cool--;
-   else if(!GFX.res&&!GFX.simQ&&GFX.se>19.5&&GFX.simScale>.32){GFX.simScale=Math.max(.32,GFX.simScale*.82);GFX.cool=30;GFX.se=16;try{glSize();}catch(_){}}
+   else if(!GFX.res&&!GFX.simQ&&GFX.se>slowFrame&&GFX.simScale>.32){GFX.simScale=Math.max(.32,GFX.simScale*.82);GFX.cool=30;GFX.se=16;try{glSize();}catch(_){}}
    else if(!GFX.res&&!GFX.simQ&&GFX.se<13.5&&GFX.simScale<1&&!GFX.lim){GFX.simScale=Math.min(1,GFX.simScale*1.12);GFX.cool=120;try{glSize();}catch(_){}}}}
   const dt=Math.max(0,Math.min(.1,(now-simLast)/1000||.016));simLast=now;
   if(CAM.auto&&simId==='form'){ // автокамера плавно сближается и опускается к диску, без скачков
@@ -6850,7 +6950,7 @@ Object.assign(I18N.en,{
 'Показывать 3D-модели':'Show 3D models',
 'Отдалить':'Zoom out',
 'Приблизить':'Zoom in',
-'Просмотр моделей в карточках и вид «Вояджера‑1» при приближении':'Models in object details and the Voyager 1 close-up',
+'При приближении карта показывает модель выбранного тела, если она есть':'Show the selected body’s model when zoomed in, where available',
 'Оформление, графика и данные приложения':'Appearance, graphics and app data',
 'Карты и 3D-модели доступны офлайн после загрузки. Сеть нужна для восстановления или обновления файлов.':'Downloaded maps and 3D models work offline. Connect to restore or update files.',
 'Материалы NASA и текстуры':'NASA models and textures','Проверить и скачать файлы':'Check and download files','Перезапустить приложение':'Restart app','Назад':'Back'});
