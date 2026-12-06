@@ -1,0 +1,24 @@
+{
+  "155": {
+    "ru": [
+      "Исправлена проверка файлов 3D-моделей на iPhone, добавлены запасные пути загрузки"
+    ],
+    "en": [
+      "Fixed 3D model file verification on iPhone and added fallback loading paths"
+    ]
+  },
+  "156": {
+    "ru": [
+      "Окно обновления: видно, что изменилось, можно обновить или пропустить",
+      "Пропущенное обновление можно установить позже в настройках",
+      "На карте появилась метка «3D-модель NASA», когда вместо текстуры показана модель",
+      "Облегчена сборка Windows"
+    ],
+    "en": [
+      "Update window: see what changed, then update or skip",
+      "A skipped update can be installed later in Settings",
+      "A \"NASA 3D model\" label now appears on the map when a model replaces the texture",
+      "Lighter Windows build"
+    ]
+  }
+}
