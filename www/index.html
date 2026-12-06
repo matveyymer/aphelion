@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=160;
+window.__V=162;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -768,7 +768,6 @@ html.hc #musp .msheet button.mx,html.hc #musp .mp button.mic{outline:1.5px solid
 html.rt #musp .msheet button.mx,html.rt #musp .mp button.mic{background:rgba(var(--mfc),.16)!important;color:rgb(var(--mfc))!important}
 @media(min-width:701px){
  #musp .msheet{transition:padding .45s cubic-bezier(.2,.9,.25,1)}
- body:not(.sbc) #musp .msheet{padding-left:calc(var(--sbw) + 40px);padding-right:calc(var(--sbw) + 40px)}
 }
 
 /* v107: заголовки, универсальный доступ в музыке, кнопка «О симуляции» */
@@ -863,7 +862,20 @@ html[data-theme=light] #updDlg .ud-card{background:rgba(255,255,255,.95)}
  html #dock{bottom:auto;height:auto;padding-bottom:10px}
 }
 @media(orientation:landscape) and (max-height:560px) and (pointer:coarse){
- body:not(.sbc) #setp{padding-left:calc(var(--sbw) + max(12px,var(--sal)) + 12px)!important}
+}
+
+/* боковая панель не должна перекрывать верхние панели: вкладки симуляций и шапка библиотеки сдвигаются вместе с ней */
+@media(min-width:701px){
+ #simtop{transition:left .45s cubic-bezier(.2,.9,.25,1),max-width .45s}
+ body.sbc #simtop{left:calc(50% + 31px);max-width:calc(100% - 94px)}
+ body.sbc #musp .mtop{left:calc(50% + 31px);width:min(560px,calc(100% - 94px))!important}
+}
+
+/* боковая панель открывается поверх содержимого на всех экранах, а не сдвигает его */
+@media(min-width:701px){
+ #dock{z-index:8}
+ html body #bottom #sbtog{z-index:9}
+ html:not(.rt):not(.hc) #dock{-webkit-backdrop-filter:blur(40px) saturate(1.5);backdrop-filter:blur(40px) saturate(1.5);background-color:rgba(12,15,24,.78)}
 }
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
@@ -921,7 +933,6 @@ html[data-theme=light] #nasaPage{background:#dde2ec}
 body.model-view :is(#top,#info,#rail,#tools,#cmp,#cap,#sbtog-dummy){display:none!important}
 @media(min-width:701px){
   #nasaPage{padding-bottom:calc(var(--sab) + 16px)}
-  body:not(.sbc) #nasaPage{padding-left:calc(var(--sbw) + max(24px,var(--sal)))}
 }
 </style>
 <section id="nasaPage" aria-labelledby="nasaTitle" hidden>

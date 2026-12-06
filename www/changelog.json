@@ -60,5 +60,21 @@
       "Gas giants outside the Solar System now look different by temperature: tan ammonia, pale water-cloud, deep blue, dark hot Jupiters and glowing ultra-hot ones",
       "Hot and cold Neptunes have their own colors; some giants got storm spots"
     ]
+  },
+  "161": {
+    "ru": [
+      "Вкладки симуляций не перекрываются кнопкой скрытия панели"
+    ],
+    "en": [
+      "Simulation tabs no longer collide with the sidebar toggle"
+    ]
+  },
+  "162": {
+    "ru": [
+      "Боковая панель теперь открывается поверх содержимого на всех экранах (настройки, музыка, симуляции), а не сдвигает его"
+    ],
+    "en": [
+      "The sidebar now opens over the content on every screen (settings, music, simulations) instead of pushing it"
+    ]
   }
 }
