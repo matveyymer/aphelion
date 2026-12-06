@@ -276,3 +276,29 @@ test('simulation zoom stays outside the scene and reverses smoothly',()=>{
   assert.equal(CAM.dist,120);
   assert.ok(Math.abs(CAM.fov-.8)<1e-12);
 });
+
+test('SOHO blends continuously from the last Horizons vector to the orbital fallback',()=>{
+  const track=JSON.parse(readFileSync(new URL('../www/ephem/spacecraft.json',import.meta.url),'utf8')).tracks.soho;
+  const blend=runInNewContext(section('function blendCraftBoundary(', '// The relative Moon')+'\nblendCraftBoundary');
+  const end=track.first+track.step*(track.states.length-1);
+  const state=track.states.at(-1),fallback=[-.9,.5,.01],dt=1/86400;
+  const actual=Array.from(blend(track,end+dt,fallback));
+  const expected=state.slice(0,3).map((x,i)=>x+dt*state[i+3]);
+  assert.ok(Math.hypot(...actual.map((x,i)=>x-expected[i]))<1e-10);
+  assert.equal(blend(track,end+7,fallback),fallback);
+});
+
+test('the eclipse calendar includes all NASA solar and lunar events for 2027',()=>{
+  const end=html.indexOf('</script>',html.indexOf('G.AphEvents='));
+  const start=html.lastIndexOf('<script>',html.indexOf('G.AphEvents='))+8;
+  const window={};
+  runInNewContext(html.slice(start,end),{window});
+  const events=window.AphEvents.list(Date.UTC(2027,0,1),Date.UTC(2028,0,1),['eclipse']);
+  assert.deepEqual(Array.from(events,e=>[new Date(e.t).toISOString(),e.title.en]),[
+    ['2027-02-06T15:59:32.000Z','Annular solar eclipse'],
+    ['2027-02-20T23:12:50.000Z','Penumbral lunar eclipse'],
+    ['2027-07-18T16:02:53.000Z','Penumbral lunar eclipse'],
+    ['2027-08-02T10:06:34.000Z','Total solar eclipse'],
+    ['2027-08-17T07:13:43.000Z','Penumbral lunar eclipse']
+  ]);
+});
