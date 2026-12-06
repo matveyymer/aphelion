@@ -1,0 +1,31 @@
+TRAPPIST-1 Image assets for 3d applications
+
+Surface maps based on artwork developed for NASA's Spitzer/Kepler TRAPPIST-1 press release from February 2018 are linked below. These assets are provided as a convenience for developing things like 3D models of the TRAPPIST-1 system for digital planetarium scenarios.
+
+These assets are being provided without support but are freely available for use. Each planet (b-h) comes with a color map, and many have additional channels available, depending on the nature of the surface.
+
+For planets with clouds, a separate set of transparency maps are provided for mapping to a slightly larger sphere encompassing the planet.
+
+Rendered artwork was made using an orange-tinted light simulating the color temperature of the TRAPPIST-1 star. The original renders were made with the center of these surface maps being the side facing the star (though the orientation is only significant for TRAPPIST-1f).
+
+Channels provided are:
+
+- color (overall color map, available for all planets)
+- height (simple greyscale channel used for bump texturing)
+- normal (3-channel vector map used for bump texturing)
+- specular (amount of specular highlights)
+- trans (alpha channel defining cloud transparancies)
+
+- color+clouds (clouds baked onto surface for single-layer objects)
+
+There is also a subfolder called 'TRAPPIST Color Adjusted' that has versions of all the single layer surface 'color+clouds' maps that have been adjusted to reflect the color temperature of the cool TRAPPIST-1 star. These can be used where the lighting defaults to white and can't be adjusted.
+
+Credit for planet maps: NASA/JPL-Caltech/R. Hurt, T. Pyle (IPAC)
+
+A starmap of the sky as seen from the location of TRAPPIST-1 is also available,  credit to: Extended Hipparcos (XHIP) and Gliese-Jahreiss stars/Dan Tell, California Academy of Sciences. It is provided in equirectangular projection as well as a rendered region around Orion suitable for backdrops. 
+
+Reference rendered artwork, and a link back to this resource directory, may be found at http://www.spitzer.caltech.edu/trappist-1
+
+14-Feb-2018: Added color+clouds maps as well as color-adjusted maps
+
+

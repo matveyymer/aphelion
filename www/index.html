@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=145;
+window.__V=146;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -871,6 +871,15 @@ html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:
   <header><button id="evPrefs" class="panel" data-page="prefs"></button><nav class="panel" id="evNav"><button data-page="events"></button><button data-page="news"></button></nav><button id="evClose" class="panel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></header>
   <main><h1 id="evTitle"></h1><section id="events"></section><section id="news" hidden aria-live="polite"></section><section id="prefs" hidden></section></main>
 </dialog>
+<style>
+#nasaDialog{background:#080b10;color:#f5f7fa;border:1px solid #343940;border-radius:22px;padding:16px;width:min(88vw,820px);max-height:85dvh}
+#nasaDialog header{display:flex;align-items:center;gap:14px}#nasaDialog h2{font:600 20px var(--f-body)}
+#nasaDialog button{border-radius:50%;width:44px;height:44px;color:inherit;background:#242831}
+#nasaStage model-viewer{width:100%;height:min(58vh,560px);touch-action:pan-y}
+#nasaCredit,#nasaStatus{font:14px var(--f-body);color:#c3ccd8}
+#assetReload[hidden]{display:none!important}
+</style>
+<dialog id="nasaDialog" aria-labelledby="nasaTitle"><header><button aria-label="Назад">‹</button><h2 id="nasaTitle"></h2></header><div id="nasaStage"></div><p id="nasaStatus" aria-live="polite"></p><p id="nasaCredit"></p></dialog>
 <div id="top" class="ui">
   <div id="title" class="panel"><h1>Солнечная система</h1><div class="sub" id="viewsub">Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.</div></div>
   <div id="clock" class="panel"><span id="date"></span></div>
@@ -2190,6 +2199,14 @@ void main(){
  vec3 col=vec3(.5);vec3 nn=n;float spec=0.;float emit=0.;float rim=0.;float night=0.;vec3 nlc=vec3(0.);
  if(uK==0){ // звезда: поверхность не видна, только гладкий диск с потемнением к краю, у центра почти белый (как в телескопе)
   float mu=z;col=mix(uC1,uC2,pow(mu,.6));col=mix(col,vec3(1.),pow(mu,2.5)*.6);col*=1.-.65*(1.-mu);col*=1.2*(1.+detail*.19*mu);emit=1.;
+ }else if(uTm==2){ // каменные тела с настоящей картой: рельеф берётся из яркости карты
+  vec2 uv=vec2(fract(lon/6.2831853+.5),.5-asin(clamp(lat,-1.,1.))/3.1415927);vec3 tc=txp(uTx,uv,lat);
+  // у полюсов равнопромежуточная карта сжимается в точку и даёт лучевые полосы: к полюсу переходим к усреднённому цвету широты с мелким шумом
+  float pw=0.;
+  if(pw>0.){vec3 av=textureLod(uTx,vec2(.37,uv.y),7.).rgb;tc=mix(tc,av*(.88+.24*vn(p*60.)),pw);}
+  col=tc*1.12;float h=dot(tc,vec3(.33));
+  float mg=6.2832/float(textureSize(uTx,0).x)*uR; // при увеличении производные карты ступенчатые (блоки 2×2) — рельеф ослабляем, мелочь добавляет шум
+  nn=normalize(n-vec3(dFdx(h),dFdy(h),0.)*uR*.011*clamp(1.5/mg,.04,1.)*(1.-pw));rim=.6;
  }else if(uK==2&&uTm==3){ // газовые планеты с настоящей картой: процедурный шум не считается
   rim=1.;
  }else if(uK==2){ // газовые планеты и Венера
@@ -2250,14 +2267,6 @@ void main(){
   col=mix(col,vec3(1.,.98,.9),smoothstep(.7,.9,fbm(p*12.))*.35);col*=1.+.28*detail;
  }else if(uK==5){ // Титан
   float t=fbm(vec3(p.x*2.,lat*5.,p.z*2.));col=mix(uC1,uC2,t);col*=.92+.1*fbm(p*10.)+.13*detail;rim=1.;
- }else if(uTm==2){ // каменные тела с настоящей картой: рельеф берётся из яркости карты
-  vec2 uv=vec2(fract(lon/6.2831853+.5),.5-asin(clamp(lat,-1.,1.))/3.1415927);vec3 tc=txp(uTx,uv,lat);
-  // у полюсов равнопромежуточная карта сжимается в точку и даёт лучевые полосы: к полюсу переходим к усреднённому цвету широты с мелким шумом
-  float pw=0.;
-  if(pw>0.){vec3 av=textureLod(uTx,vec2(.37,uv.y),7.).rgb;tc=mix(tc,av*(.88+.24*vn(p*60.)),pw);}
-  col=tc*1.12;float h=dot(tc,vec3(.33));
-  float mg=6.2832/float(textureSize(uTx,0).x)*uR; // при увеличении производные карты ступенчатые (блоки 2×2) — рельеф ослабляем, мелочь добавляет шум
-  nn=normalize(n-vec3(dFdx(h),dFdy(h),0.)*uR*.011*clamp(1.5/mg,.04,1.)*(1.-pw));rim=.6;
  }else{ // каменные и ледяные тела
   p+=uSeed;
   float h=rockH(p,footprint,detail);
@@ -2318,6 +2327,213 @@ void main(){
  oC=vec4(lit*edge,edge);
 }`;
 let GLP=null,GLU={},GLB=null,GLGEN=0;
+// The OTA HTML carries the asset index, so older installations can restore the same files.
+const MEDIA_INDEX={
+  "models/67p.glb": "ffa6bfa18ec4152f47c3de541589305c323259337a7fb28b794feba2e68ead50",
+  "models/ariel.glb": "9b877c60b4db97214b365fee093f2ce6eb4d1fd84fcecb7fd1d6550dc0c7e893",
+  "models/c55e.glb": "88a6ba45e77bf69711372c9ed3f92e5711724afed18f163d8be3b10b0dc3dc49",
+  "models/callisto.glb": "2fd852b9fa767670001caf29b15b0f496a32aa1c65c9d54b16d93b8d94f18e09",
+  "models/ceres.glb": "bd36d924d2d58b7aa3ead302121593670b72657c2a8921dfa926fc0a5472bc1e",
+  "models/charon.glb": "363f1912dd21aa3ec883a0bf9055dbb758ded53ac9a62a02dce8f9918e2f881f",
+  "models/deimos.glb": "18a5e50200ec20b09aeed40516549e5b13368122373ab458cecb80f5218250ad",
+  "models/dione.glb": "3982144d921e42f06d0fb73770766b047fd0ca1fbec5bc11cc4333529274ea81",
+  "models/earth.glb": "330916dbf9eb72946d038c3bbbd594c5ca2118fecae05fd7236aa79f8475ec75",
+  "models/enceladus.glb": "e8b3dc6b85d2ac9fca958c551cf2077512c37d74a0359834db770d857f7cb98d",
+  "models/eris.glb": "5525440121fb03c3411778495ae9297324c326c1399cbd4280421e1b5bb4b08c",
+  "models/europa.glb": "edcb16b6f950c37ea901af0ea4b4b785d6e988d70b7d614f8c714e65cd865a89",
+  "models/ganymede.glb": "7b244d37788c525cf3abb0770788e9fc2b11572b08643ed2aac577eeea95b792",
+  "models/haumea.glb": "36d624caab0be25a0cd93c8984473b171f143683aa7b689a6cb865c418da8ba2",
+  "models/hyperion.glb": "9dc58d8f85f2fd7e37c5ae1b283d961a4e5316739a569c5a41e0a0c9000ebb8d",
+  "models/iapetus.glb": "40818194fe41e29324b771e018d9eccfe12f74e98d61dcf0d8574e2da0d02f0e",
+  "models/io.glb": "40f2a8dbc02d4a5c3975a964d2667c69e040aa59d44b8b0775b3333d5a7ce77b",
+  "models/jupiter.glb": "bb908b392558853fa3cbda155d9ecb9c3f7f3dd3b8541ca186db4bf4b9cfa474",
+  "models/makemake.glb": "0aa35bd0e1164fa0368a9b645f3a9a14c5f8ce0cacafa27397a013c97a7537d2",
+  "models/mars.glb": "fbbc4c5f8b5b739e848ad7f7e76764cd6165ece0b836869236aef4f568ca6a85",
+  "models/mercury.glb": "5ec105f3562397f553fc161464a98d97c47677f68a728d52664967216f1f567d",
+  "models/mimas.glb": "5fe72c933d8acaf696a4154af6a3225de34ed87af7617c7db2187b85f26a0183",
+  "models/miranda.glb": "0215b09a9039a15d7305bbeb79c063b64c9fcaba80db331fc7c117de6e09cd79",
+  "models/moon.glb": "ecfaa716f28781e7a5ba6a8a45b25e721ef3e960c410220e199320674db14a9b",
+  "models/neptune.glb": "2c765e426f50eceb69004dbff13b7277613a80221231e52e95af78dc7dd7f44d",
+  "models/oberon.glb": "ea5ba547f8b3279abff9827d961f3231607b9cc3e39c47464196936e452e6c60",
+  "models/phobos.glb": "3139b1972f5fac85df71d030fc890897baa75252360da5e5fe411e5a0016052a",
+  "models/pluto.glb": "e4fee41b2afa2d4162c4dd017eb52041af6fac3b84cb192c04a984a5df04d3a3",
+  "models/proximab.glb": "95897c0153220493a8b8eba72c955d2ba580626007788cb54e2452cca96365b8",
+  "models/rhea.glb": "7ecef56a1dfd59b31743853f9b05f7a181c9a7e548419419f713cea26ae32d95",
+  "models/saturn.glb": "0e993a4b56847702e2f681508bdff39e7d0f3fe85ec8b44b7c4e58fee8956f23",
+  "models/sun.glb": "71e72303b0d1ba830344ff7a636bcc5e99c84f3972486e1d8213c51cc345be3b",
+  "models/tethys.glb": "00c1c3954779cd935adad5cd35bb153f5ca4c2ab2c92b16fa4c88f0fe0b93b7a",
+  "models/titan.glb": "15554437a40b034a93f3f0abe063f9c3a30e6177066d78fa9015791a2aae1615",
+  "models/titania.glb": "33b7f386f61b5a8af68a92a2734fc5845f065cc93b6eaa6c94c2fce7977c230b",
+  "models/triton.glb": "a29534d287549c63ff0a55292516e8a09a709a118503ebc7db373b84cdf939d9",
+  "models/umbriel.glb": "17198fd8200e243a94bed09c9cf8239490e80a3ea83a718057d3511cc94abe1a",
+  "models/uranus.glb": "1b670872c4e1ce80f36074a7fba1ab58266be515c257a9fcf5d330501b3f8376",
+  "models/venus.glb": "494536e9137c4613dcc67feefdd0b83578aef58535c96d1597a208f099950d4d",
+  "models/voyager1.glb": "5338241f2e89e9cfe3ebb82f519b4cad64c97e66883cccba6fdda98667aec731",
+  "models/voyager1.png": "5b87729376aeaa42bde41fb4928041dfa5819513528c918872e41135eb41d788",
+  "tex/ariel.jpg": "74fcdd89d991724cdfa3d128083e0193dbba5fe6512d9750a980532b8085a468",
+  "tex/callisto.jpg": "e9205cae023b0d4c97bc1cbd0f01b0b855bf07b37c1d9a5d8693a5557478a750",
+  "tex/ceres.jpg": "d173a41a445206d97eaf03b6312fe9d2aa9f6a303c0660d3e3f4a652f0927c9c",
+  "tex/charon.jpg": "be3142907b96db9853f32a8173daa9b1ced2e7a3c4599996a018fd10197452af",
+  "tex/clouds.jpg": "f3c5a92ec610f118c21d34e69ac8eaff3fe476505b65ceb93591b21fd638a3b7",
+  "tex/dione.jpg": "c22ac366b7dbec35588478321dc03f93fbb6452eae9e96f5e4a888f0518c5828",
+  "tex/earth.jpg": "a138b5be651de50a4cf67dc2737dc1a802371631f531a7c237cd8bbfb6262e36",
+  "tex/earthnight.jpg": "47a74cdb26391bd40d526b2b32f2111ce7d73283e1f5f8c6c658a7caf34038e2",
+  "tex/enceladus.jpg": "7941a6e7189bff3829ac62af523effca3ffa9c30e51693f9a72424b3afa40c41",
+  "tex/eris.jpg": "afa5fb82130a7bd7bd58ebc480da3589ab6a9ce166ed87325106e3c744e441c8",
+  "tex/europa.jpg": "b32b09d6ae286fb7cf53cedd37021e4a60674af1e2c6e647ea34b4bd320b5b71",
+  "tex/ganymede.jpg": "4940e4412f3acbd9842cd6783e0d6cf653c1137f6e5281a5928eefd5762d6316",
+  "tex/haumea.jpg": "65b726b52b5f4a8ac2cf7d8e4390fc9fa607390925be9997d394727569ab948e",
+  "tex/hi/earth-16k.jpg": "9c496b695a9e506bc68b74290bb706cf8e9df15f1ca94c9f28430209bdfb47fc",
+  "tex/hi/earth.jpg": "88ab060b6e7d241cfc590c69f528fab2b3247b738d40124cb590999a6fe44abc",
+  "tex/hi/jupiter.jpg": "0bd844bf20822c4e3e80882b077859833c0dac44c7e4e1e0cd63d1b1b6d43085",
+  "tex/hi/mars.jpg": "4cc52149924abc6ae507d63032f994e1d42a55cb82c09e002d1a567ff66c23ee",
+  "tex/hi/mercury.jpg": "5c8bd885ae3571c6ba2cd34b3446b9c6d767e314bf0ee8c1d5c147cadd388fc3",
+  "tex/hi/moon.jpg": "d1875bcec83588ca25e4802e576f6bb9f88b39e1e403cb41ff55867419c54796",
+  "tex/hi/saturn.jpg": "0d39a4a490c87c3edabe00a3881a29bb3418364178c79c534fe0986e97e09853",
+  "tex/hi/sun.jpg": "f22b1cfb306ddce72a7e3b628668a0175b745038ce6268557cb2f7f1bdf98b9d",
+  "tex/hi/venus.jpg": "9bc21a50577ed8ac734cda91058724c7a741c19427aa276224ce349351432c5b",
+  "tex/iapetus.jpg": "aba26fb7d22a30dc238725a443f22cb16a18544139f1bc7f2d7b9de2a7f6f7ef",
+  "tex/io.jpg": "33b63716f22b2f885f1041f6e356dfa354f6e0b7cc8cd688c3ce5ae1e8f157fc",
+  "tex/jupiter.jpg": "f1364d9d4f402f4a50954c80fdfca9d2fda781c8ea1289197625e38600d8c0ae",
+  "tex/makemake.jpg": "1f3cb5a9f70b142f87612302dccdce930a16e6637c97f0fcac4342f438366275",
+  "tex/mars.jpg": "c1b221eb3908c65074767de0dd2ac4de31d7509e18629d464d4a2cb2d029f6a6",
+  "tex/mercury.jpg": "7c8a3f983ade20dfe778e7379c6b6836257b795ae0debaaea683f0db986a9fd7",
+  "tex/miranda.jpg": "288a6761881ee49b6d8c0322d8546479f55e8592b4b0be3d89515c045c8bcde6",
+  "tex/moon.jpg": "d71576bda8a5b59031b01f2de3aedfd5897e1957b5fa2b5182508738a53cd17a",
+  "tex/neptune.jpg": "6c4886f3dea0a85181c5d501be1bcb5c08eaec9cf0ad1871fed0268681cd69ec",
+  "tex/oberon.jpg": "17a8627341a2bdf1aae5353845b5c6ed7cddbf0cdebd5bf354370b748b83f990",
+  "tex/pluto.jpg": "d8fb92492256bc229eb3685c7e597f29f4e6266646f7163ec3b5597e1668f0cc",
+  "tex/proximab.jpg": "2d4823e82d5ce5187279371e80c4d20d13298e2c3fbdf5b4e77e19b20dbd9684",
+  "tex/rhea.jpg": "5203dc24f96826fae12b13a33e4e08f07f370d368149de8b72926e2e189bd3b7",
+  "tex/saturn.jpg": "a482bbeec7258ac6b40e6bb0d33c274c0020270a883d053473d3c8f1df37c596",
+  "tex/stars.jpg": "489748a28137bf524ea93bbcfeaa3f34328ba4250c17e225c7b0144c0abf9d01",
+  "tex/sun.jpg": "b7789506225fa352ffa3c706097b107730e2fb01b3f5b0e05783516054653aaf",
+  "tex/t1b.jpg": "333f07cd18e5eb5116f69bd9cfc1ba9f1a0d78169c6331287c784c6d7c243b58",
+  "tex/t1c.jpg": "d85607a7cdb62e002241e82af96d0cbb63fcbd0f21df02912550db1ab0a68f1a",
+  "tex/t1d.jpg": "c7aab30dc7a305d58aab30470016dcd6b7814d1e2307bb82e099181b3014d305",
+  "tex/t1e.jpg": "5d8439d52a2d540315fd7c0dcf58a691438b9e4b758c8e74cabd4a9a7d1abc12",
+  "tex/t1f.jpg": "3cd4d567a65393490bc4983a4ef9fc106980298c434f5b8ff3fa279aaeb746ac",
+  "tex/t1g.jpg": "e2a8fcdef42faae9398bc5474c42b7d09a1f88ad61eaaa0a7f2f9807146adfc9",
+  "tex/t1h.jpg": "68f4207fb6639f03f6562e040197e739eabfff67a127abcc308745e7e74860ec",
+  "tex/tethys.jpg": "c955d07b6ffe3eaa2f29b75e9c6799b9ee8b936cf3901b90ea552c3b114101a5",
+  "tex/titan.jpg": "65156eba431fe411b72650740e6dea35a038262a67b9d865a7348f419bbedb00",
+  "tex/titania.jpg": "d9285285a34014650f37615083812e69ccaf59e7fb959ef77972504150f4d5f6",
+  "tex/triton.jpg": "a49cbc7d145c4ee3bf90cd26b5c786cd674eaf337ce37d95492be6d240ec9897",
+  "tex/umbriel.jpg": "cbf2b9f48dd48c137c90690c49fffbf5ba07caecbf0e8d574ef56887c5765c85",
+  "tex/uranus.jpg": "ff6d6cc2ef5a1caa687e985b71f7817877c61c42babdb068b65bf133a6a2d87b",
+  "tex/venus.jpg": "69418a28341ac49d3e335aa2daf553e49a1e8fd232da96d3d53d929bbbd45ad9",
+  "vendor/model-viewer.min.js": "774edda21e1be2a0934e460ca5943af1fe3f88da130a9f98bd6a9d611576cacf"
+};
+const MODEL_IDS=new Set(Object.keys(MEDIA_INDEX).filter(p=>p.endsWith('.glb')).map(p=>p.split('/').pop().slice(0,-4)));
+const mediaText=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+let mediaDatabase;
+function openMediaDatabase(){
+  if(!mediaDatabase)mediaDatabase=new Promise((resolve,reject)=>{
+    const req=indexedDB.open('aphelion-media',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('files');
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+  return mediaDatabase;
+}
+async function savedMedia(key){
+  const db=await openMediaDatabase();
+  return new Promise((resolve,reject)=>{
+    const req=db.transaction('files').objectStore('files').get(key);
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+}
+async function saveMedia(key,blob){
+  const db=await openMediaDatabase();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('files','readwrite');
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    tx.objectStore('files').put(blob,key);
+  });
+}
+function mediaType(path){
+  if(path.endsWith('.js'))return 'text/javascript';
+  if(path.endsWith('.glb'))return 'model/gltf-binary';
+  return path.endsWith('.png')?'image/png':'image/jpeg';
+}
+async function mediaDigest(bytes){
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+}
+async function localMedia(path){
+  const hash=MEDIA_INDEX[path];
+  const cached=await savedMedia(hash).catch(()=>null);
+  if(cached)return cached;
+  const response=await fetch(path);
+  if(!response.ok)throw Error(path);
+  const bytes=await response.arrayBuffer();
+  if(await mediaDigest(bytes)!==hash)throw Error(path);
+  return new Blob([bytes],{type:mediaType(path)});
+}
+async function remoteMedia(path){
+  const url='https://raw.githubusercontent.com/matveyymer/aphelion/main/www/'+path;
+  const cap=window.Capacitor,http=cap?.isNativePlatform?.()&&cap.Plugins?.CapacitorHttp;
+  let bytes;
+  if(http){
+    const r=await http.get({url,responseType:'arraybuffer',connectTimeout:15000,readTimeout:90000});
+    if(r.status!==200)throw Error('HTTP '+r.status);
+    bytes=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0));
+  }else{
+    const r=await fetch(url,{cache:'no-store'});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    bytes=await r.arrayBuffer();
+  }
+  if(await mediaDigest(bytes)!==MEDIA_INDEX[path])throw Error(mediaText('Версия файла не совпала','File version mismatch')+' · '+path);
+  const blob=new Blob([bytes],{type:mediaType(path)});
+  await saveMedia(MEDIA_INDEX[path],blob);return blob;
+}
+async function updateMedia(){
+  const button=document.getElementById('assetUpdate'),status=document.getElementById('assetStatus');
+  if(button.disabled)return;
+  button.disabled=true;
+  const files=Object.keys(MEDIA_INDEX);
+  try{
+    for(const [i,path] of files.entries()){
+      status.textContent=(i+1)+' / '+files.length+' · '+path.split('/').pop();
+      try{await localMedia(path);}catch(_){await remoteMedia(path);}
+    }
+    status.textContent=mediaText('Файлы готовы к просмотру без сети.','Files are ready for offline viewing.');
+    document.getElementById('assetReload').hidden=false;
+  }catch(e){status.textContent=mediaText('Загрузка прервана. Можно повторить. ','Download interrupted. You can retry. ')+e.message;}
+  finally{button.disabled=false;}
+}
+async function mediaImage(path){
+  const blob=await localMedia(path),url=URL.createObjectURL(blob);
+  try{return await texImage(url);}finally{URL.revokeObjectURL(url);}
+}
+let modelLibrary,modelSession=0;
+async function showNasaModel(body){
+  const dialog=document.getElementById('nasaDialog'),stage=document.getElementById('nasaStage'),status=document.getElementById('nasaStatus');
+  const session=++modelSession;
+  document.getElementById('nasaTitle').textContent=TR(body.name);
+  document.getElementById('nasaCredit').textContent=body.exo||['haumea','eris','makemake'].includes(body.id)?
+    mediaText('NASA · художественная модель','NASA · artist’s concept'):body.id==='67p'?'Rosetta / OSIRIS · NASA PDS / ESA':mediaText('3D-модель NASA','NASA 3D model');
+  stage.replaceChildren();status.textContent=mediaText('Загрузка модели…','Loading model…');dialog.showModal();
+  try{
+    if(!modelLibrary)modelLibrary=(async()=>{
+      const url=URL.createObjectURL(await localMedia('vendor/model-viewer.min.js'));
+      try{await import(url);}finally{URL.revokeObjectURL(url);}
+    })().catch(e=>{modelLibrary=null;throw e;});
+    await modelLibrary;
+    const blob=await localMedia('models/'+body.id+'.glb');
+    if(session!==modelSession)return;
+    const model=document.createElement('model-viewer'),url=URL.createObjectURL(blob);
+    dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
+    model.alt=TR(body.name);model.setAttribute('camera-controls','');model.setAttribute('interaction-prompt','none');
+    model.addEventListener('load',()=>{if(session===modelSession)status.textContent='';});
+    model.addEventListener('error',()=>{if(session===modelSession)status.textContent=mediaText('Не удалось отобразить модель. Проверьте поддержку WebGL.','Could not render the model. Check WebGL support.');});
+    model.src=url;stage.append(model);
+  }catch(e){if(session===modelSession)status.textContent=mediaText('Восстановите файлы в настройках материалов.','Restore the files in media settings.');}
+}
+const nasaDialog=document.getElementById('nasaDialog');
+nasaDialog.querySelector('button').onclick=()=>nasaDialog.close();
+nasaDialog.addEventListener('close',()=>{modelSession++;document.getElementById('nasaStage').replaceChildren();});
+
 function initGL(){
   if(!GL)return false;
   const sh=(t,s)=>{const o=GL.createShader(t);GL.shaderSource(o,s);GL.compileShader(o);if(!GL.getShaderParameter(o,GL.COMPILE_STATUS)){console.warn(GL.getShaderInfoLog(o));return null;}return o;};
@@ -2334,14 +2550,14 @@ function initGL(){
   GL.uniform1i(GLU.uMap,0);
   GL.uniform1i(GLU.uTx,1);GL.uniform1i(GLU.uTx2,2);GL.uniform1i(GLU.uTx3,3);
   const generation=GLGEN;
-  for(const k of TEXFILES){const im=new Image();im.onload=()=>{
+  for(const k of TEXFILES){mediaImage('tex/'+k+'.jpg').then(im=>{
     if(generation!==GLGEN||GL.isContextLost())return;
     const tx=GL.createTexture();GL.activeTexture(GL.TEXTURE1);GL.bindTexture(GL.TEXTURE_2D,tx);
     GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL,false);
     GL.texImage2D(GL.TEXTURE_2D,0,GL.RGBA,GL.RGBA,GL.UNSIGNED_BYTE,im);GL.generateMipmap(GL.TEXTURE_2D);
     GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MIN_FILTER,GL.LINEAR_MIPMAP_LINEAR);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_MAG_FILTER,GL.LINEAR);
     GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_S,GL.REPEAT);GL.texParameteri(GL.TEXTURE_2D,GL.TEXTURE_WRAP_T,GL.CLAMP_TO_EDGE);
-    GL.activeTexture(GL.TEXTURE0);TEXS[k]=tx;TEXSIZE[k]=im.naturalWidth;};im.src='tex/'+k+'.jpg';}
+    GL.activeTexture(GL.TEXTURE0);TEXS[k]=tx;TEXSIZE[k]=im.naturalWidth;}).catch(()=>{});}
   GLB=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,GLB);
   GL.bufferData(GL.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),GL.STATIC_DRAW);
   const loc=GL.getAttribLocation(p,'aP');GL.enableVertexAttribArray(loc);GL.vertexAttribPointer(loc,2,GL.FLOAT,false,0,0);
@@ -2354,21 +2570,10 @@ function spinOf(b){
   if(b.mode==='moon'&&b.th!==undefined&&!CHAOTIC_SPIN.has(b.id))return b.th+(b.ph||0);
   return b.ph||0;
 }
-const TEXFILES=['earth','clouds','earthnight','moon','mars','mercury','neptune','sun','uranus','venus','jupiter','saturn','ceres','haumea','makemake','eris'],TEXS={};
+const TEXFILES=['t1b','t1c','t1d','t1e','t1f','t1g','t1h',"ariel", "callisto", "charon", "dione", "enceladus", "europa", "ganymede", "iapetus", "io", "miranda", "oberon", "pluto", "proximab", "rhea", "tethys", "titan", "titania", "triton", "umbriel"].concat(['earth','clouds','earthnight','moon','mars','mercury','neptune','sun','uranus','venus','jupiter','saturn','ceres','haumea','makemake','eris']),TEXS={};
 // The local maps are the offline tier. Large or higher-resolution maps load on demand.
 const TEXH={},TEXHS={},TEXHL=[],TEXSIZE={};
-const WIKIMEDIA_TEXTURES='https://upload.wikimedia.org/wikipedia/commons/';
-const HIG={
-  mercury:[8192,'2/27/Solarsystemscope_texture_8k_mercury.jpg'],
-  venus:[8192,'1/1c/Solarsystemscope_texture_8k_venus_surface.jpg'],
-  earth:[8192,'0/04/Solarsystemscope_texture_8k_earth_daymap.jpg'],
-  moon:[8192,'d/d1/Solarsystemscope_texture_8k_moon.jpg'],
-  mars:[8192,'7/70/Solarsystemscope_texture_8k_mars.jpg'],
-  jupiter:[4096,'5/5e/Solarsystemscope_texture_8k_jupiter.jpg'],
-  saturn:[4096,'1/1e/Solarsystemscope_texture_8k_saturn.jpg'],
-  sun:[4096,'a/a4/Solarsystemscope_texture_8k_sun.jpg']
-};
-const EARTH16='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/july/world.topo.bathy.200407.3x21600x10800.jpg';
+const HIG={mercury:8192,venus:8192,earth:8192,moon:8192,mars:8192,jupiter:4096,saturn:4096,sun:4096};
 function texHiOn(){
   if(GFX.tex===1||(typeof simRun!=='undefined'&&simRun)||!GL||GL.isContextLost())return false;
   return GFX.tex>=2||(matchMedia('(pointer:fine)').matches&&innerWidth>=900&&GL.getParameter(GL.MAX_TEXTURE_SIZE)>=8192);
@@ -2382,7 +2587,7 @@ function memLow(){
   return b<=667?2:b<=736?2:b<=812?3:b<=844?4:b<=852?6:b<=874?8:b<=896?3:b<=926?4:b<=932?6:8;
 }
 function texWidth(id,radius){
-  const limit=GL.getParameter(GL.MAX_TEXTURE_SIZE),memory=navigator.deviceMemory||0,src=HIG[id][0];
+  const limit=GL.getParameter(GL.MAX_TEXTURE_SIZE),memory=navigator.deviceMemory||0,src=HIG[id];
   const desktop=matchMedia('(pointer:fine)').matches,mode=GFX.tex===2?3:GFX.tex;
   if(mode===4)return Math.min(src,limit,4096);                 // «Быстро»: не выше 4K везде
   if(mode===0&&!desktop)return 0;                              // «Авто» на телефоне: карты из комплекта
@@ -2415,8 +2620,7 @@ async function texHiReq(id,radius,fallback=false){
   let bitmap,tx;
   try{
     const local='tex/hi/'+id+(width===16384?'-16k':'')+'.jpg';
-    const remote=width===16384?EARTH16:WIKIMEDIA_TEXTURES+HIG[id][1];
-    let im=await texImage(local).catch(()=>texImage(remote,true));
+    let im=await mediaImage(local);
     if(!current())return;
     if(im.naturalWidth>width){
       const height=Math.round(im.naturalHeight*width/im.naturalWidth);
@@ -2454,8 +2658,9 @@ async function texHiReq(id,radius,fallback=false){
     request.loading=false;
   }
 }
-const TEXMAP={sun:4,earth:1,moon:2,mars:2,mercury:2,venus:3,uranus:3,neptune:3,jupiter:3,saturn:3,ceres:2,haumea:2,makemake:2,eris:2};
-const TEXFICT={ceres:1,haumea:1,makemake:1,eris:1}; // условные художественные карты: реальных снимков поверхности нет
+const NASA_MAPS=['t1b','t1c','t1d','t1e','t1f','t1g','t1h',"ariel", "callisto", "ceres", "charon", "dione", "enceladus", "europa", "ganymede", "iapetus", "io", "miranda", "oberon", "pluto", "proximab", "rhea", "tethys", "titan", "titania", "triton", "umbriel"];
+const TEXMAP={...Object.fromEntries(NASA_MAPS.map(id=>[id,2])),sun:4,earth:1,moon:2,mars:2,mercury:2,venus:3,uranus:3,neptune:3,jupiter:3,saturn:3,ceres:2,haumea:2,makemake:2,eris:2};
+const TEXFICT={haumea:1,makemake:1,eris:1}; // условные художественные карты: реальных снимков поверхности нет
 // Реальные оси вращения (J2000): направление полюса в эклиптических координатах переводится в систему шейдера
 // (x вправо, y вверх = нормаль к орбитам, z к зрителю), поэтому наклон и сезоны у всех тел настоящие
 const AXN={};
@@ -2942,80 +3147,22 @@ function drawGlowSun(x,y,R,rgb){rgb=rgb||'255,190,80';
     ctx.restore();}
   if(R<5){ctx.fillStyle='rgba(255,250,240,.85)';ctx.beginPath();ctx.arc(x,y,1.8,0,6.2832);ctx.fill();}
 }
-// Schematic geometry in metres, with a 3.66 m high-gain dish.
-function buildVoyagerGeometry(){
-  const parts=[];
-  const face=(points,color)=>parts.push({points,color});
-  const rod=(a,b,color)=>face([a,b],color);
-  function ring(radius,height,count){
-    return Array.from({length:count},(_,i)=>{
-      const angle=i*2*Math.PI/count;
-      return [radius*Math.cos(angle),radius*Math.sin(angle),height];
-    });
-  }
-  function shell(lower,upper,colors){
-    for(let i=0;i<lower.length;i++){
-      const next=(i+1)%lower.length;
-      face([lower[i],lower[next],upper[next],upper[i]],colors[Math.floor(i*colors.length/lower.length)]);
-    }
-  }
-  const base=ring(.88,-.72,10),top=ring(.88,-.12,10);
-  shell(base,top,['#ae935c','#706347','#514738','#c8ac71']);
-  face(top,'#a59474');
-  let rim=ring(.04,0,32);
-  for(let band=1;band<=5;band++){
-    const r=band/5,next=ring(1.83*r,.53*r*r,32);
-    shell(rim,next,['#e1e0d8','#cecec6','#b8bbb7','#d3d4cf']);
-    rim=next;
-  }
-  for(let i=0;i<3;i++)rod(rim[Math.floor(i*32/3)],[0,0,1.22],'#858b88');
-  face(ring(.14,1.22,10),'#c2ba9f');
-  // Magnetometer mast, with two tapering rails and alternating braces.
-  for(let i=0;i<12;i++){
-    const x=1+i,w=.17*(1-i/16),v=.17*(1-(i+1)/16);
-    rod([x,-w,-.42],[x+1,-v,-.42],'#baac89');
-    rod([x,w,-.42],[x+1,v,-.42],'#998f77');
-    rod([x,i%2?w:-w,-.42],[x+1,i%2?-v:v,-.42],'#bcb29d');
-  }
-  // Instrument platform and the separate generator boom.
-  rod([0,-.7,-.45],[0,-2.7,-.6],'#c4bfae');
-  face([[-.45,-2.4,-.55],[.5,-2.4,-.55],[.5,-3.1,-.55],[-.45,-3.1,-.55]],'#a49b86');
-  rod([-.6,0,-.5],[-2.4,0,-.5],'#bba787');
-  for(let i=0;i<3;i++){
-    const x=-2.2-i*.48;
-    face([[x,0,-.22],[x-.42,0,-.22],[x-.42,0,-.8],[x,0,-.8]],'#857c68');
-  }
-  return parts;
-}
-let voyagerGeometry;
+let voyagerPreview=null,voyagerRequested=false;
 function drawVoyager(x,y,scale){
-  voyagerGeometry??=buildVoyagerGeometry();
-  const angle=.73,tilt=.65+(typeof TS==='number'?TS*.45:0);
-  const project=([a,b,h])=>{
-    const u=a*Math.cos(angle)-b*Math.sin(angle),v=a*Math.sin(angle)+b*Math.cos(angle);
-    return [u,v*Math.sin(tilt)-h*Math.cos(tilt),v*Math.cos(tilt)+h*Math.sin(tilt)];
-  };
-  const c=fctx;
-  const parts=voyagerGeometry.map(({points,color})=>{
-    const p=points.map(project);
-    return {p,color,depth:p.reduce((sum,v)=>sum+v[2],0)/p.length};
-  }).sort((a,b)=>a.depth-b.depth);
-  c.save();c.translate(x,y);c.scale(scale,scale);
-  for(const {p,color} of parts){
-    c.beginPath();c.moveTo(p[0][0],p[0][1]);
-    for(const v of p.slice(1))c.lineTo(v[0],v[1]);
-    if(p.length>2){c.closePath();c.fillStyle=color;c.fill();}
-    c.lineWidth=p.length>2?.45/scale:Math.max(.032,.8/scale);
-    c.strokeStyle=color;c.stroke();
+  if(!voyagerRequested){
+    voyagerRequested=true;
+    mediaImage('models/voyager1.png').then(im=>voyagerPreview=im).catch(()=>{});
   }
-  c.restore();
+  if(!voyagerPreview){drawMarker(byId.voyager1,x,y,true);return;}
+  // Orthographic render of the packaged NASA GLB, 32 metres across.
+  const size=32*scale;
+  fctx.drawImage(voyagerPreview,x-size/2,y-size/2,size,size);
   if(scale<4)return;
   const bx=x-2*scale,by=y+3.4*scale;
-  c.save();c.strokeStyle=c.fillStyle='#d6dce1';c.lineWidth=1;
-  c.beginPath();c.moveTo(bx,by-4);c.lineTo(bx,by);c.lineTo(bx+scale,by);c.lineTo(bx+scale,by-4);c.stroke();
-  c.textAlign='left';c.font='12px system-ui';c.fillText(document.documentElement.lang==='en'?'1 m':'1 м',bx,by+15);c.restore();
+  fctx.save();fctx.strokeStyle=fctx.fillStyle='#d6dce1';fctx.lineWidth=1;
+  fctx.beginPath();fctx.moveTo(bx,by-4);fctx.lineTo(bx,by);fctx.lineTo(bx+scale,by);fctx.lineTo(bx+scale,by-4);fctx.stroke();
+  fctx.textAlign='left';fctx.font='12px system-ui';fctx.fillText(mediaText('1 м','1 m'),bx,by+15);fctx.restore();
 }
-
 function drawMarker(o,x,y,sel){
   const c=o.cat==='planet'||o.cat==='moon'?o.color:CATCOL[o.cat]||o.color;
   fctx.fillStyle=c;fctx.strokeStyle=c;
@@ -3229,9 +3376,12 @@ function renderInfo(b){
   if(!b.isCraft)h+=row('Диаметр',Math.round(b.rkm*2).toLocaleString('ru-RU')+' км');
   if(b.day)h+=row('Сутки',b.day);
   if(b.moons)h+=row('Спутники',b.moons);
-  h+='</dl><p>'+b.text+'</p>'+(TEXFICT[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура условная, художественная (Solar System Scope, CC BY 4.0): настоящей карты поверхности с такой детализацией нет.</p>':TEXMAP[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура: Solar System Scope, NASA (CC BY 4.0)</p>':'<p style="font-size:11.5px;opacity:.6">Внешний вид сгенерирован процедурно: это не фотография, реальных снимков поверхности для этого тела в приложении нет.</p>')+'<p><a href="'+wikiHref(b)+'" target="_blank" rel="noopener">Читать в Википедии</a></p>';
+  h+='</dl><p>'+b.text+'</p>'+(NASA_MAPS.includes(b.id)?'<p>'+mediaText(b.exo?'NASA · художественная карта':'Карта из модели NASA',b.exo?'NASA · artist’s concept':'NASA surface map')+'</p>':b.id==='voyager1'?'<p>NASA / JPL-Caltech</p>':TEXFICT[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура условная, художественная (Solar System Scope, CC BY 4.0): настоящей карты поверхности с такой детализацией нет.</p>':TEXMAP[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура: Solar System Scope, NASA (CC BY 4.0)</p>':'<p style="font-size:11.5px;opacity:.6">Внешний вид сгенерирован процедурно: это не фотография, реальных снимков поверхности для этого тела в приложении нет.</p>')+'<p><a href="'+wikiHref(b)+'" target="_blank" rel="noopener">Читать в Википедии</a></p>';
+  if(MODEL_IDS.has(b.id))h+='<button id="nasaOpen">'+mediaText('Рассмотреть 3D-модель NASA','Explore NASA 3D model')+'</button>';
   h+='<button id="bmbtn" data-bm="'+b.id+'">'+(isBM(b.id)?'★ В закладках':'☆ В закладки')+'</button>';
-  info.innerHTML=h;setInfoOpen(false);infoAvail(true);
+  info.innerHTML=h;
+  const nasaOpen=info.querySelector('#nasaOpen');if(nasaOpen)nasaOpen.onclick=()=>showNasaModel(b);
+  setInfoOpen(false);infoAvail(true);
 }
 function focusPpa(b){
   if(b.id==='voyager1')return KM_AU*1000*Math.min(W,H)*.032;
@@ -3406,7 +3556,11 @@ cv.addEventListener('wheel',e=>{e.preventDefault();flight=null;zoomAt(e.clientX,
 function pick(sx,sy){
   // сначала берём самые мелкие объекты, чтобы спутник можно было выбрать на фоне планеты
   const c=HIT.filter(h=>Math.hypot(h.x-sx,h.y-sy)<Math.max(16,h.r+6)).sort((a,b)=>a.r-b.r||Math.hypot(a.x-sx,a.y-sy)-Math.hypot(b.x-sx,b.y-sy));
-  if(c.length)focusBody(c[0].o);
+  if(c.length){
+    const b=c[0].o;
+    if(b.id==='voyager1'&&follow===b&&cam.ppa/(KM_AU*1000)>=1.8)showNasaModel(b);
+    else focusBody(b);
+  }
 }
 
 // кнопки масштаба для телефона и мыши
@@ -6353,6 +6507,11 @@ window.aphRequestRemote=requestOta;
 (function(){
   const setp=$('setp');if(!setp)return;
   const mh=[...setp.querySelectorAll('.mh')].find(e=>e.textContent==='Карта');
+  const media=document.createElement('section');
+  media.innerHTML='<div class="mh">Материалы NASA и текстуры</div><div class="grp"><button id="assetUpdate">Проверить и скачать файлы</button><button id="assetReload" hidden>Перезапустить приложение</button></div><p id="assetStatus" class="note" aria-live="polite"></p>';
+  setp.append(media);
+  media.querySelector('#assetUpdate').onclick=updateMedia;
+  media.querySelector('#assetReload').onclick=()=>location.reload();
   const w=document.createElement('div');w.className='upd';
   w.innerHTML='<div class="mh">Обновления</div><div class="grp">'
    +'<button class="tg" id="sAuto"><span class="st"><b>Автоматически с GitHub</b><i>Веб-часть приложения скачивается сама и применяется при запуске</i></span></button>'
@@ -6499,6 +6658,7 @@ Object.assign(I18N.en, {
   "Внешний край": "Outer edge",
   "α Центавра": "α Centauri"
 });
+Object.assign(I18N.en,{'Материалы NASA и текстуры':'NASA models and textures','Проверить и скачать файлы':'Check and download files','Перезапустить приложение':'Restart app','Назад':'Back'});
 const I18N_SUB=[["Ближайшая к Солнцу звезда, 4,25 светового года. Радиус всего 0,15 солнечного (около 1,5 радиуса Юпитера), звезда слишком тусклая, чтобы быть видимой без телескопа. Находится в 13 000 а.е. (около 0,2 светового года) от пары A и B. Обращается вокруг них около 550 000 лет. Часто вспыхивает.", "The closest star to the Sun, 4.25 light-years away. Its radius is only 0.15 solar (about 1.5 Jupiter radii); it is too faint to be seen without a telescope. It lies 13,000 AU (about 0.2 light-years) from the A and B pair and orbits them in about 550,000 years. It flares often."], ["Миссия ЕКА и JAXA к Меркурию, запущена 20 октября 2018 года. По данным ЕКА (на 29 октября 2026), вывод на орбиту Меркурия запланирован на 21 ноября 2026 года, разделение модулей MPO и Mio в декабре, а наука начнётся в апреле 2027 года.", "ESA and JAXA mission to Mercury, launched on 20 October 2018. According to ESA (as of 29 October 2026), orbit insertion at Mercury is planned for 21 November 2026, separation of the MPO and Mio modules in December, and science operations begin in April 2027."], ["Планета размером примерно с Землю (масса от 1,07 земных), открыта в 2016 году. Обращается за 11,2 суток в зоне, где возможна жидкая вода, но звезда вспыхивает. Радиус и вид поверхности неизвестны, изображение условное.", "A planet about the size of Earth (mass from 1.07 Earth masses), discovered in 2016. It orbits in 11.2 days in the zone where liquid water is possible, but the star flares. Its radius and surface are unknown; the image is conceptual."], ["Вторая звезда пары, меньше и холоднее Солнца (радиус 0,86). Подходит к A на 11,3 а.е. (почти как Сатурн к Солнцу) и удаляется до 35,7 а.е. (дальше Нептуна). Ориентация орбиты по данным астрометрии 2002 года.", "The second star of the pair, smaller and cooler than the Sun (radius 0.86). It approaches A to 11.3 AU (almost like Saturn to the Sun) and recedes to 35.7 AU (farther than Neptune). Orbit orientation from 2002 astrometry."], ["Крупнейший космический телескоп, наблюдает в инфракрасном диапазоне. Запущен 25 декабря 2021 года, работает на гало-орбите у точки L2, примерно в 1,5 млн км от Земли с ночной стороны. Зеркало 6,5 м.", "The largest space telescope, observing in the infrared. Launched on 25 December 2021, it operates in a halo orbit around L2, about 1.5 million km from Earth on the night side. Mirror 6.5 m."], ["Запущен 5 сентября 1977 года, самый далёкий рукотворный объект. 18 ноября 2026 года достиг расстояния в одни световые сутки (около 173 а.е.). Работает в межзвёздном пространстве с 2012 года.", "Launched on 5 September 1977, the most distant human-made object. On 18 November 2026 it reached a distance of one light-day (about 173 AU). It has been in interstellar space since 2012."], ["Главная звезда ближайшей к нам звёздной системы. Немного больше и ярче Солнца (радиус 1,22, светимость 1,5 солнечных). Вместе с B обращается вокруг общего центра масс за 79,9 года.", "The main star of the closest star system to us. Slightly larger and brighter than the Sun (radius 1.22, luminosity 1.5 solar). Together with B it orbits their common centre of mass in 79.9 years."], ["Самая быстрая по видимому движению звезда неба: смещается на 10,4 угловой секунды в год. Древний тусклый красный карлик возрастом около 10 млрд лет, ближайшая одиночная звезда.", "The star with the fastest apparent motion in the sky: it shifts 10.4 arcseconds per year. An ancient, faint red dwarf about 10 billion years old, the nearest single star."], ["Зонд НАСА (запуск 2018), самый близкий к Солнцу рукотворный объект: в перигелии подходит на 6,1 млн км. Скорость в этот момент около 190 км/с. Орбита показана приблизительно.", "NASA probe (launched 2018), the closest human-made object to the Sun: at perihelion it comes within 6.1 million km. Its speed at that moment is about 190 km/s. The orbit is shown approximately."], ["Запущен 20 августа 1977 года, единственный аппарат, побывавший у Урана и Нептуна. В межзвёздном пространстве с 2018 года. Положение и расстояние показаны приблизительно.", "Launched on 20 August 1977, the only spacecraft to have visited Uranus and Neptune. In interstellar space since 2018. Position and distance are shown approximately."], ["Очень тусклая и маленькая звезда в созвездии Льва, светит в 1000 раз слабее Солнца. Часто вспыхивает. Названа в научной фантастике как место сражения в «Звёздном пути».", "A very faint, small star in the constellation Leo, shining 1000 times fainter than the Sun. It flares often. In science fiction it is named as the site of a battle in Star Trek."], ["Вселенная раздувается в 10²⁶ раз быстрее скорости света за ничтожную долю секунды и растягивает случайные квантовые флуктуации. Из них позже вырастут галактики.", "The Universe expands 10²⁶ times faster than light in a tiny fraction of a second and stretches random quantum fluctuations. Galaxies will later grow from them."], ["Температура падает до 3000 К, электроны соединяются с ядрами в атомы, и свет впервые свободно разлетается. Эхо этого момента мы видим как реликтовое излучение.", "The temperature drops to 3000 K, electrons join nuclei to form atoms, and light travels freely for the first time. We see the echo of that moment as the cosmic microwave background."], ["Самая яркая звезда ночного неба: в 25 раз ярче Солнца. У неё есть спутник Сириус B, белый карлик, обращающийся примерно за 50 лет на расстоянии около 20 а.е.", "The brightest star of the night sky: 25 times brighter than the Sun. It has a companion, Sirius B, a white dwarf orbiting in about 50 years at a distance of about 20 AU."], ["Один оборот около 11 400 лет. В перигелии (около 18 июля 2076 года) подойдёт на 76 а.е., в афелии уходит за 900 а.е. Один из самых красных объектов системы.", "One orbit takes about 11,400 years. At perihelion (around 18 July 2076) it comes within 76 AU; at aphelion it goes beyond 900 AU. One of the reddest objects in the system."], ["Возвращается каждые 75–76 лет и обращается в сторону, обратную планетам. Прошла перигелий в 1986 году, в следующий раз подойдёт к Солнцу 28 июля 2061 года.", "Returns every 75–76 years and orbits opposite to the planets. Perihelion was in 1986; it will next approach the Sun on 28 July 2061."], ["Одна из ближайших планет-гигантов, снятых телескопом «Джеймс Уэбб» напрямую (2024). Орбита определена не окончательно: 28–30 а.е., период около 180 лет.", "One of the nearest giant planets imaged directly by the James Webb Space Telescope (2024). The orbit is not finally determined: 28–30 AU, period about 180 years."], [". Динамическое трение тормозит ядра в гало друг друга, орбита сжимается, и они сливаются. Так через ~4 млрд лет произойдёт с Млечным Путём и Андромедой.", ". Dynamical friction slows the cores in each other's halos, the orbit shrinks and they merge. In about 4 billion years the Milky Way and Andromeda will do the same."], ["Космический телескоп НАСА и ЕКА. Запущен 24 апреля 1990 года, наблюдает в видимом, ультрафиолетовом и ближнем ИК-диапазоне. Высота около 540 км.", "NASA and ESA space telescope. Launched on 24 April 1990, it observes in visible, ultraviolet and near-infrared light. Altitude about 540 km."], ["Солнечная обсерватория ЕКА и НАСА (запуск 1995). Находится у точки L1 между Землёй и Солнцем, в 1,5 млн км от Земли, и уже открыла тысячи комет.", "ESA and NASA solar observatory (launched 1995). It sits at the L1 point between Earth and the Sun, 1.5 million km from Earth, and has already discovered thousands of comets."], ["«Большая комета 1997 года»: была видна невооружённым глазом около 18 месяцев. Ядро около 60 км в поперечнике. Вернётся примерно через 2400 лет.", "“The Great Comet of 1997”: visible to the naked eye for about 18 months. The nucleus is about 60 km across. It will return in about 2400 years."], ["Запущен в 2006 году, пролетел Плутон 14 июля 2015 года и объект Аррокот в 2019-м. Продолжает работу в поясе Койпера. Положение приблизительное.", "Launched in 2006, it flew past Pluto on 14 July 2015 and Arrokoth in 2019. It continues to operate in the Kuiper belt. Position is approximate."], ["По массе тяжелее Плутона. Её открытие в 2005 году привело к тому, что Плутон перестал считаться планетой. Сейчас она около 96 а.е. от Солнца.", "More massive than Pluto. Its discovery in 2005 led to Pluto no longer being considered a planet. It is now about 96 AU from the Sun."], ["Международная космическая станция. Постоянно обитаема с ноября 2000 года, летит на высоте около 420 км и делает оборот примерно за 93 минуты.", "International Space Station. Continuously inhabited since November 2000, it flies at an altitude of about 420 km and circles the Earth in about 93 minutes."], ["Единственный естественный спутник Земли и единственное небесное тело, на котором побывали люди. Всегда повёрнута к нам одной стороной.", "Earth's only natural satellite and the only celestial body humans have visited. It always shows us the same face."], ["Самое большое тело главного пояса астероидов. Яркие пятна в кратере Оккатор — это соли. Аппарат Dawn работал здесь в 2015–2018 годах.", "The largest body of the main asteroid belt. The bright spots in Occator crater are salts. The Dawn spacecraft worked here in 2015–2018."], ["Телескоп НАСА для поиска экзопланет (запуск 2018). Орбита в резонансе 2:1 с Луной, около 13,7 суток. Показана как средняя орбита.", "NASA telescope searching for exoplanets (launched 2018). Orbit in a 2:1 resonance with the Moon, about 13.7 days. Shown as an average orbit."], ["Остаток звезды: масса почти как у Солнца, но размером с Землю. Обращается вокруг Сириуса A за 50 лет. Орбита показана круговой.", "A stellar remnant: almost the mass of the Sun but the size of Earth. It orbits Sirius A in 50 years. The orbit is shown as circular."], ["Первая экзопланета вокруг звезды солнечного типа, открытие удостоено Нобелевской премии 2019 года. Имя Димидий присвоено МАС.", "The first exoplanet around a Sun-like star; the discovery was awarded the 2019 Nobel Prize. The name Dimidium was assigned by the IAU."], ["Самая горячая планета: около 465 °C у поверхности из-за плотной атмосферы из углекислого газа. Вращается в обратную сторону.", "The hottest planet: about 465 °C at the surface because of a thick carbon dioxide atmosphere. It rotates backwards."], ["Молодая звезда (около 400 млн лет) с пылевым диском и планетой-газовым гигантом. Одна из ближайших звёзд, похожих на Солнце.", "A young star (about 400 million years) with a dust disc and a gas-giant planet. One of the nearest Sun-like stars."], ["Китайская орбитальная станция. Базовый модуль «Тяньхэ» запущен в 2021 году, сборка завершена в 2022-м. Высота около 390 км.", "Chinese space station. The core module Tianhe was launched in 2021, assembly completed in 2022. Altitude about 390 km."], ["Родительская комета потока Персеид. Ядро около 26 км. Её орбита пересекает орбиту Земли, но ближайшие сближения безопасны.", "Parent comet of the Perseid meteor shower. The nucleus is about 26 km. Its orbit crosses Earth's orbit, but the closest approaches are safe."], ["Радиус непосредственно не измерен и оценён по массе. Цвет и рельеф подобраны по классу планеты и расчётной температуре (≈ ", "The radius is not measured directly and is estimated from the mass. Colour and relief are chosen from the planet class and the estimated temperature (≈ "], ["Пара красных карликов. Вторая компонента, UV Кита, известна мощными вспышками, которые на время делают её ярче в 75 раз.", "A pair of red dwarfs. The second component, UV Ceti, is known for powerful flares that briefly make it 75 times brighter."], ["Ближайшая к Солнцу пара коричневых карликов, открыта в 2013 году. «Несостоявшиеся звёзды» с облаками из железной пыли.", "The nearest pair of brown dwarfs to the Sun, discovered in 2013. “Failed stars” with clouds of iron dust."], ["Запущен в 1972 году, первым пролетел пояс астероидов и Юпитер. Связь потеряна в 2003 году. Положение приблизительное.", "Launched in 1972, the first to fly through the asteroid belt and past Jupiter. Contact was lost in 2003. Position is approximate."], ["Рентгеновская обсерватория НАСА (1999). Эллиптическая орбита от ≈16 000 до ≈133 000 км. Показана как средняя орбита.", "NASA X-ray observatory (1999). Elliptical orbit from ≈16,000 to ≈133,000 km. Shown as an average orbit."], ["Здесь находится самая высокая гора системы, вулкан Олимп высотой около 22 км. Атмосфера разрежена, в основном CO₂.", "Home to the tallest mountain in the system, the volcano Olympus Mons, about 22 km high. The atmosphere is thin, mostly CO₂."], ["Обращается в сторону, обратную вращению Нептуна, и, скорее всего, захвачен из пояса Койпера. Есть азотные гейзеры.", "It orbits opposite to Neptune's rotation and was most likely captured from the Kuiper belt. It has nitrogen geysers."], ["Самый большой спутник в Солнечной системе, больше Меркурия. Единственный, у кого есть собственное магнитное поле.", "The largest moon in the Solar System, bigger than Mercury. The only one with its own magnetic field."], ["Так велик по сравнению с Плутоном, что они обращаются вокруг общей точки вне Плутона. Северный полюс красноватый.", "So large compared with Pluto that they orbit a common point outside Pluto. Its north pole is reddish."], ["Первая звезда, расстояние до которой измерили (Бессель, 1838). Звезда Пиацци: у неё большое собственное движение.", "The first star whose distance was measured (Bessel, 1838). Piazzi's Star: it has a large proper motion."], ["Одна из ближайших к нам землеподобных планет. Звезда спокойная, поэтому условия на планете могут быть умеренными.", "One of the nearest Earth-like planets. The star is quiet, so conditions on the planet may be temperate."], ["Телескоп ЕКА для изучения тёмной материи и тёмной энергии. Запущен в июле 2023 года, работает рядом с точкой L2.", "ESA telescope to study dark matter and dark energy. Launched in July 2023, it operates near the L2 point."], ["Медленные метеоры. Интенсивность скачет: бывают годы почти без метеоров и годы с бурями в тысячи метеоров в час.", "Slow meteors. The intensity jumps: some years have almost no meteors and others have storms of thousands per hour."], ["Одно из самых ярких тел за Нептуном, красноватого цвета. Открыта в 2005 году. Афелия достигнет в мае 2033 года.", "One of the brightest bodies beyond Neptune, reddish in colour. Discovered in 2005. It reaches aphelion in May 2033."], ["Одиночная звезда, очень похожая на Солнце, но с более бедным составом. Есть кандидаты в планеты и пылевой диск.", "A single star very similar to the Sun, but with poorer composition. There are planet candidates and a dust disc."], ["Звезда немногим больше Юпитера с семью планетами земного размера — самая богатая известная система такого рода.", "A star only slightly larger than Jupiter with seven Earth-sized planets — the richest known system of its kind."], ["Слабый белый карлик рядом с яркой звездой Процион A, период обращения около 41 года. Орбита показана круговой.", "A faint white dwarf next to the bright star Procyon A, orbital period about 41 years. The orbit is shown as circular."], ["Средняя плотность меньше плотности воды. Кольца состоят из льда и камней и тянутся на сотни тысяч километров.", "Its average density is less than that of water. The rings are made of ice and rock and stretch for hundreds of thousands of kilometres."], ["Марсианский орбитальный разведчик НАСА. На орбите Марса с 2006 года, делает снимки с разрешением около 30 см.", "NASA's Mars Reconnaissance Orbiter. In orbit around Mars since 2006, it takes images with a resolution of about 30 cm."], ["Запущен в 1973 году, первым подошёл к Сатурну (1979). Связь потеряна в 1995 году. Положение приблизительное.", "Launched in 1973, the first to approach Saturn (1979). Contact was lost in 1995. Position is approximate."], ["Орбита сильно вытянута, и часть пути Плутон проходит ближе к Солнцу, чем Нептун. Находится в поясе Койпера.", "The orbit is highly elongated, and for part of its path Pluto is closer to the Sun than Neptune. It lies in the Kuiper belt."], ["Больше всех планет вместе взятых по массе. Большое красное пятно — шторм, который наблюдают уже сотни лет.", "More massive than all the other planets combined. The Great Red Spot is a storm that has been observed for hundreds of years."], ["Самая далёкая планета. Ветры достигают около 2000 км/ч. Один оборот вокруг Солнца занимает около 165 лет.", "The most distant planet. Winds reach about 2000 km/h. One orbit around the Sun takes about 165 years."], ["Тёмные века заканчиваются: под действием гравитации облака водорода собираются в первые массивные звёзды.", "The dark ages end: under gravity, hydrogen clouds gather into the first massive stars."], ["Газовый гигант на орбите, похожей на орбиту Юпитера в Солнечной системе. Имя Эгир (Ægir) присвоено МАС.", "A gas giant on an orbit similar to Jupiter's in the Solar System. The name Ægir was assigned by the IAU."], ["Самая близкая к Солнцу и самая быстрая планета. Атмосферы почти нет, перепад температур больше 600 °C.", "The closest planet to the Sun and the fastest. Almost no atmosphere; the temperature swing exceeds 600 °C."], ["Ярчайший красный карлик северного неба, виден в небольшой телескоп. Имеет по меньшей мере две планеты.", "The brightest red dwarf of the northern sky, visible in a small telescope. It has at least two planets."], ["Рядом обращаются два коричневых карлика. Вокруг звезды обнаружена планета, по массе близкая к Юпитеру.", "Two brown dwarfs orbit nearby. A planet close to Jupiter in mass has been found around the star."], ["Обращается в обратную сторону, захваченное тело из пояса Койпера. Тёмный материал с неё осел на Япете.", "Orbits backwards, a captured body from the Kuiper belt. Dark material from it settled on Iapetus."], ["Здесь в 2014–2016 годах работал аппарат «Розетта» с посадочным модулем «Филы». Ядро в форме «утёнка».", "The Rosetta spacecraft with the Philae lander worked here in 2014–2016. The nucleus is shaped like a “rubber duck”."], ["Обращается так низко, что за сутки успевает обойти Марс три раза. Постепенно приближается к планете.", "It orbits so low that it circles Mars three times a day. It is slowly spiralling closer to the planet."], ["Самые быстрые метеоры: 71 км/с. Раз в 33 года дают метеорные бури; последняя была в 1999–2002 годах.", "The fastest meteors: 71 km/s. Every 33 years they produce meteor storms; the last was in 1999–2002."], ["Наблюдаемая Вселенная имеет радиус около 46 млрд световых лет и продолжает расширяться с ускорением.", "The observable Universe has a radius of about 46 billion light-years and keeps expanding at an accelerating rate."], ["Первый красный карлик, у которого нашли планеты. Планеты находятся в орбитальном резонансе 1:2:4.", "The first red dwarf found to have planets. The planets are in a 1:2:4 orbital resonance."], ["Вторая звезда двойной системы 61 Лебедя. Пара обращается около 680 лет. Орбита показана круговой.", "The second star of the binary system 61 Cygni. The pair orbits in about 680 years. The orbit is shown as circular."], ["Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.", "All space, time and energy compressed into a point. The physics is still unknown. Temperature about 10³² K."], ["Протоны и нейтроны слипаются в ядра: 75% водорода и 25% гелия по массе, как в звёздах и сегодня.", "Protons and neutrons stick together into nuclei: 75 % hydrogen and 25 % helium by mass, as in stars today."], ["Самый короткий период среди ярких комет: 3,3 года. Родительское тело метеорного потока Тауриды.", "The shortest period among bright comets: 3.3 years. Parent body of the Taurid meteor shower."], ["Примерно через 36 000 лет подойдёт к Солнцу на 3 световых года и станет ближайшей к нам звездой.", "In about 36,000 years it will pass within 3 light-years of the Sun and become the star nearest to us."], ["Вращается так быстро (оборот за 3,9 часа), что вытянута в яйцо. Имеет кольцо и два спутника.", "It spins so fast (one turn in 3.9 hours) that it is stretched into an egg shape. It has a ring and two moons."], ["Спокойная звезда с землеподобной планетой Росс 128 b. Спустя 79 000 лет сблизится с Солнцем.", "A quiet star with the Earth-like planet Ross 128 b. In 79,000 years it will approach the Sun."], ["Красный карлик с тремя планетами; планета c находится у внутренней границы зоны обитаемости.", "A red dwarf with three planets; planet c is at the inner edge of the habitable zone."], ["Расстояние Земли до Солнца принято за 1 астрономическую единицу (а.е.), около 149,6 млн км.", "The Earth–Sun distance is defined as 1 astronomical unit (AU), about 149.6 million km."], ["Малый спутник, обращается между Никтой и Гидрой, по снимкам «Новых горизонтов» он тёмный.", "A small moon orbiting between Nix and Hydra; New Horizons images show it is dark."], ["Тусклый красный карлик с тремя планетами, одна из которых находится в зоне обитаемости.", "A faint red dwarf with three planets, one of which lies in the habitable zone."], ["Звезда, похожая на Солнце, с пятью известными планетами, включая лавовый мир 55 Рака e.", "A Sun-like star with five known planets, including the lava world 55 Cancri e."], ["Единственный спутник с плотной атмосферой. На поверхности есть метановые озёра и реки.", "The only moon with a dense atmosphere. Its surface has methane lakes and rivers."], [" К), у каждой планеты узор свой, но реальный вид неизвестен. Орбита показана круговой.", " K); every planet has its own pattern, but the real appearance is unknown. The orbit is shown as circular."], ["Самое вулканически активное тело системы: на поверхности сотни действующих вулканов.", "The most volcanically active body in the system: hundreds of active volcanoes on its surface."], ["Под ледяной корой скрыт глобальный океан. Один из главных кандидатов на поиск жизни.", "A global ocean is hidden beneath the icy crust. One of the main candidates in the search for life."], ["Поверхность из каньонов и ступенчатых обрывов выглядит «склеенной» из разных кусков.", "A surface of canyons and stepped cliffs looks “stitched together” from different pieces."], ["Вспыхивающий красный карлик с тремя планетами земного типа, очень близкими к звезде.", "A flaring red dwarf with three terrestrial planets very close to the star."], ["Ось вращения наклонена почти на 98°, поэтому планета «катится» по орбите на боку.", "The rotation axis is tilted almost 98°, so the planet “rolls” along its orbit on its side."], ["Лавовый мир: на дневной стороне поверхность расплавлена, температура выше 2000 К.", "A lava world: on the day side the surface is molten, temperature above 2000 K."], ["Имеет кольца, расположенные дальше предела Роша, а это теории не предсказывали.", "It has rings located beyond the Roche limit, which theory did not predict."], ["Красный карлик в Южной Рыбе, рядом с ним найдены несколько планет-суперземель.", "A red dwarf in Piscis Austrinus with several super-Earth planets found nearby."], ["У этой звезды в 1995 году открыли первую планету возле звезды солнечного типа.", "In 1995 the first planet around a Sun-like star was discovered here."], ["Звёзды объединяются в протогалактики, скопления формируют космическую паутину.", "Stars merge into protogalaxies, clusters form the cosmic web."], ["Самая древняя и сильнее всех изрытая кратерами поверхность в системе Юпитера.", "The oldest and most heavily cratered surface in the Jupiter system."], ["Один из самых сильных потоков года, но максимум длится всего несколько часов.", "One of the strongest showers of the year, but the peak lasts only a few hours."], ["Метеоры возникают из пыли кометы Галлея. Лучше всего видны в южном полушарии.", "Meteors come from the dust of Halley's Comet. Best seen in the southern hemisphere."], ["99,86 % массы системы. Свет от Солнца идёт до Земли около 8 минут 19 секунд.", "99.86 % of the system's mass. Sunlight takes about 8 minutes 19 seconds to reach Earth."], ["Почти целиком состоит из водяного льда, на ней есть гигантская долина Итака.", "Almost entirely water ice; it has a giant valley, Ithaca Chasma."], ["Обращается вокруг Юпитера в обратную сторону, вероятно захваченный астероид.", "Orbits Jupiter backwards, probably a captured asteroid."], ["Вторая «порция» пыли кометы Галлея: быстрые метеоры, часто с яркими следами.", "The second “portion” of Halley's Comet dust: fast meteors, often with bright trails."], ["Пара красных карликов в созвездии Дракона, у А есть подтверждённые планеты.", "A pair of red dwarfs in Draco; A has confirmed planets."], ["Самая близкая к звезде из известных планет Проксимы, обращается за 5 суток.", "The closest to its star of the known Proxima planets; it orbits in 5 days."], ["Существование оспаривается: сигнал может быть связан с активностью звезды.", "Existence is disputed: the signal may be related to stellar activity."], ["Расчищает щель Энке в кольцах Сатурна, из-за формы его называют «ravioli».", "Clears the Encke gap in Saturn's rings; because of its shape it is called “ravioli”."], ["Самый известный летний поток: тёплые ночи, много ярких метеоров и болидов.", "The best-known summer shower: warm nights, many bright meteors and fireballs."], ["Облако газа и пыли в нашей галактике сжимается и рождает Солнце и планеты.", "A cloud of gas and dust in our galaxy collapses and gives birth to the Sun and planets."], ["Вспыхивающая звезда в Стрельце, светит примерно в 2000 раз слабее Солнца.", "A flare star in Sagittarius, shining about 2000 times fainter than the Sun."], ["Пара красных карликов в Андромеде. У ярчайшей звезды найдены две планеты.", "A pair of red dwarfs in Andromeda. Two planets have been found around the brighter star."], ["Восьмая по яркости звезда неба. Рядом обращается белый карлик Процион B.", "The eighth-brightest star in the sky. The white dwarf Procyon B orbits it."], ["Делит почти одну орбиту с Янусом и каждые 4 года меняется с ним местами.", "Shares almost one orbit with Janus and swaps places with it every 4 years."], ["Вытянутый красноватый спутник, самый крупный из внутренних лун Юпитера.", "An elongated reddish moon, the largest of Jupiter's inner moons."], ["Из трещин у южного полюса бьют гейзеры воды. Под льдом находится океан.", "Geysers of water erupt from fractures near the south pole. An ocean lies beneath the ice."], ["Единственный известный спутник Эриды, диаметр оценён примерно в 700 км.", "The only known moon of Eris, its diameter estimated at about 700 km."], ["Горячий суп из кварков и глюонов. Температура свыше триллиона градусов.", "A hot soup of quarks and gluons. Temperature above a trillion degrees."], ["Второй по размеру спутник Сатурна, покрытый светлым льдом и кратерами.", "Saturn's second-largest moon, covered with bright ice and craters."], ["Один из самых вытянутых по орбите спутников: она сильно эксцентрична.", "One of the most elongated orbits among moons: it is highly eccentric."], [" году; существование пока не подтверждено независимыми наблюдениями. ", "; existence not yet confirmed by independent observations. "], ["Один из древнейших известных потоков: наблюдается больше 2 500 лет.", "One of the oldest known showers: observed for more than 2,500 years."], [" км/с. Земля проходит эту точку своей орбиты каждый год в эти даты.", " km/s. Earth passes this point of its orbit every year on these dates."], ["Самый близкий к Юпитеру известный спутник, внутри главного кольца.", "The closest known moon to Jupiter, inside the main ring."], ["Самый большой из внутренних спутников Урана, открыт «Вояджером-2».", "The largest of Uranus's inner moons, discovered by Voyager 2."], ["Маленький внутренний спутник, обращается быстрее вращения планеты.", "A small inner moon that orbits faster than the planet rotates."], ["Тусклый красный карлик в Овне с тремя подтверждёнными планетами.", "A faint red dwarf in Aries with three confirmed planets."], ["Пастух внешнего края кольца A, форма похожа на летающую тарелку.", "Shepherd of the outer edge of the A ring, shaped like a flying saucer."], ["Второй пастух кольца F, вместе с Прометеем удерживает его узким.", "The second shepherd of the F ring; together with Prometheus it keeps it narrow."], ["Самый яркий из крупных спутников Урана, с долинами и трещинами.", "The brightest of Uranus's large moons, with valleys and fractures."], ["Самая близкая к звезде из четырёх планет, год длится 2,3 суток.", "The closest to the star of the four planets; its year lasts 2.3 days."], ["Огромный кратер Гершель делает его похожим на «Звезду смерти».", "The huge Herschel crater makes it look like the “Death Star”."], ["Яркая комета июля 2020 года. Вернётся примерно через 6800 лет.", "A bright comet of July 2020. It will return in about 6800 years."], ["Красный карлик с холодным газовым гигантом, похожим на Юпитер.", "A red dwarf with a cold gas giant similar to Jupiter."], ["Крупнейший из внешних спутников Юпитера, захваченный астероид.", "The largest of Jupiter's outer moons, a captured asteroid."], ["Тёмный неправильный спутник, источник пыли для колец Юпитера.", "A dark irregular moon, the source of dust for Jupiter's rings."], ["Планеты e, f и g находятся в зоне, где возможна жидкая вода.", "Planets e, f and g lie in the zone where liquid water is possible."], ["Самый обильный поток года. Источник — астероид, а не комета.", "The most abundant shower of the year. The source is an asteroid, not a comet."], ["Тёмный неправильный спутник, второй по величине у Нептуна.", "A dark, irregular moon, the second largest of Neptune."], ["Тёмно-красный объект, вращается медленно (около 22 часов).", "A dark red object that rotates slowly (about 22 hours)."], ["Самый маленький из спутников Плутона, открыт в 2012 году.", "The smallest of Pluto's moons, discovered in 2012."], ["Крошечный спутник на самом краю главного кольца Юпитера.", "A tiny moon at the very edge of Jupiter's main ring."], ["Второй по размеру спутник Урана, с множеством кратеров.", "The second-largest moon of Uranus, with many craters."], ["Больший из двух спутников Хаумеа, покрыт водяным льдом.", "The larger of Haumea's two moons, covered with water ice."], ["Меньший и более далёкий из двух марсианских спутников.", "The smaller and more distant of Mars's two moons."], ["Пористый, похожий на губку спутник неправильной формы.", "A porous, sponge-like moon of irregular shape."], ["Ядра слились в одно, остаток — эллиптическая галактика", "The nuclei have merged into one; the remnant is an elliptical galaxy"], ["Одно полушарие почти чёрное, другое светлое, как лёд.", "One hemisphere is almost black, the other as bright as ice."], ["Ледяная луна с яркими обрывами на ведомом полушарии.", "An icy moon with bright cliffs on its trailing hemisphere."], ["Холодный мини-Нептун, год длится около 8 земных лет.", "A cold mini-Neptune; its year lasts about 8 Earth years."], ["Планета меньше Венеры по массе, год длится 3 суток.", "A planet with less mass than Venus; its year lasts 3 days."], ["Меньший спутник Хаумеа с заметно вытянутой орбитой.", "The smaller moon of Haumea with a noticeably elongated orbit."], ["Пастух кольца F, вытягивает из него нити вещества.", "Shepherd of the F ring, pulling threads of material out of it."], ["Партнёр Эпиметея, который меняется с ним орбитами.", "Epimetheus's partner, which swaps orbits with it."], ["Далёкий нерегулярный спутник с обратным движением.", "A distant irregular moon with retrograde motion."], ["Самый близкий к планете известный спутник Нептуна.", "The closest known moon of Neptune to the planet."], [" метеоров в час (ZHR). Скорость входа в атмосферу ", " meteors per hour (ZHR). Atmospheric entry speed "], ["Холодный газовый гигант на орбите, как у Юпитера.", "A cold gas giant on a Jupiter-like orbit."], ["Малый спутник Квавара, диаметр оценён по яркости.", "A small moon of Quaoar, its diameter estimated from brightness."], ["Находится у внутренней границы зоны обитаемости.", "Lies at the inner edge of the habitable zone."], ["Один из внутренних спутников, среди колец Урана.", "One of the inner moons, among the rings of Uranus."], ["Далёкий спутник с обратным движением по орбите.", "A distant moon with retrograde orbital motion."], ["Маленький спутник, который хаотично вращается.", "A small moon that tumbles chaotically."], ["Самая лёгкая в системе, около 0,2 массы Земли.", "The lightest in the system, about 0.2 Earth masses."], ["Самый крупный из нерегулярных спутников Урана.", "The largest of Uranus's irregular moons."], ["Одна из самых землеподобных известных планет.", "One of the most Earth-like known planets."], ["Находится у внешней границы зоны обитаемости.", "Lies at the outer edge of the habitable zone."], ["Удерживает кольцо Адамса с его яркими дугами.", "Keeps the Adams ring with its bright arcs in place."], ["Самый далёкий из крупных спутников Плутона.", "The most distant of Pluto's large moons."], ["Сближение: приливные силы вытягивают хвосты", "Close approach: tidal forces pull out tails"], ["ледяной или газовый гигант (класс Нептуна)", "ice or gas giant (Neptune class)"], ["Холодный гигант, обращается около 21 года.", "A cold giant orbiting in about 21 years."], ["Самый тёмный из крупных спутников Урана.", "The darkest of Uranus's large moons."], ["Холодный газовый гигант, аналог Юпитера.", "A cold gas giant, a Jupiter analogue."], ["Тихий зимний поток вокруг солнцестояния.", "A quiet winter shower around the solstice."], ["Далёкий объект внутреннего облака Оорта", "A distant object of the inner Oort cloud"], ["раскалённая каменная, возможно с лавой", "scorching rocky, possibly with lava"], ["Подтверждённая экзопланета, открыта в ", "Confirmed exoplanet, discovered in "], ["Самая близкая к звезде из кандидатов.", "The closest to the star of the candidates."], ["Неправильной формы, заметно вытянута.", "Irregular in shape, noticeably elongated."], ["Расположена внутри зоны обитаемости.", "Lies inside the habitable zone."], ["Кандидат в экзопланеты, обнаружен в ", "Exoplanet candidate, discovered in "], ["Карликовая планета, пояс астероидов", "Dwarf planet, asteroid belt"], ["Карликовая планета, рассеянный диск", "Dwarf planet, scattered disc"], ["Ультрахолодный красный карлик (M8V)", "Ultracool red dwarf (M8V)"], ["Входит в ту же группу, что Гималия.", "Belongs to the same group as Himalia."], ["Пастух внутреннего кольца Нептуна.", "Shepherd of Neptune's inner ring."], ["Карликовая планета, пояс Койпера", "Dwarf planet, Kuiper belt"], ["Струве 2398 A b (Gliese 725 A b)", "Struve 2398 A b (Gliese 725 A b)"], ["каменная, умеренная температура", "rocky, temperate"], ["Расположена в зоне обитаемости.", "Lies in the habitable zone."], ["Safe area (верх/право/низ/лево)", "Safe area (top/right/bottom/left)"], ["Звезда, оранжевый карлик (K1V)", "Star, orange dwarf (K1V)"], ["Звезда (A1V), ярчайшая на небе", "Star (A1V), brightest in the sky"], ["Двойная звезда (M1.5V + M3.5V)", "Binary star (M1.5V + M3.5V)"], ["газовый гигант (класс Юпитера)", "gas giant (Jupiter class)"], ["Самый большой спутник Урана.", "The largest moon of Uranus."], ["Двойная звезда (M5.5V + M6V)", "Binary star (M5.5V + M6V)"], ["Двойная звезда (M3V + M3.5V)", "Binary star (M3V + M3.5V)"], ["Космический зонд, связи нет", "Space probe, no contact"], ["Звезда, жёлтый карлик (G2V)", "Star, yellow dwarf (G2V)"], ["Метеорный поток · максимум ", "Meteor shower · peak "], ["Двойная звезда (K5V + K7V)", "Binary star (K5V + K7V)"], ["комета C/1861 G1 (Тэтчера)", "comet C/1861 G1 (Thatcher)"], ["комета Джакобини — Циннера", "comet Giacobini–Zinner"], ["Частота дисплея (измерено)", "Display refresh rate (measured)"], ["Рождение Солнечной системы", "Birth of the Solar System"], ["Коричневый карлик (L7.5)", "Brown dwarf (L7.5)"], ["Эпсилон Эридана b (Эгир)", "Epsilon Eridani b (Ægir)"], ["около 0,83 массы Юпитера", "about 0.83 Jupiter masses"], ["около 0,17 массы Юпитера", "about 0.17 Jupiter masses"], ["около 0,14 массы Юпитера", "about 0.14 Jupiter masses"], ["холодная, покрыта льдом", "cold, covered with ice"], ["около 6,5 массы Юпитера", "about 6.5 Jupiter masses"], ["около 0,7 массы Юпитера", "about 0.7 Jupiter masses"], ["около 2,3 массы Юпитера", "about 2.3 Jupiter masses"], ["около 3,8 массы Юпитера", "about 3.8 Jupiter masses"], ["комета Темпеля — Туттля", "comet Tempel–Tuttle"], ["Частота кадров (оценка)", "Frame rate (estimate)"], ["Чурюмова — Герасименко", "Churyumov–Gerasimenko"], ["Солнечная обсерватория", "Solar observatory"], ["Красный карлик (M5.5V)", "Red dwarf (M5.5V)"], ["Экзопланета у Проксимы", "Exoplanet of Proxima"], ["Красный карлик (M3.5V)", "Red dwarf (M3.5V)"], ["Оранжевый карлик (K2V)", "Orange dwarf (K2V)"], ["Красный карлик (M0.5V)", "Red dwarf (M0.5V)"], ["Оранжевый карлик (K5V)", "Orange dwarf (K5V)"], ["Красный карлик (M4.5V)", "Red dwarf (M4.5V)"], ["Красный карлик (M1.5V)", "Red dwarf (M1.5V)"], ["около 1,05 массы Земли", "about 1.05 Earth masses"], ["Оранжевый карлик (K7V)", "Orange dwarf (K7V)"], ["комета Свифта — Туттля", "comet Swift–Tuttle"], ["Потеряно GL-контекстов", "GL contexts lost"], ["Первичный нуклеосинтез", "Primordial nucleosynthesis"], ["Звезда, жёлтый карлик", "Star, yellow dwarf"], ["Планета земной группы", "Terrestrial planet"], ["около 1 массы Юпитера", "about 1 Jupiter mass"], ["около 1,1 массы Земли", "about 1.1 Earth masses"], ["около 0,8 массы Земли", "about 0.8 Earth masses"], ["около 6,8 массы Земли", "about 6.8 Earth masses"], ["около 0,7 массы Земли", "about 0.7 Earth masses"], ["от 0,68 массы Юпитера", "from 0.68 Jupiter masses"], ["51 Пегаса b (Димидий)", "51 Pegasi b (Dimidium)"], ["от 0,47 массы Юпитера", "from 0.47 Jupiter masses"], ["Цветовое пространство", "Colour space"], ["Кварк-глюонная плазма", "Quark–gluon plasma"], ["≈ 25 суток (экватор)", "≈ 25 days (equator)"], ["Космический телескоп", "Space telescope"], ["Красный карлик (M4V)", "Red dwarf (M4V)"], ["Красный карлик (M6V)", "Red dwarf (M6V)"], ["Красный карлик (M2V)", "Red dwarf (M2V)"], ["Красный карлик (M7V)", "Red dwarf (M7V)"], ["Красный карлик (M3V)", "Red dwarf (M3V)"], ["Жёлтый карлик (G2IV)", "Yellow dwarf (G2IV)"], ["астероид 3200 Фаэтон", "asteroid 3200 Phaethon"], ["включите счётчик FPS", "turn on the FPS counter"], ["Текстуры 8K в памяти", "8K textures in memory"], ["Реликтовое излучение", "Cosmic microwave background"], ["Галактики сближаются", "Galaxies approach"], ["Космический аппарат", "Spacecraft"], ["Орбитальная станция", "Orbital station"], ["Жёлтый карлик (G8V)", "Yellow dwarf (G8V)"], ["от 1,06 массы Земли", "from 1.06 Earth masses"], ["Проксима Центавра b", "Proxima Centauri b"], ["от 0,26 массы Земли", "from 0.26 Earth masses"], ["от 0,30 массы Земли", "from 0.30 Earth masses"], ["от 0,34 массы Земли", "from 0.34 Earth masses"], ["от 0,19 массы Земли", "from 0.19 Earth masses"], ["Горячая суперземля.", "A hot super-Earth."], ["около 15 масс Земли", "about 15 Earth masses"], ["от 1,75 массы Земли", "from 1.75 Earth masses"], ["от 1,83 массы Земли", "from 1.83 Earth masses"], ["Карликовая планета", "Dwarf planet"], ["от 13,6 масс Земли", "from 13.6 Earth masses"], ["от 3,9 массы Земли", "from 3.9 Earth masses"], ["от 6,5 массы Земли", "from 6.5 Earth masses"], ["от 6,1 массы Земли", "from 6.1 Earth masses"], ["от 1,5 массы Земли", "from 1.5 Earth masses"], ["от 1,4 массы Земли", "from 1.4 Earth masses"], ["от 2,8 массы Земли", "from 2.8 Earth masses"], ["от 3,0 массы Земли", "from 3.0 Earth masses"], ["Эпсилон Индейца Ab", "Epsilon Indi Ab"], ["от 1,8 массы Земли", "from 1.8 Earth masses"], ["от 1,7 массы Земли", "from 1.7 Earth masses"], ["от 1,9 массы Земли", "from 1.9 Earth masses"], ["от 3,4 массы Земли", "from 3.4 Earth masses"], ["от 5,2 массы Земли", "from 5.2 Earth masses"], ["от 5,4 массы Земли", "from 5.4 Earth masses"], ["около 8 масс Земли", "about 8 Earth masses"], [". Максимум около ", ". Peak about "], [" Родитель — ", " Parent: "], [" сентября", " September"], [" февраля", " February"], [" августа", " August"], [" октября", " October"], [" декабря", " December"], [" году. ", ". "], [" января", " January"], [" апреля", " April"], [" ноября", " November"], [" марта", " March"], [" июня", " June"], [" июля", " July"], [" мая", " May"]];
 Object.assign(I18N.en,{'Спутник Земли':'Moon of Earth','Спутник Марса':'Moon of Mars','Спутник Урана':'Moon of Uranus','Комета':'Comet','Астероид':'Asteroid'});
 I18N_SUB.push(...[

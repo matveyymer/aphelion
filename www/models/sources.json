@@ -1,0 +1,202 @@
+[
+  {
+    "id": "venus",
+    "page": "https://science.nasa.gov/resource/venus-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Venus_1_12103.glb"
+  },
+  {
+    "id": "uranus",
+    "page": "https://science.nasa.gov/resource/uranus-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/u/Uranus_1_51118.glb"
+  },
+  {
+    "id": "pluto",
+    "page": "https://science.nasa.gov/resource/pluto-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/p/l/Pluto_1_2374.glb"
+  },
+  {
+    "id": "mars",
+    "page": "https://science.nasa.gov/resource/planet-mars-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24881_Mars_1_6792.glb"
+  },
+  {
+    "id": "phobos",
+    "page": "https://science.nasa.gov/resource/phobos-mars-moon-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24878_Phobos_1_1000.glb"
+  },
+  {
+    "id": "deimos",
+    "page": "https://science.nasa.gov/resource/deimos-mars-moon-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24879_Deimos_1_1000.glb"
+  },
+  {
+    "id": "umbriel",
+    "page": "https://science.nasa.gov/resource/umbriel-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/u/Umbriel_1_1169.glb"
+  },
+  {
+    "id": "triton",
+    "page": "https://science.nasa.gov/resource/triton-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/t/Triton_1_2707.glb"
+  },
+  {
+    "id": "titania",
+    "page": "https://science.nasa.gov/resource/titania-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/t/Titania_1_1577.glb"
+  },
+  {
+    "id": "titan",
+    "page": "https://science.nasa.gov/resource/titan-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/t/Titan_1_5150.glb"
+  },
+  {
+    "id": "tethys",
+    "page": "https://science.nasa.gov/resource/tethys-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/t/Tethys_1_1077-1.glb"
+  },
+  {
+    "id": "rhea",
+    "page": "https://science.nasa.gov/resource/rhea-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/r/Rhea_1_1529.glb"
+  },
+  {
+    "id": "oberon",
+    "page": "https://science.nasa.gov/resource/oberon-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/o/Oberon_1_1523.glb"
+  },
+  {
+    "id": "miranda",
+    "page": "https://science.nasa.gov/resource/miranda-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/m/Miranda_1_472.glb"
+  },
+  {
+    "id": "mimas",
+    "page": "https://science.nasa.gov/resource/mimas-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/m/Mimas_1_1000.glb"
+  },
+  {
+    "id": "mercury",
+    "page": "https://science.nasa.gov/resource/mercury-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/m/Mercury_1_4878.glb"
+  },
+  {
+    "id": "iapetus",
+    "page": "https://science.nasa.gov/resource/iapetus-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/i/Iapetus_1_1471.glb"
+  },
+  {
+    "id": "hyperion",
+    "page": "https://science.nasa.gov/resource/hyperion-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/h/Hyperion_1_1000.glb"
+  },
+  {
+    "id": "dione",
+    "page": "https://science.nasa.gov/resource/dione-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/d/Dione_1_1123.glb"
+  },
+  {
+    "id": "callisto",
+    "page": "https://science.nasa.gov/resource/callisto-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/c/Callisto_1_4821.glb"
+  },
+  {
+    "id": "ariel",
+    "page": "https://science.nasa.gov/resource/ariel-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/a/Ariel_1_1158.glb"
+  },
+  {
+    "id": "voyager1",
+    "page": "https://science.nasa.gov/resource/voyager-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Voyager.glb"
+  },
+  {
+    "id": "neptune",
+    "page": "https://science.nasa.gov/resource/neptune-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/n/Neptune_1_49528.glb"
+  },
+  {
+    "id": "jupiter",
+    "page": "https://science.nasa.gov/resource/jupiter-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/j/Jupiter_1_142984.glb"
+  },
+  {
+    "id": "io",
+    "page": "https://science.nasa.gov/resource/io-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/i/Io_1_3643.glb"
+  },
+  {
+    "id": "charon",
+    "page": "https://science.nasa.gov/resource/charon-3d-model/",
+    "file": "https://science.nasa.gov/wp-content/uploads/2023/09/Charon_1_2.glb"
+  },
+  {
+    "id": "saturn",
+    "page": "https://science.nasa.gov/resource/saturn-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/s/Saturn_1_120536.glb"
+  },
+  {
+    "id": "makemake",
+    "page": "https://science.nasa.gov/resource/makemake-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/m/Makemake_1_1430.glb"
+  },
+  {
+    "id": "haumea",
+    "page": "https://science.nasa.gov/resource/haumea-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/h/Haumea_1_1000.glb"
+  },
+  {
+    "id": "eris",
+    "page": "https://science.nasa.gov/resource/eris-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/e/Eris_1_2326.glb"
+  },
+  {
+    "id": "earth",
+    "page": "https://science.nasa.gov/resource/earth-with-clouds-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/e/EarthClouds_1_12756.glb"
+  },
+  {
+    "id": "ganymede",
+    "page": "https://science.nasa.gov/resource/ganymede-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/g/Ganymede_1_5268.glb"
+  },
+  {
+    "id": "europa",
+    "page": "https://science.nasa.gov/resource/europa-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/e/Europa_1_3138.glb"
+  },
+  {
+    "id": "enceladus",
+    "page": "https://science.nasa.gov/resource/enceladus-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/e/Enceladus_1_504.glb"
+  },
+  {
+    "id": "ceres",
+    "page": "https://science.nasa.gov/resource/ceres-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/c/Ceres_1_1000.glb"
+  },
+  {
+    "id": "proximab",
+    "page": "https://science.nasa.gov/resource/proxima-b-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/astro/exo-explore/2023/09/Proxima_b_1_13776.glb"
+  },
+  {
+    "id": "c55e",
+    "page": "https://science.nasa.gov/resource/55-cancri-e-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/astro/exo-explore/2023/09/55_Cancri_e_1_24364.glb"
+  },
+  {
+    "id": "moon",
+    "page": "https://science.nasa.gov/svs/moon-3d-models-for-web-ar-and-animation/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a014900/a014959/moon_small.glb"
+  },
+  {
+    "id": "sun",
+    "page": "https://science.nasa.gov/learn/heat/resource/sun-3d-model/",
+    "file": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/s/Sun_1_1391000.glb"
+  },
+  {
+    "id": "67p",
+    "page": "https://naif.jpl.nasa.gov/pub/naif/ROSETTA/kernels/dsk/",
+    "file": "https://naif.jpl.nasa.gov/pub/naif/ROSETTA/kernels/dsk/ROS_CG_K006_OSPCLPS_N_V2.BDS"
+  }
+]
