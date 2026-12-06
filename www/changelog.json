@@ -1,0 +1,44 @@
+{
+  "155": {
+    "ru": [
+      "Исправлена проверка файлов 3D-моделей на iPhone, добавлены запасные пути загрузки"
+    ],
+    "en": [
+      "Fixed 3D model file verification on iPhone and added fallback loading paths"
+    ]
+  },
+  "156": {
+    "ru": [
+      "Окно обновления: видно, что изменилось, можно обновить или пропустить",
+      "Пропущенное обновление можно установить позже в настройках",
+      "На карте появилась метка «3D-модель NASA», когда вместо текстуры показана модель",
+      "Облегчена сборка Windows"
+    ],
+    "en": [
+      "Update window: see what changed, then update or skip",
+      "A skipped update can be installed later in Settings",
+      "A \"NASA 3D model\" label now appears on the map when a model replaces the texture",
+      "Lighter Windows build"
+    ]
+  },
+  "157": {
+    "ru": [
+      "3D-модель оставлена только у «Вояджера-1», остальные тела показываются текстурами",
+      "Убран пункт «3D-модели» из настроек",
+      "Приложение стало легче почти на 25 МБ"
+    ],
+    "en": [
+      "The 3D model is kept only for Voyager 1; other bodies use textures",
+      "Removed the 3D models item from Settings",
+      "The app is about 25 MB lighter"
+    ]
+  },
+  "158": {
+    "ru": [
+      "Боковая панель в альбомной ориентации и на Windows стала короче: заканчивается на «Настройках»"
+    ],
+    "en": [
+      "The sidebar in landscape and on Windows is now shorter: it ends at Settings"
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext, Script} from 'node:vm';
 
-const html=readFileSync(new URL('../www/index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../www/index.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const ephem=JSON.parse(readFileSync(new URL('../www/ephem/de.json',import.meta.url),'utf8'));
 const section=(from,to)=>{
   const start=html.indexOf(from), end=html.indexOf(to,start);
