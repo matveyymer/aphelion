@@ -230,3 +230,41 @@ test('orbit lines use the live sampler and include the body position',()=>{
   assert.ok(points.every(p=>Math.hypot(...p)<1.00001));
   assert.ok(points.some(p=>Math.hypot(p[0]-expected[0],p[1]-expected[1])<1e-12));
 });
+
+test('a pinch keeps the map camera locked until all fingers are lifted',()=>{
+  const handlers=new Map(), target={}, cam={x:0,y:0,ppa:1};
+  let picks=0;
+  const context={
+    cv:{addEventListener:(name,fn)=>handlers.set(name,fn),setPointerCapture(){},classList:{add(){},remove(){}}},
+    follow:target,cam,flight:null,zoomAt(){},setActive(){},pick(){picks++;}
+  };
+  runInNewContext(section('cv.addEventListener(\'pointerdown\',e=>{\n  if(!ptrs.size)',"cv.addEventListener('wheel'").replace(/^/,'const ptrs=new Map();let moved=0,pinch0=0,thr=4,pinchGesture=false;\n'),context);
+  const send=(type,id,x)=>handlers.get(type)({type,pointerId:id,pointerType:'touch',clientX:x,clientY:0});
+  send('pointerdown',1,20);
+  send('pointerdown',2,70);
+  send('pointermove',2,120);
+  send('pointerup',2,120);
+  send('pointermove',1,70);
+  send('pointerup',1,70);
+  assert.equal(context.follow,target);
+  assert.equal(cam.x,0);
+  assert.equal(picks,0);
+  send('pointerdown',3,20);
+  send('pointermove',3,70);
+  send('pointerup',3,70);
+  assert.equal(context.follow,null);
+});
+
+test('simulation zoom stays outside the scene and reverses smoothly',()=>{
+  const CAM={dist:26,minD:22,maxD:120,fov:.8,auto:true};
+  const zoom=runInNewContext(section('const SIM_FOV=', '\n{\n const pointers=')+'\nzoomSimulation',{CAM});
+  zoom(.001);
+  assert.equal(CAM.dist,22);
+  assert.ok(Math.abs(CAM.fov-.46)<1e-12);
+  zoom(1.1);
+  assert.equal(CAM.dist,22);
+  assert.ok(CAM.fov>.46&&CAM.fov<.8);
+  zoom(1000);
+  assert.equal(CAM.dist,120);
+  assert.ok(Math.abs(CAM.fov-.8)<1e-12);
+});

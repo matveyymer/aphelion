@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=149;
+window.__V=150;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -3208,7 +3208,8 @@ function drawVoyager(x,y,scale){
   if(!voyagerPreview){drawMarker(byId.voyager1,x,y,true);return;}
   // Orthographic render of the packaged NASA GLB, 32 metres across.
   const size=32*scale;
-  fctx.drawImage(voyagerPreview,x-size/2,y-size/2,size,size);
+  // Centre the visible spacecraft inside the transparent 1024×1024 render.
+  fctx.drawImage(voyagerPreview,x-size*398.5/1024,y-size*377.5/1024,size,size);
   if(scale<4)return;
   const bx=x-2*scale,by=y+3.4*scale;
   fctx.save();fctx.strokeStyle=fctx.fillStyle='#d6dce1';fctx.lineWidth=1;
@@ -3573,8 +3574,8 @@ $('now').onclick=()=>{tsim=dayNow();auto=true;paused=false;pp.textContent='⏸';
 sync();
 
 // ---- мышь, касания ----
-const ptrs=new Map();let moved=0,pinch0=0,thr=4;
-function voyagerMaxPpa(){return KM_AU*1000*Math.min(W,H)*.22;}
+const ptrs=new Map();let moved=0,pinch0=0,thr=4,pinchGesture=false;
+function voyagerMaxPpa(){return KM_AU*1000*Math.min(W,H)*.09;}
 function zoomAt(sx,sy,k){
   const wx=fromX(sx),wy=fromY(sy);
   // у выбранного тела приближение ограничено: поверхность занимает не больше ~3 экранов, иначе шейдер «вылетает» за пределы точности и тормозит
@@ -3583,27 +3584,37 @@ function zoomAt(sx,sy,k){
   cam.ppa=clamp(cam.ppa*k,MIN_PPA,k>1?Math.max(Math.min(hi,maxPpa),Math.min(cam.ppa,maxPpa)):maxPpa);
   if(!follow){cam.x=wx-(sx-W/2)/cam.ppa;cam.y=wy+(sy-H/2)/cam.ppa;}
 }
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;thr=e.pointerType==='touch'?14:4;cv.classList.add('drag');
-  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+cv.addEventListener('pointerdown',e=>{
+  if(!ptrs.size){
+    moved=0;thr=e.pointerType==='touch'?14:4;pinchGesture=false;
+  }
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);cv.classList.add('drag');
+  if(ptrs.size===2){
+    pinchGesture=true;
+    const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  }
+});
 cv.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);if(!p)return;
-  const dx=e.clientX-p[0],dy=e.clientY-p[1];
-  if(ptrs.size===1){
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===1&&!pinchGesture){
+    const dx=e.clientX-p[0],dy=e.clientY-p[1];
     moved+=Math.abs(dx)+Math.abs(dy);
     if(moved>thr){flight=null;if(follow){follow=null;setActive('');}cam.x-=dx/cam.ppa;cam.y+=dy/cam.ppa;}
   }else if(ptrs.size===2){
-    ptrs.set(e.pointerId,[e.clientX,e.clientY]);
     const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
-    if(pinch0>0){flight=null;zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch0);}
-    pinch0=d;moved+=10;return;
+    if(pinch0>0&&d>0){flight=null;zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch0);}
+    pinch0=d;
   }
-  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
 });
 function endPtr(e){
-  if(ptrs.size===1&&moved<=thr&&ptrs.has(e.pointerId))pick(e.clientX,e.clientY);
-  ptrs.delete(e.pointerId);if(!ptrs.size)cv.classList.remove('drag');pinch0=0;
+  if(e.type==='pointerup'&&!pinchGesture&&ptrs.size===1&&moved<=thr&&ptrs.has(e.pointerId))pick(e.clientX,e.clientY);
+  ptrs.delete(e.pointerId);
+  if(!ptrs.size)cv.classList.remove('drag');
+  pinch0=0;
 }
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))endPtr(e);});
 cv.addEventListener('wheel',e=>{e.preventDefault();flight=null;zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)));},{passive:false});
 function pick(sx,sy){
   // сначала берём самые мелкие объекты, чтобы спутник можно было выбрать на фоне планеты
@@ -5325,16 +5336,43 @@ function mView(){
   m[12]=-(r[0]*e[0]+r[1]*e[1]+r[2]*e[2]);m[13]=-(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]);m[14]=(f[0]*e[0]+f[1]*e[1]+f[2]*e[2]);
   return m;
 }
-// управление: перетаскивание — вращение, колесо/щипок — масштаб
-{const ptr=new Map();let pd=0;
- simcv.addEventListener('pointerdown',e=>{simcv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);CAM.auto=false;pd=0;});
+// Keep the camera outside the scene and use a narrower field of view for close-ups.
+const SIM_FOV=.8,SIM_MIN_FOV=.46;
+function zoomSimulation(factor){
+  if(!Number.isFinite(factor)||factor<=0)return;
+  // Once the minimum distance is reached, zoom optically in both directions.
+  const optical=Math.tan(SIM_FOV/2)/Math.tan(CAM.fov/2);
+  const viewDistance=CAM.dist/optical*factor;
+  const near=CAM.minD;
+  const maxOptical=Math.tan(SIM_FOV/2)/Math.tan(SIM_MIN_FOV/2);
+  CAM.dist=Math.max(near,Math.min(CAM.maxD,viewDistance));
+  CAM.fov=2*Math.atan(Math.tan(SIM_FOV/2)/Math.min(maxOptical,Math.max(1,near/viewDistance)));
+  CAM.auto=false;
+}
+{
+ const pointers=new Map();let pinching=false;
+ simcv.addEventListener('pointerdown',e=>{
+   if(!pointers.size)pinching=false;
+   simcv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);
+   if(pointers.size===2)pinching=true;
+   CAM.auto=false;
+ });
  simcv.addEventListener('pointermove',e=>{
-  if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId);
-  if(ptr.size===1){CAM.yaw-=(e.clientX-p[0])*.006;CAM.pitch=Math.max(-1.52,Math.min(1.52,CAM.pitch+(e.clientY-p[1])*.006));}
-  else if(ptr.size===2){const o=[...ptr.entries()].find(([k])=>k!==e.pointerId)[1];const d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(d0>5&&d1>5)CAM.dist=Math.max(CAM.minD,Math.min(CAM.maxD,CAM.dist*d0/d1));}
-  ptr.set(e.pointerId,[e.clientX,e.clientY]);});
- const up=e=>{ptr.delete(e.pointerId);};simcv.addEventListener('pointerup',up);simcv.addEventListener('pointercancel',up);
- simcv.addEventListener('wheel',e=>{e.preventDefault();CAM.dist=Math.max(CAM.minD,Math.min(CAM.maxD,CAM.dist*Math.exp(e.deltaY*.0012)));CAM.auto=false;},{passive:false});
+   const previous=pointers.get(e.pointerId);if(!previous)return;
+   pointers.set(e.pointerId,[e.clientX,e.clientY]);
+   if(pointers.size===1&&!pinching){
+     CAM.yaw-=(e.clientX-previous[0])*.006;
+     CAM.pitch=Math.max(-1.52,Math.min(1.52,CAM.pitch+(e.clientY-previous[1])*.006));
+   }else if(pointers.size===2){
+     const [,other]=[...pointers.entries()].find(([id])=>id!==e.pointerId);
+     const before=Math.hypot(previous[0]-other[0],previous[1]-other[1]);
+     const after=Math.hypot(e.clientX-other[0],e.clientY-other[1]);
+     if(before>5&&after>5)zoomSimulation(before/after);
+   }
+ });
+ const release=e=>pointers.delete(e.pointerId);
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])simcv.addEventListener(event,release);
+ simcv.addEventListener('wheel',e=>{e.preventDefault();zoomSimulation(Math.exp(e.deltaY*.0012));},{passive:false});
 }
 
 // ---- отрисовка ----
@@ -5432,7 +5470,7 @@ void main(){
   o=vec4(min(col,vec3(30.)),1.);
 }`;
 function simBhInit(){
-  Object.assign(CAM,{yaw:.9,pitch:.2,dist:26,minD:3.2,maxD:70,fov:.8,auto:false});SIMV.t=0;
+  Object.assign(CAM,{yaw:.9,pitch:.2,dist:26,minD:18,maxD:70,fov:.8,auto:false});SIMV.t=0;
   ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Вращение<input id="sd" type="range" min="0.1" max="3" step="0.05" value="1"></label><button id="rs" class="panel">Заново</button>');
   $('sd').oninput=e=>{simSpeed=+e.target.value;};
 }
@@ -5484,7 +5522,7 @@ function simBangInit(){
   // самые плотные узлы — места рождения первых звёзд и галактик
   const idx=[...Array(n).keys()].sort((p,r)=>1/Math.max(.08,Math.abs(1+S[r]))-1/Math.max(.08,Math.abs(1+S[p]))),hi=idx.slice(0,1100);
   Object.assign(SIMV,{N:n,q,ps,S,sh,M,u:0,hi});
-  Object.assign(CAM,{yaw:.7,pitch:.35,dist:5.2,minD:.6,maxD:14,fov:.8,auto:true});
+  Object.assign(CAM,{yaw:.7,pitch:.35,dist:5.2,minD:4.2,maxD:14,fov:.8,auto:true});
   ctl('<button id="sp" class="panel">Пауза</button><input id="sl" type="range" min="0" max="8" step="0.001" value="0"><button id="rs" class="panel">С начала</button>');
   $('sl').oninput=e=>{SIMV.u=+e.target.value;simPaused=true;$('sp').textContent='Играть';};
 }
@@ -5619,7 +5657,7 @@ function simGalInit(){
     gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,4,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(ls);gl.vertexAttribPointer(ls,1,gl.FLOAT,false,20,16);return a;});
   gl.bindVertexArray(null);
   Object.assign(V,{N,nd:N,cur:0,cores,t:0,merged:false,ca:[0,0,0,0,0,0],fe:.016,slow:0});
-  Object.assign(CAM,{yaw:.5,pitch:.55,dist:26,minD:3,maxD:120,fov:.8,auto:true});
+  Object.assign(CAM,{yaw:.5,pitch:.55,dist:26,minD:22,maxD:120,fov:.8,auto:true});
   ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Скорость<input id="sd" type="range" min="0.2" max="12" step="0.1" value="3"></label><button id="rs" class="panel">Заново</button>');
   simSpeed=3;
   $('sd').oninput=e=>{simSpeed=+e.target.value;};
@@ -5734,7 +5772,7 @@ function simMwInit(){
   for(let i=0;i<nb;i++){br[i]=.3+.9*Math.pow(srnd(),1.6);ba[i]=srnd()*6.2832;}
   const tl=[];for(let k=0;k<4;k++)tl.push({x:new Float32Array(1400*3),n:0,head:0,last:-1e9});
   Object.assign(SIMV,{r,th,w,ph,hy,cr,al,sz,arm,n,nb,ba,br,t:0,tl,ts:[0,0,0],cur:null});
-  Object.assign(CAM,{yaw:.5,pitch:.42,dist:27,minD:1.5,maxD:90,fov:.8,auto:true});
+  Object.assign(CAM,{yaw:.5,pitch:.42,dist:27,minD:20,maxD:90,fov:.8,auto:true});
   ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Скорость<input id="sd" type="range" min="0.1" max="4" step="0.05" value="1"></label><button id="rs" class="panel">Заново</button>');
   simSpeed=1;$('sd').oninput=e=>{simSpeed=+e.target.value;};
 }
@@ -5805,7 +5843,7 @@ function simFormInit(){
   gi.forEach(g=>{g.th=srnd()*6.2832;g.a=g.a0;g.mm=0;g.x=g.a0;g.z=0;});
   const jet=[];for(let k=0;k<700;k++)jet.push({p:srnd(),s:(srnd()<.5?1:-1),w:.04+.07*srnd(),a:srnd()*6.2832,v:.7+.6*srnd()});
   Object.assign(SIMV,{q:1,fr:0,dx,dv,al,M,px,pv,pm,gi,jet,t:0,nAlive:nd,ms:.004,acc:0,enc:new Float32Array(FM.nb+2),cnt:new Float32Array(FM.nb+2)});
-  Object.assign(CAM,{yaw:.4,pitch:.5,dist:46,minD:2,maxD:120,fov:.8,auto:true});
+  Object.assign(CAM,{yaw:.4,pitch:.5,dist:46,minD:32,maxD:120,fov:.8,auto:true});
   ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Скорость<input id="sd" type="range" min="0.2" max="12" step="0.1" value="3"></label><button id="rs" class="panel">Заново</button>');
   simSpeed=3;
   $('sd').oninput=e=>{simSpeed=+e.target.value;};
