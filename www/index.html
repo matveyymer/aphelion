@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=167;
+window.__V=169;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -1429,21 +1429,22 @@ const NEAR=[
  ['mira','Мира (Омикрон Кита)',[2,19,20.8],[-2,58,39],300,400,'M','Красный гигант (M7III)','Первая открытая переменная звезда (1596). Примерно раз в 332 суток её блеск меняется в сотни раз.'],
  ['canopus','Канопус',[6,23,57.1],[-52,41,44],310,71,'F','Бело-жёлтый сверхгигант (A9II)','Вторая по яркости звезда неба после Сириуса. Сверхгигант в 70 раз шире Солнца; космические аппараты используют его как ориентир.'],
  ['acrux','Акрукс',[12,26,35.9],[-63,5,57],321,7.8,'B','Голубая звезда (B0.5IV)','Нижняя звезда Южного Креста: система из нескольких горячих голубых звёзд.'],
- ['hadar','Хадар (Бета Центавра)',[14,3,49.4],[-60,22,23],390,9,'B','Голубой гигант (B1III)','Вместе с Альфой Центавра образует «Указатели», направляющие взгляд на Южный Крест.'],
- ['rxj1856','RX J1856.5−3754',[18,56,35.4],[-37,54,32],400,.0000172,'N','Нейтронная звезда','Ближайшая известная нейтронная звезда, одна из «Великолепной семёрки». Шар диаметром около 25 км с температурой поверхности около 700 000 К, мощность излучения слабая — пульсаций у неё не нашли.'],
- ['psrj0108','PSR J0108−1431',[1,8,8.3],[-14,31,50],424,.000014,'N','Пульсар','Ближайший к Солнцу известный пульсар — на нём карта заканчивается. Делает оборот за 0,8 секунды, очень древний (возраст около 170 млн лет) и очень тусклый: слабее почти всех известных радиопульсаров.'],
+ ['hadar','Хадар (Бета Центавра)',[14,3,49.4],[-60,22,23],361,9.2,'B','Голубой гигант (B1III)','Вместе с Альфой Центавра образует «Указатели», направляющие взгляд на Южный Крест.'],
+ ['rxj1856','RX J1856.5−3754',[18,56,35.4],[-37,54,32],400,.0000172,'N','Нейтронная звезда','Ближайшая известная нейтронная звезда, одна из «Великолепной семёрки». Шар диаметром около 25 км с температурой поверхности около 430 000 °C, мощность излучения слабая — пульсаций у неё не нашли.'],
+ ['psrj0108','PSR J0108−1431',[1,8,8.29],[-14,31,48.5],424,.000014,'N','Пульсар','Ближайший к Солнцу известный пульсар — на нём карта заканчивается. Делает оборот за 0,8 секунды, очень древний (возраст около 170 млн лет) и очень тусклый: слабее почти всех известных радиопульсаров.'],
 ];
 for(const n of NEAR){
   const ra=(n[2][0]+n[2][1]/60+n[2][2]/3600)*15,sg=n[3][0]<0?-1:1,dec=n[3][0]+sg*(n[3][1]/60+n[3][2]/3600),c=SC[n[6]];
   add({id:n[0],name:n[1],cat:'star',mode:'static',p3:eclFromEq(ra,dec,n[4]*LY_AU),rkm:n[5]*696000,spin:.008,glowC:c.glow,color:c.color,
     dly:n[4],gp:STARGP(c.c1,c.c2),type:n[7],text:n[8]+' Расстояние '+n[4].toLocaleString('ru-RU')+' св. года.',wiki:n[1]});
+  if(n[6]==='N'){const o=byId[n[0]];o.ns=1;o.glowC=null;o.psrP=n[0]==='psrj0108'?.808:7.06;o.psrBeam=n[0]==='psrj0108'?1:.25;}
 }
 byId.proxima.dly=4.25;byId.acA.dly=4.37;byId.acB.dly=4.37;
 // ===== Подтверждённые экзопланеты и спутники-звёзды =====
 // Данные: NASA Exoplanet Archive / Wikipedia «List of nearest exoplanets» (2026). Радиусы у большинства не измерены — оценены по массе, вид условный.
 CATS.splice(2,0,{id:'exo',t:'Экзопланеты'});
 // светимости звёзд (в светимостях Солнца) для расчёта равновесной температуры планеты: T = 278 K · L^¼ / √a
-const STAR_L={proxima:.0017,barnard:.0035,lalande:.021,epseri:.34,lacaille:.03,ross128:.0036,struve2398:.015,groom34:.02,epsind:.22,trappist1:.000553,gl1061:.00169,yzceti:.00222,wolf1061:.0092,gl832:.035,cnc55:.6,peg51:1.5,teegarden:.00073,gl876:.0126};
+const STAR_L={proxima:.0017,barnard:.0035,lalande:.021,epseri:.34,lacaille:.03,ross128:.0036,struve2398:.015,groom34:.02,epsind:.22,trappist1:.000553,gl1061:.00169,yzceti:.00222,wolf1061:.0092,gl832:.035,cnc55:.6,peg51:1.5,teegarden:.00073,gl876:.0126,pollux:32,betapic:8.7};
 function seedRng(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
   return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 const mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -1535,6 +1536,9 @@ function exo(id,name,star,aAU,P,rkm,kind,massTxt,year,note){
   exo('c55c','55 Рака c','cnc55',.2373,44.4,70000,'n','около 0,17 массы Юпитера',2002,'');
   exo('c55f','55 Рака f','cnc55',.7708,260,70000,'n','около 0,14 массы Юпитера',2005,'');
   exo('c55d','55 Рака d','cnc55',5.74,4800,75000,'j','около 3,8 массы Юпитера',2002,'Холодный газовый гигант на орбите, как у Юпитера.');
+  exo('pollb','Поллукс b (Фестий)','pollux',1.64,589.6,100000,'j','от 2,3 массы Юпитера',2006,'Газовый гигант у ближайшего к Солнцу гиганта-звезды. Открыт в 2006 году, подтверждён в 2012-м; имя Фестий присвоено МАС.');
+  exo('betapicc','Бета Живописца c','betapic',2.7,1200,100000,'j','около 8 масс Юпитера',2019,'Молодой горячий гигант внутри диска из пыли, найден по лучевой скорости звезды.');
+  exo('betapicb','Бета Живописца b','betapic',10,8760,100000,'j','около 11 масс Юпитера',2008,'Молодой гигант, снятый прямым изображением; обращается внутри диска из пыли и газа за 24 года.');
   exo('p51b','51 Пегаса b (Димидий)','peg51',.0527,4.231,84000,'j','от 0,47 массы Юпитера',1995,'Первая экзопланета вокруг звезды солнечного типа, открытие удостоено Нобелевской премии 2019 года. Имя Димидий присвоено МАС.');
   const comp=(id,name,star,aAU,P,rkm,c1,c2,type,text)=>{const o=add({id,name,cat:'star',companion:true,mode:'moon',parent:byId[star],aAU,P,rkm,th0:(++exi*2.39996+.7)%6.28318,spin:.0,glowC:'200,225,255',color:'#dfe9ff',
     gp:STARGP(c1,c2),type,text,wiki:name});return o;};
@@ -2085,10 +2089,11 @@ function drawBackground(){
   if(!PTS.ok)for(const s of stars){ctx.globalAlpha=s.a;ctx.fillStyle='#fff';ctx.fillRect(s.x*W,s.y*H,s.s,s.s);}
   ctx.globalAlpha=1;
 }
-function ring(r,color,dash,label,lw=1){
+function ring(r,color,dash,label,lw=1,fadeK=1){
   const px=r*cam.ppa; if(px<6||px>1e5)return;
+  fadeK*=Math.min(1,(px-6)/40);
   const cx=Math.round(toX(0))+.5,cy=Math.round(toY(0))+.5;
-  const m=color.match(/rgba\(([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\)/),al=m?Math.min(1,+m[4]*1.35):.7,rgb=m?m[1]+','+m[2]+','+m[3]:'180,200,255';
+  const m=color.match(/rgba\(([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\)/),al=(m?Math.min(1,+m[4]*1.35):.7)*fadeK,rgb=m?m[1]+','+m[2]+','+m[3]:'180,200,255';
   ctx.strokeStyle='rgba('+rgb+','+al+')';ctx.lineWidth=1;ctx.setLineDash(dash);
   ctx.beginPath();ctx.arc(cx,cy,px,0,6.2832);ctx.stroke();ctx.setLineDash([]);
   if(label){
@@ -3240,6 +3245,7 @@ function strokeOrbit(o,style){
   const s=orbitSampler(o,tsim);if(!s)return;
   const ext=s.a*(1+s.e)*cam.ppa,turn=2*Math.PI;
   if(ext<4)return;
+  {const k=Math.min(1,(ext-4)/36);if(k<1){const mm=String(style).match(/rgba\(([^)]*),\s*([\d.]+)\)/);if(mm)style='rgba('+mm[1]+','+(+mm[2]*k).toFixed(4)+')';}}
   const win=ext<4000?{bE:s.E0-Math.PI,dl:Math.PI}:orbitWindow(s);
   if(!win)return;
   const n=Math.max(72,Math.min(600,Math.ceil(4*Math.sqrt(ext))));
@@ -3316,7 +3322,7 @@ function drawOrbits2(){
     }
     if(o.fixed||o.mode==='lag'||o.mode==='fixed'||o.mode==='static')continue;
     if(o.mode==='moon'){
-      const rp=o.aAU*cam.ppa;if(rp<10)continue;
+      const rp=o.aAU*cam.ppa;if(rp<4)continue;
       if(Math.hypot(toX(o.parent.pos[0])-W/2,toY(o.parent.pos[1])-H/2)-rp>Math.hypot(W,H))continue;
       strokeOrbit(o,sel?'rgba(100,210,255,.75)':'rgba(215,215,215,.16)');
     }else{
@@ -3385,10 +3391,20 @@ function drawRings2(c,x,y,R,front,o){
 // Круги расстояния в световых годах от Солнца: видны, когда на экране помещаются звёзды
 function drawLyRings(){
   if(cam.ppa>.02)return;
-  const ly=LY_AU*cam.ppa;if(ly<.12)return;
-  const steps=[1,2,4,8,16,25,50,100,200,500];let step=steps[steps.length-1];
-  for(const t of steps)if(t*ly>=70){step=t;break;}
-  for(let n=step;n<=500;n+=step){const px=n*ly;if(px<40)continue;if(px>Math.max(W,H)*1.6)break;ring(n*LY_AU,'rgba(143,184,255,.28)',[2,9],n+' св. '+(n%10===1&&n%100!==11?'год':(n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'года':'лет')));}
+  const ly=LY_AU*cam.ppa;if(ly<.06)return;
+  const steps=[1,2,4,8,16,32,64,128,256,512],M=Math.max(W,H);
+  const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  // уровни колец вложены друг в друга: при отдалении мелкие плавно гаснут, крупные проявляются
+  for(let i=0;i<steps.length;i++){
+    const st=steps[i],w=sm((st*ly-26)/44);if(w<=0)continue;
+    const big=steps[i+1];
+    for(let n=st;n<=512;n+=st){
+      if(big&&n%big===0)continue;
+      const px=n*ly;if(px<26)continue;if(px>M*1.6)break;
+      const out=sm((M*1.6-px)/(M*.5));
+      ring(n*LY_AU,'rgba(143,184,255,.28)',[2,9],n+' св. '+(n%10===1&&n%100!==11?'год':(n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'года':'лет')),1,w*out);
+    }
+  }
 }
 function drawGlowSun(x,y,R,rgb){rgb=rgb||'255,190,80';
   const rad=Math.max(R,3),gr=Math.min(rad*3+22,6000),s0=rad/gr;
@@ -3501,6 +3517,46 @@ function drawTail(o,x,y){
   c.fillStyle=g;c.beginPath();c.arc(x,y,comaR*2.2,0,6.2832);c.fill();
   c.restore();
 }
+// Нейтронная звезда: плотное ядро, дипольное магнитное поле и два вращающихся луча («маяк»)
+function drawPulsar(o,x,y,R){
+  const u=Math.min(Math.max(R,3.5),2500),c=ctx,t=performance.now()/1000;
+  const phi=t/o.psrP*6.2832,tilt=-.45,al=1.05; // al — угол между магнитной осью и осью вращения
+  const mx=Math.sin(al)*Math.cos(phi),my=Math.cos(al),depth=Math.sin(al)*Math.sin(phi);
+  const ca=Math.cos(tilt),sa=Math.sin(tilt);
+  const dx=mx*ca-my*sa,dy=mx*sa+my*ca; // направление магнитной оси на экране
+  c.save();c.globalCompositeOperation='lighter';
+  let g=c.createRadialGradient(x,y,0,x,y,u*7);
+  g.addColorStop(0,'rgba(170,205,255,.55)');g.addColorStop(.18,'rgba(110,160,255,.22)');g.addColorStop(1,'rgba(80,120,255,0)');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,u*7,0,6.2832);c.fill();
+  const fade=Math.max(0,Math.min(1,(u-5)/14)); // поле и лучи плавно проявляются при приближении
+  if(fade>0){
+    // силовые линии диполя r = L·sin²θ в системе магнитной оси
+    c.lineWidth=1;
+    for(const L of [3,4.6,6.4]){
+      c.strokeStyle='rgba(130,175,255,'+(.26*fade/(L*.45))+')';
+      for(const side of [1,-1]){
+        c.beginPath();
+        for(let i=0;i<=40;i++){const th=.12+(Math.PI-.24)*i/40,r=L*u*Math.pow(Math.sin(th),2),ax=r*Math.cos(th),pe=side*r*Math.sin(th);
+          const px=x+ax*dx-pe*dy,py=y+ax*dy+pe*dx;if(i)c.lineTo(px,py);else c.moveTo(px,py);}
+        c.stroke();
+      }
+    }
+    // лучи: ярче, когда направлены к наблюдателю
+    const len=Math.min(u*22,Math.max(W,H)*.7),bw=Math.max(u*.5,2.2);
+    for(const sgn of [1,-1]){
+      const k=Math.max(0,sgn*depth)*.75+.12,ex=x+dx*sgn*len,ey=y+dy*sgn*len;
+      const gr=c.createLinearGradient(x,y,ex,ey);
+      gr.addColorStop(0,'rgba(190,220,255,'+(.8*k*o.psrBeam*fade)+')');gr.addColorStop(1,'rgba(120,170,255,0)');
+      c.fillStyle=gr;c.beginPath();
+      c.moveTo(x-dy*bw*.5,y+dx*bw*.5);c.lineTo(ex-dy*bw*1.5,ey+dx*bw*1.5);c.lineTo(ex+dy*bw*1.5,ey-dx*bw*1.5);c.lineTo(x+dy*bw*.5,y-dx*bw*.5);c.closePath();c.fill();
+    }
+  }
+  c.globalCompositeOperation='source-over';
+  g=c.createRadialGradient(x-u*.25,y-u*.25,0,x,y,u);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#cfe2ff');g.addColorStop(1,'#6f9bff');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,u*.62+.4,0,6.2832);c.fill();
+  c.restore();
+}
 function render(){
   const modelBody=updateMapModel();
   if(GFX.bg)drawBackground();else{ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);}
@@ -3512,8 +3568,9 @@ function render(){
     const x=toX(o.pos[0]),y=toY(o.pos[1]),R=o.isCraft?0:o.r*cam.ppa;
     if(x+R<-60||x-R>W+60||y+R<-60||y-R>H+60)continue;
     if(o.glowC)drawGlowSun(x,y,R,o.glowC);
+    if(o.ns)drawPulsar(o,x,y,R);
     if(o.rings&&!(o===modelBody&&o.id==='saturn')&&R>4&&R<4000)drawRings2(ctx,x,y,R,false,o);
-    const sphere=!o.isCraft&&R>=6&&R<2e7;
+    const sphere=!o.isCraft&&!o.ns&&R>=6&&R<2e7;
     if(sphere&&o!==modelBody)spheres.push({b:o,x,y,R});
     HIT.push({o,x,y,r:sphere?R:0});
     labels.push({o,x,y,R,sphere});
@@ -3539,7 +3596,7 @@ function render(){
     const voyagerClose=GFX.models&&o.id==='voyager1'&&metresToPixels>=1.8;
     if(o!==modelBody){
       if(voyagerClose)drawVoyager(x,y,metresToPixels);
-      else if(!l.sphere)drawMarker(o,x,y,sel);
+      else if(!l.sphere&&!(o.ns&&R>=4))drawMarker(o,x,y,sel);
     }else if(voyagerClose)drawVoyagerRuler(x,y,metresToPixels);
     if(sel){fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();if(voyagerClose&&(voyagerPreview||o===modelBody))fctx.ellipse(x,y,7.5*metresToPixels+6,7*metresToPixels+6,0,0,6.2832);else if(l.sphere&&o._ee&&R>4&&R<6000)fctx.ellipse(x,y,o._ee[0]+6,o._ee[1]+6,-o._ee[2],0,6.2832);else fctx.arc(x,y,l.sphere?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();}
     if(voyagerClose)continue;
@@ -7160,9 +7217,11 @@ I18N_SUB.push(...[
 ]);
 I18N_SUB.push(['Ширина экрана: ','Viewport width: '],['От Солнца до центра: ','Sun to view center: '],[' · свет ',' · light travel time '],[' · до облака Оорта: ',' · to the Oort cloud: '],['уже внутри','already inside'],['пройдено, вы за его краем','beyond its outer edge'],[' · встроенная',' · bundled'],[' · загруженная из GitHub',' · downloaded from GitHub']);
 Object.assign(I18N.en,{"RX J1856.5−3754":"RX J1856.5−3754","Нейтронная звезда":"Neutron star","Пульсар":"Pulsar"});
-I18N_SUB.push(['Ближайшая известная нейтронная звезда, одна из «Великолепной семёрки». Шар диаметром около 25 км с температурой поверхности около 700 000 К, мощность излучения слабая — пульсаций у неё не нашли.','The nearest known neutron star, one of the Magnificent Seven. A ball about 25 km across with a surface temperature of around 700,000 K; no pulsations have been found.'],['Ближайший к Солнцу известный пульсар — на нём карта заканчивается. Делает оборот за 0,8 секунды, очень древний (возраст около 170 млн лет) и очень тусклый: слабее почти всех известных радиопульсаров.','The nearest known pulsar to the Sun — the edge of our map. It spins once every 0.8 seconds, is very old (about 170 million years) and extremely faint.']);
+I18N_SUB.push(['Ближайшая известная нейтронная звезда, одна из «Великолепной семёрки». Шар диаметром около 25 км с температурой поверхности около 430 000 °C, мощность излучения слабая — пульсаций у неё не нашли.','The nearest known neutron star, one of the Magnificent Seven. A ball about 25 km across with a surface temperature of around 430,000 °C; no pulsations have been found.'],['Ближайший к Солнцу известный пульсар — на нём карта заканчивается. Делает оборот за 0,8 секунды, очень древний (возраст около 170 млн лет) и очень тусклый: слабее почти всех известных радиопульсаров.','The nearest known pulsar to the Sun — the edge of our map. It spins once every 0.8 seconds, is very old (about 170 million years) and extremely faint.']);
 Object.assign(I18N.en,{"Вега": "Vega", "Альтаир": "Altair", "Фомальгаут": "Fomalhaut", "Дзета Сетки": "Zeta Reticuli", "Денебола": "Denebola", "Поллукс": "Pollux", "Арктур": "Arcturus", "Капелла": "Capella", "Кастор": "Castor", "Бета Живописца": "Beta Pictoris", "Альдебаран": "Aldebaran", "Регул": "Regulus", "Алголь": "Algol", "Дубхе": "Dubhe", "Ахернар": "Achernar", "Этамин": "Eltanin", "Альфард": "Alphard", "Спика": "Spica", "Бета Креста (Мимоза)": "Beta Crucis (Mimosa)", "Мира (Омикрон Кита)": "Mira (Omicron Ceti)", "Канопус": "Canopus", "Акрукс": "Acrux", "Хадар (Бета Центавра)": "Hadar (Beta Centauri)", "Белая звезда (A0V)": "White star (A0V)", "Белая звезда (A7V)": "White star (A7V)", "Белая звезда (A3V)": "White star (A3V)", "Жёлтый карлик (G2V)": "Yellow dwarf (G2V)", "Оранжевый гигант (K0III)": "Orange giant (K0III)", "Оранжевый гигант (K1.5III)": "Orange giant (K1.5III)", "Жёлтый гигант (G8III)": "Yellow giant (G8III)", "Белая звезда (A1V)": "White star (A1V)", "Белая звезда (A6V)": "White star (A6V)", "Оранжевый гигант (K5III)": "Orange giant (K5III)", "Голубо-белая звезда (B8IV)": "Blue-white star (B8IV)", "Голубо-белая звезда (B8V)": "Blue-white star (B8V)", "Голубо-белая звезда (B6V)": "Blue-white star (B6V)", "Оранжевый гигант (K3II–III)": "Orange giant (K3II–III)", "Голубая звезда (B1V)": "Blue star (B1V)", "Голубой гигант (B0.5III)": "Blue giant (B0.5III)", "Красный гигант (M7III)": "Red giant (M7III)", "Бело-жёлтый сверхгигант (A9II)": "Yellow-white supergiant (A9II)", "Голубая звезда (B0.5IV)": "Blue star (B0.5IV)", "Голубой гигант (B1III)": "Blue giant (B1III)"});
 I18N_SUB.push(['Пятая по яркости звезда неба, эталон нулевой звёздной величины. Быстро вращается и сплюснута, окружена пылевым диском. Около 13 700 года станет Полярной звездой.','The fifth-brightest star in the sky, the reference for zero magnitude. It spins fast and is flattened, with a dusty disk. Around the year 13,700 it will become the pole star.'],['Вершина Летнего треугольника. Вращается так быстро, что оборот занимает меньше 10 часов, и заметно сплюснута.','A corner of the Summer Triangle. It spins in under 10 hours and is visibly flattened.'],['Ярчайшая звезда Южной Рыбы, окружённая широким кольцом пыли. Объект рядом, когда-то принятый за планету, оказался облаком пыли.','The brightest star of the Southern Fish, ringed by a broad belt of dust. An object nearby once taken for a planet turned out to be a dust cloud.'],['Пара звёзд, похожих на Солнце, на южном небе. В фантастике часто упоминается как родина «серых» пришельцев.','A pair of Sun-like stars in the southern sky, often named in science fiction as the home of the "greys".'],['Хвост Льва. Окружена диском из пыли и молодых обломков.','The tail of Leo, surrounded by a disk of dust and debris.'],['Ближайший к Солнцу гигант. У него есть планета-гигант массой больше Юпитера.','The nearest giant star to the Sun. It has a giant planet heavier than Jupiter.'],['Ярчайшая звезда северного полушария неба. Старый гигант в 25 раз шире Солнца, быстро движущийся относительно него.','The brightest star of the northern sky: an old giant 25 times wider than the Sun, moving fast relative to it.'],['Система из четырёх звёзд: два жёлтых гиганта и пара красных карликов.','A four-star system: two yellow giants and a pair of red dwarfs.'],['Шесть звёзд в одной системе: три тесные двойные пары.','Six stars in one system: three close pairs.'],['Молодая звезда возрастом около 20 млн лет с огромным диском из пыли и газа и двумя гигантскими планетами.','A young star, about 20 million years old, with a huge disk of dust and gas and two giant planets.'],['Глаз Тельца. Оранжевый гигант в 44 раза шире Солнца; к скоплению Гиады не принадлежит, а лишь проецируется на него.','The eye of Taurus: an orange giant 44 times wider than the Sun. It is not part of the Hyades cluster, only in front of it.'],['Сердце Льва. Оборот занимает около 16 часов, поэтому звезда заметно сплюснута.','The heart of Leo. It spins once in about 16 hours and is clearly flattened.'],['«Дьявольская звезда»: затменная двойная. Каждые 2,87 суток блеск падает примерно втрое, когда тусклый спутник заслоняет яркую звезду.','The "Demon Star", an eclipsing binary. Every 2.87 days its brightness drops about threefold as a dim companion passes in front.'],['Одна из семи звёзд Большого ковша: вместе с Мерак указывает на Полярную звезду.','One of the seven stars of the Big Dipper; with Merak it points to the pole star.'],['Самая сплюснутая из ярких звёзд: из-за быстрого вращения экватор заметно шире полюсной оси.','The flattest of the bright stars: it spins so fast that its equator is clearly wider than its poles.'],['Ярчайшая звезда Дракона. Через 1,5 млн лет пройдёт вблизи Солнца, и на короткое время станет ярче Сириуса.','The brightest star of Draco. In about 1.5 million years it will pass close to the Sun, briefly outshining Sirius.'],['«Одинокая»: единственная яркая звезда в своей части неба, в созвездии Гидры.','The "solitary one": the only bright star in its part of the sky, in Hydra.'],['Тесная пара горячих голубых звёзд, вытянутых взаимным притяжением. Главная звезда в конце жизни взорвётся как сверхновая.','A tight pair of hot blue stars stretched by each other\'s gravity. The main star will end its life as a supernova.'],['Вторая по яркости звезда Южного Креста. Пульсирует, и блеск слегка меняется.','The second-brightest star of the Southern Cross. It pulsates, so its brightness varies slightly.'],['Первая открытая переменная звезда (1596). Примерно раз в 332 суток её блеск меняется в сотни раз.','The first variable star ever found (1596). About every 332 days its brightness changes hundreds of times over.'],['Вторая по яркости звезда неба после Сириуса. Сверхгигант в 70 раз шире Солнца; космические аппараты используют его как ориентир.','The second-brightest star in the sky after Sirius. A supergiant 70 times wider than the Sun, used by spacecraft as a navigation reference.'],['Нижняя звезда Южного Креста: система из нескольких горячих голубых звёзд.','The foot of the Southern Cross: a system of several hot blue stars.'],['Вместе с Альфой Центавра образует «Указатели», направляющие взгляд на Южный Крест.','With Alpha Centauri it forms the "Pointers" that lead the eye to the Southern Cross.']);
+Object.assign(I18N.en,{"Поллукс b (Фестий)": "Pollux b (Thestias)", "Бета Живописца b": "Beta Pictoris b", "Бета Живописца c": "Beta Pictoris c", "от 2,3 массы Юпитера": "from 2.3 Jupiter masses", "около 8 масс Юпитера": "about 8 Jupiter masses", "около 11 масс Юпитера": "about 11 Jupiter masses"});
+I18N_SUB.push(["Газовый гигант у ближайшего к Солнцу гиганта-звезды. Открыт в 2006 году, подтверждён в 2012-м; имя Фестий присвоено МАС.","A gas giant orbiting the nearest giant star to the Sun. Found in 2006, confirmed in 2012; the name Thestias was given by the IAU."],["Молодой горячий гигант внутри диска из пыли, найден по лучевой скорости звезды.","A young hot giant inside the dust disk, found from the star's radial velocity."],["Молодой гигант, снятый прямым изображением; обращается внутри диска из пыли и газа за 24 года.","A young giant imaged directly; it orbits inside the disk of dust and gas every 24 years."]);
 I18N_SUB.push(['Экзопланета: ','Exoplanet: '],['Расстояние ','Distance ']);I18N_SUB.sort((a,b)=>b[0].length-a[0].length);
 {const _TR=TR;TR=function(s){if(LANG==='ru'||typeof s!=='string'||!s)return s;const t=s.trim(),d=I18N.en;if(t&&d[t]!==undefined)return s.replace(t,d[t]);let r=s;for(let i=0;i<I18N_SUB.length;i++){const a=I18N_SUB[i][0];if(r.indexOf(a)>=0)r=r.split(a).join(I18N_SUB[i][1]);}return _TR(r);};}
 I18N_SUB.push(['горячая каменная','hot rocky'],['комета Галлея',"Halley's Comet"],['комета Туттля',"Tuttle's comet"],['астероид 2003 EH1','asteroid 2003 EH1']);I18N_SUB.sort((a,b)=>b[0].length-a[0].length);

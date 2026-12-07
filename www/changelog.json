@@ -124,5 +124,25 @@
    "Distance rings now extend to 500 light-years",
    "Removed pulsars beyond the map edge (Geminga, PSR J0437−4715)"
   ]
+ },
+ "168": {
+  "ru": [
+   "Пульсар PSR J0108−1431 и нейтронная звезда RX J1856 теперь выглядят как настоящие: плотное ядро, силовые линии магнитного поля и два вращающихся луча",
+   "Линии (орбиты и кольца расстояния) при приближении и отдалении появляются и исчезают плавно",
+   "Проверены добавленные звёзды: исправлено расстояние до Хадара (361 св. год) и температура RX J1856"
+  ],
+  "en": [
+   "PSR J0108−1431 and RX J1856 now look like real neutron stars: a dense core, magnetic field lines and two rotating beams",
+   "Lines (orbits and distance rings) now fade in and out smoothly when zooming",
+   "Checked the added stars: fixed Hadar distance (361 ly) and RX J1856 temperature"
+  ]
+ },
+ "169": {
+  "ru": [
+   "Добавлены планеты: Поллукс b (Фестий), Бета Живописца b и c"
+  ],
+  "en": [
+   "Added planets: Pollux b (Thestias), Beta Pictoris b and c"
+  ]
  }
 }
