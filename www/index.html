@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=162;
+window.__V=164;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -876,6 +876,15 @@ html[data-theme=light] #updDlg .ud-card{background:rgba(255,255,255,.95)}
  #dock{z-index:8}
  html body #bottom #sbtog{z-index:9}
  html:not(.rt):not(.hc) #dock{-webkit-backdrop-filter:blur(40px) saturate(1.5);backdrop-filter:blur(40px) saturate(1.5);background-color:rgba(12,15,24,.78)}
+}
+/* v163: в альбомной ориентации верхние элементы чуть ниже, чтобы скруглённая обводка дока не уходила за край экрана; свёрнутый док не перекрывает вкладки */
+@media(min-width:701px){
+ :root{--sidebar-toolbar-top:calc(18px + var(--sat));--tbar-l:calc(max(16px,var(--sal)) + var(--tb) + 12px);--tbar-r:max(16px,var(--sar))}
+ html #dock{top:calc(var(--sidebar-toolbar-top) - var(--sidebar-header-inset))!important;bottom:calc(12px + var(--sab))!important}
+ html #top,html #clock,html #musp .mtop,html #simabt{top:calc(18px + var(--sat))!important}
+ html #simp #simtop,html #simtop{top:calc(18px + var(--sat))!important}
+ html body.sbc #simp #simtop,html body.sbc #simtop{left:calc((var(--tbar-l) + 100% - var(--tbar-r))/2)!important;max-width:calc(100% - var(--tbar-l) - var(--tbar-r))!important}
+ html body.sbc #musp .mtop{left:calc((var(--tbar-l) + 100% - var(--tbar-r))/2)!important;width:min(560px,calc(100% - var(--tbar-l) - var(--tbar-r)))!important}
 }
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
@@ -3531,6 +3540,15 @@ function resize(){
   resizeLayers();
 }
 addEventListener('resize',resize);resize();
+// iOS при повороте иногда отдаёт устаревший размер окна — перепроверяем после поворота и по таймеру
+(function(){
+  const chk=()=>{if(innerWidth!==lastW||innerHeight!==lastH){resize();if(typeof simRun!=='undefined'&&simRun){SW=innerWidth;SH=innerHeight;glSize();}}};
+  const later=()=>{for(const t of [60,200,500,1000,2000])setTimeout(chk,t);};
+  addEventListener('orientationchange',later);addEventListener('resize',later);
+  addEventListener('pageshow',chk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});
+  if(window.visualViewport)visualViewport.addEventListener('resize',later);
+  setInterval(()=>{if(!(document.activeElement&&document.activeElement.id==='q'))chk();},1500);
+})();
 
 // ---- перелёты камеры ----
 function fly(tx,ty,tppa,dur,body){
