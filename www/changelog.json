@@ -104,5 +104,25 @@
    "All 3D models removed (including Voyager 1) — the app is lighter",
    "Windows build: checks are robust to line endings"
   ]
+ },
+ "166": {
+  "ru": [
+   "Добавлены ближайшие нейтронные звёзды и пульсары: RX J1856.5−3754 (400 св. лет), PSR J0108−1431, PSR J0437−4715 и Геминга — их можно найти через поиск и долететь"
+  ],
+  "en": [
+   "Added the nearest neutron stars and pulsars: RX J1856.5−3754 (400 ly), PSR J0108−1431, PSR J0437−4715 and Geminga — find them via search and fly there"
+  ]
+ },
+ "167": {
+  "ru": [
+   "Карта расширена до ближайшего пульсара PSR J0108−1431 (около 424 св. лет): добавлены 23 яркие звезды по пути — Вега, Арктур, Капелла, Альдебаран, Регул, Алголь, Спика, Канопус и другие",
+   "Кольца расстояния теперь доходят до 500 световых лет",
+   "Убраны слишком далёкие пульсары (Геминга, PSR J0437−4715)"
+  ],
+  "en": [
+   "The map now reaches the nearest pulsar, PSR J0108−1431 (about 424 ly): 23 bright stars along the way were added — Vega, Arcturus, Capella, Aldebaran, Regulus, Algol, Spica, Canopus and more",
+   "Distance rings now extend to 500 light-years",
+   "Removed pulsars beyond the map edge (Geminga, PSR J0437−4715)"
+  ]
  }
 }
