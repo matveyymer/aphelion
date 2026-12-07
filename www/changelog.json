@@ -144,5 +144,15 @@
   "en": [
    "Added planets: Pollux b (Thestias), Beta Pictoris b and c"
   ]
+ },
+ "170": {
+  "ru": [
+   "Пульсар переделан: звезда стоит на месте и вращается вокруг своей оси, магнитная ось наклонена, а лучи описывают мягкие конусы, как у маяка; на звезде видны горячие пятна полюсов",
+   "Убраны подписи на кольцах расстояния (500 световых лет и др.) — названия есть у самих звёзд"
+  ],
+  "en": [
+   "Pulsar reworked: the star stays in place and spins on its axis, the magnetic axis is tilted and the beams sweep soft cones like a lighthouse; hot polar spots are visible on the star",
+   "Removed labels on distance rings — stars already have names"
+  ]
  }
 }
