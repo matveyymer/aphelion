@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=170;
+window.__V=172;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -3519,7 +3519,7 @@ function drawTail(o,x,y){
 }
 // Нейтронная звезда: ядро, дипольное магнитное поле и два луча. Магнитная ось наклонена к оси вращения и вращается вместе со звездой —
 // лучи описывают конусы, как у маяка, а сама звезда остаётся на месте. Всё считается в 3D и проецируется на экран.
-function drawPulsar(o,x,y,R){
+function drawPulsar2D(o,x,y,R){
   const u=Math.min(Math.max(R,3.5),2500),c=ctx,t=performance.now()/1000;
   const phi=t/o.psrP*6.2832,al=.9,io=.95,tilt=-.5;
   const sA=Math.sin(al),cA=Math.cos(al),sI=Math.sin(io),cI=Math.cos(io),ct=Math.cos(tilt),st=Math.sin(tilt);
@@ -3535,9 +3535,9 @@ function drawPulsar(o,x,y,R){
     // мягкий конус из нескольких слоёв: узкий и яркий у звезды, широкий и прозрачный на краю («песочные часы»)
     c.fillStyle=gr;
     const wf=Math.max(.16,Math.min(.34,.34*L+.1));
-    for(let li=0;li<12;li++){
-      const f=1-li*.08,w1=bw*.5*f,w2=Math.max(bw*1.8,len*L*wf)*f;
-      c.globalAlpha=.14;c.beginPath();c.moveTo(x+nx*w1,y+ny*w1);c.lineTo(ex+nx*w2,ey+ny*w2);c.lineTo(ex-nx*w2,ey-ny*w2);c.lineTo(x-nx*w1,y-ny*w1);c.closePath();c.fill();
+    for(let li=0;li<40;li++){
+      const f=1-li*.024,w1=bw*.5*f,w2=Math.max(bw*1.8,len*L*wf)*f;
+      c.globalAlpha=.05;c.beginPath();c.moveTo(x+nx*w1,y+ny*w1);c.lineTo(ex+nx*w2,ey+ny*w2);c.lineTo(ex-nx*w2,ey-ny*w2);c.lineTo(x-nx*w1,y-ny*w1);c.closePath();c.fill();
     }
     c.globalAlpha=1;
     if(d>0){const rr=u*(1.3+1.6*d),gg=c.createRadialGradient(x,y,0,x,y,rr);gg.addColorStop(0,'rgba(215,232,255,'+(.4*d*k)+')');gg.addColorStop(1,'rgba(150,190,255,0)');c.fillStyle=gg;c.beginPath();c.arc(x,y,rr,0,6.2832);c.fill();}
@@ -3546,26 +3546,6 @@ function drawPulsar(o,x,y,R){
   let g=c.createRadialGradient(x,y,0,x,y,u*7);
   g.addColorStop(0,'rgba(170,205,255,.5)');g.addColorStop(.18,'rgba(110,160,255,.2)');g.addColorStop(1,'rgba(80,120,255,0)');
   c.fillStyle=g;c.beginPath();c.arc(x,y,u*7,0,6.2832);c.fill();
-  if(fade>0){
-    // ось вращения
-    const za=P([0,0,1]);c.strokeStyle='rgba(150,190,255,'+(.2*fade)+')';c.lineWidth=1;c.setLineDash([3,5]);
-    c.beginPath();c.moveTo(x-za[0]*u*6,y-za[1]*u*6);c.lineTo(x+za[0]*u*6,y+za[1]*u*6);c.stroke();c.setLineDash([]);
-    // силовые линии диполя вокруг магнитной оси (вращаются вместе с ней)
-    let n1=[-m[1],m[0],0];const nl=Math.hypot(n1[0],n1[1])||1;n1=[n1[0]/nl,n1[1]/nl,0];
-    const n2=[m[1]*n1[2]-m[2]*n1[1],m[2]*n1[0]-m[0]*n1[2],m[0]*n1[1]-m[1]*n1[0]];
-    c.lineWidth=1;
-    for(const L of [3.2,5]){
-      c.strokeStyle='rgba(130,175,255,'+(.3*fade/(L*.5))+')';
-      for(let a=0;a<4;a++){
-        const ps=a*1.5708,cs=Math.cos(ps),sn=Math.sin(ps);
-        c.beginPath();
-        for(let k=0;k<=36;k++){const th=.14+(Math.PI-.28)*k/36,r=L*u*Math.pow(Math.sin(th),2),ca=Math.cos(th)*r,sa=Math.sin(th)*r;
-          const v=[m[0]*ca+(n1[0]*cs+n2[0]*sn)*sa,m[1]*ca+(n1[1]*cs+n2[1]*sn)*sa,m[2]*ca+(n1[2]*cs+n2[2]*sn)*sa],q=P(v);
-          if(k)c.lineTo(x+q[0],y+q[1]);else c.moveTo(x+q[0],y+q[1]);}
-        c.stroke();
-      }
-    }
-  }
   beam(1);beam(-1); // дальний луч идёт за звездой, ближний — поверх
   c.globalCompositeOperation='source-over';
   g=c.createRadialGradient(x-u*.2,y-u*.2,0,x,y,u);
@@ -3576,6 +3556,79 @@ function drawPulsar(o,x,y,R){
     const hx=x+q[0]*u*.5,hy=y+q[1]*u*.5,hr=u*.2,hg=c.createRadialGradient(hx,hy,0,hx,hy,hr);
     hg.addColorStop(0,'rgba(255,255,255,'+Math.min(1,q[2]*1.4)+')');hg.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=hg;c.beginPath();c.arc(hx,hy,hr,0,6.2832);c.fill();}}
   c.restore();
+}
+// ---- Пульсар в шейдере (WebGL2) ----
+// Модель: наклонный вращающийся диполь. Свет вокруг нейтронной звезды искривляется (формула Белоборова 2002:
+// 1−cosα = (1−cosψ)(1−rs/R)), поэтому видно больше половины поверхности. На магнитных полюсах — горячие пятна,
+// от них идут два конуса излучения вдоль магнитной оси; ось вращается вместе со звездой. Лучи интегрируются вдоль луча зрения.
+let PSR_GL=undefined;
+function psrGL(){
+  if(PSR_GL!==undefined)return PSR_GL;
+  PSR_GL=null;
+  try{
+    const cv=document.createElement('canvas');cv.width=cv.height=640;
+    const gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
+    if(!gl)return null;
+    const vs='#version 300 es\nin vec2 a;out vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
+    const fs=`#version 300 es
+precision highp float;
+in vec2 v;out vec4 o;
+uniform float uHw,uPhi,uAm,uIo,uTilt,uBeam,uX,uRot;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  vec2 q=(v*2.-1.)*uHw;float b=length(q);
+  vec3 s=normalize(vec3(sin(uIo)*sin(uTilt),sin(uIo)*cos(uTilt),cos(uIo)));
+  vec3 e1=normalize(cross(s,vec3(0.,0.,1.)));vec3 e2=cross(s,e1);
+  vec3 m=cos(uAm)*s+sin(uAm)*(cos(uPhi)*e1+sin(uPhi)*e2);
+  float b0=1./sqrt(1.-uX);
+  vec3 rgb=vec3(0.);float disc=0.;
+  if(b<b0){
+    float sa=b*sqrt(1.-uX),ca=sqrt(max(0.,1.-sa*sa));
+    float cp=1.-(1.-ca)/(1.-uX),sp=sqrt(max(0.,1.-cp*cp));
+    vec2 dr=b>1e-4?q/b:vec2(1.,0.);
+    vec3 n=vec3(sp*dr,cp);
+    float d1=acos(clamp(dot(n,m),-1.,1.)),d2=acos(clamp(dot(n,-m),-1.,1.));
+    float k=.5/(.17*.17);
+    float spot=exp(-d1*d1*k)+exp(-d2*d2*k);
+    float aa=smoothstep(b0,b0-.03,b);
+    vec3 surf=vec3(.42,.58,1.)*(.28+.72*pow(ca,.6))+vec3(.9,.95,1.)*spot*(.7+.7*ca)*1.5;
+    rgb=surf*aa;disc=aa;
+  }
+  // конусы излучения вдоль ±m, интеграл вдоль луча зрения
+  float acc=0.;const int N=44;float dz=2.*uHw/float(N);float j=h(gl_FragCoord.xy+uRot);
+  for(int i=0;i<N;i++){
+    float z=-uHw+(float(i)+j)*dz;
+    if(b<b0&&z<0.)continue;
+    vec3 P=vec3(q,z);float r=length(P);if(r<1.04)continue;
+    float c=dot(P/r,m);float s2=1.-c*c;
+    acc+=exp(-s2/.11)/(r*r*.45+1.)*dz*(.35+.65*smoothstep(1.,3.,r));
+  }
+  vec3 bc=vec3(.6,.78,1.)*acc*1.15*uBeam;
+  vec3 halo=vec3(.28,.45,1.)*.55*exp(-max(b-b0,0.)*1.7)/(1.+b*.3);
+  float eg=1.-smoothstep(.55*uHw,uHw,b);
+  rgb+=(bc+halo*smoothstep(b0-.04,b0+.02,b))*eg;
+  float a=clamp(max(max(rgb.r,rgb.g),max(rgb.b,disc)),0.,1.);
+  o=vec4(min(rgb,vec3(a)),a);
+}`;
+    const sh=(t,src)=>{const x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
+    const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error('link');
+    const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const loc=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    const U={};for(const n of ['uHw','uPhi','uAm','uIo','uTilt','uBeam','uX','uRot'])U[n]=gl.getUniformLocation(pr,n);
+    PSR_GL={cv,gl,pr,U};
+  }catch(e){PSR_GL=null;}
+  return PSR_GL;
+}
+function drawPulsar(o,x,y,R){
+  const G=psrGL();if(!G)return drawPulsar2D(o,x,y,R);
+  const u=Math.min(Math.max(R,3.5),2500),Hw=Math.max(130,Math.min(u*14,Math.max(W,H)*1.5)),t=performance.now()/1000;
+  if(x+Hw<0||x-Hw>W||y+Hw<0||y-Hw>H)return;
+  const {gl,U}=G;gl.viewport(0,0,G.cv.width,G.cv.height);gl.useProgram(G.pr);
+  gl.uniform1f(U.uHw,Hw/u);gl.uniform1f(U.uPhi,t/o.psrP*6.2832);gl.uniform1f(U.uAm,.95);gl.uniform1f(U.uIo,1.0);gl.uniform1f(U.uTilt,-.5);
+  gl.uniform1f(U.uBeam,o.psrBeam);gl.uniform1f(U.uX,.4);gl.uniform1f(U.uRot,t%7);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  ctx.drawImage(G.cv,x-Hw,y-Hw,Hw*2,Hw*2);
 }
 function render(){
   const modelBody=updateMapModel();

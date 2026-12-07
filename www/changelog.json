@@ -154,5 +154,13 @@
    "Pulsar reworked: the star stays in place and spins on its axis, the magnetic axis is tilted and the beams sweep soft cones like a lighthouse; hot polar spots are visible on the star",
    "Removed labels on distance rings — stars already have names"
   ]
+ },
+ "172": {
+  "ru": [
+   "Пульсар полностью переделан по физической модели: наклонный вращающийся магнит, гравитационное искривление света у поверхности (видно больше половины звезды), горячие пятна на полюсах и два мягких конуса излучения, вращающихся вместе с осью; убраны линии поля и ось"
+  ],
+  "en": [
+   "Pulsar rebuilt from a physical model: a tilted rotating magnet, gravitational light bending at the surface (more than half the star is visible), hot polar spots and two soft emission cones rotating with the axis; field lines and axis line removed"
+  ]
  }
 }
