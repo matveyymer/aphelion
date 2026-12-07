@@ -2,9 +2,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const root = new URL('../www/', import.meta.url);
-const paths = ['tex', 'models', 'vendor'].flatMap(dir =>
+const paths = ['tex'].flatMap(dir =>
   readdirSync(new URL(dir, root), { recursive: true })
-    .filter(name => /\.(?:jpg|png|glb)$/.test(name) || name === 'model-viewer.min.js')
+    .filter(name => /\.(?:jpg|png)$/.test(name))
     .map(name => dir + '/' + name.replaceAll('\\', '/'))
 ).sort();
 const index = Object.fromEntries(paths.map(path => [

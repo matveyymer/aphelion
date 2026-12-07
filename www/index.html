@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=164;
+window.__V=165;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -2417,9 +2417,6 @@ void main(){
 let GLP=null,GLU={},GLB=null,GLGEN=0;
 // The OTA HTML carries the asset index, so older installations can restore the same files.
 const MEDIA_INDEX={
-  "models/voyager1-close.png": "139677ea79c2f80947458d9ced826a5770058838181d27748ed829c16af5c90c",
-  "models/voyager1.glb": "5338241f2e89e9cfe3ebb82f519b4cad64c97e66883cccba6fdda98667aec731",
-  "models/voyager1.png": "5b87729376aeaa42bde41fb4928041dfa5819513528c918872e41135eb41d788",
   "tex/ariel.jpg": "74fcdd89d991724cdfa3d128083e0193dbba5fe6512d9750a980532b8085a468",
   "tex/callisto.jpg": "e9205cae023b0d4c97bc1cbd0f01b0b855bf07b37c1d9a5d8693a5557478a750",
   "tex/ceres.jpg": "d173a41a445206d97eaf03b6312fe9d2aa9f6a303c0660d3e3f4a652f0927c9c",
@@ -2471,11 +2468,10 @@ const MEDIA_INDEX={
   "tex/triton.jpg": "a49cbc7d145c4ee3bf90cd26b5c786cd674eaf337ce37d95492be6d240ec9897",
   "tex/umbriel.jpg": "cbf2b9f48dd48c137c90690c49fffbf5ba07caecbf0e8d574ef56887c5765c85",
   "tex/uranus.jpg": "ff6d6cc2ef5a1caa687e985b71f7817877c61c42babdb068b65bf133a6a2d87b",
-  "tex/venus.jpg": "69418a28341ac49d3e335aa2daf553e49a1e8fd232da96d3d53d929bbbd45ad9",
-  "vendor/model-viewer.min.js": "774edda21e1be2a0934e460ca5943af1fe3f88da130a9f98bd6a9d611576cacf"
+  "tex/venus.jpg": "69418a28341ac49d3e335aa2daf553e49a1e8fd232da96d3d53d929bbbd45ad9"
 };
-// 3D-модель оставлена только у «Вояджера-1»; остальные тела показываются текстурами
-const MODEL_IDS=new Set(['voyager1']);
+// 3D-модели удалены только у «Вояджера-1»; остальные тела показываются текстурами
+const MODEL_IDS=new Set();
 const mediaText=(ru,en)=>document.documentElement.lang==='en'?en:ru;
 let mediaDatabase;
 function openMediaDatabase(){
@@ -4299,7 +4295,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   }
   $('sAdvB').onclick=()=>showAdvanced($('gAdv').hidden);
   $('hdrNote').textContent=GFX.hdrDisp?'Дисплей поддерживает HDR: яркие блики выходят за пределы белого':(GFX.p3?'Дисплей с широким цветом P3: насыщеннее цвета. HDR-яркости на этом экране нет':'Широкий цвет не поддерживается этим экраном');
-  GFX.models=true;
+  GFX.models=false;
   const sync=()=>{
     $('sBg').classList.toggle('on',GFX.bg);$('sOrb').classList.toggle('on',GFX.orb);$('sLab').classList.toggle('on',GFX.lab);
     $('sSq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GFX.preset));

@@ -94,5 +94,15 @@
    "Dock toggle no longer overlaps the scene tabs in Simulation",
    "Top controls sit a bit lower in landscape so the dock outline is not clipped by the screen edge"
   ]
+ },
+ "165": {
+  "ru": [
+   "Все 3D-модели удалены (в том числе Вояджер-1) — приложение стало легче",
+   "Сборка Windows: устойчивость к переносам строк в проверках"
+  ],
+  "en": [
+   "All 3D models removed (including Voyager 1) — the app is lighter",
+   "Windows build: checks are robust to line endings"
+  ]
  }
 }
