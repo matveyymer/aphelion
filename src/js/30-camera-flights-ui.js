@@ -116,10 +116,10 @@ function renderInfo(b){
   if(psrModeBtn){
     const sync=()=>{
       const art=pulsarDisplayMode(b)==='art';
-      psrModeBtn.textContent=art?mediaText('Показать радиосхему','Show radio-beam diagram'):mediaText('Показать плазменный образ','Show plasma artwork');
+      psrModeBtn.textContent=art?mediaText('Убрать голубое облако','Hide blue plasma cloud'):mediaText('Показать голубое облако','Show blue plasma cloud');
       info.querySelector('#psrModeNote').textContent=art
-        ?mediaText('Плазменный образ: кольцо и вихри на фиксированной оси — художественная визуализация.','Plasma artwork: an illustrative ring and vortices on a fixed axis.')
-        :mediaText('Радиосхема: условный цвет показывает, куда направлены лучи.','Radio-beam diagram: false colour shows the beam directions.');
+        ?mediaText('Голубое кольцо — художественный слой. Лучи по-прежнему вращаются вместе с магнитной осью.','The blue ring is an artistic layer. The beams still rotate with the magnetic axis.')
+        :mediaText('Радиосхема: тонкие лучи в условных цветах, оборот за 0,808 с.','Radio-beam diagram: narrow false-colour beams, 0.808 s per rotation.');
     };
     psrModeBtn.onclick=()=>{setPulsarDisplayMode(pulsarDisplayMode(b)==='art'?'radio':'art');sync();};
     sync();
@@ -128,7 +128,7 @@ function renderInfo(b){
   setInfoOpen(false);infoAvail(true);
 }
 function focusPpa(b){
-  if(b.psrRadio&&pulsarDisplayMode(b)==='art')return Math.min(W*.161,H*.126)/b.r;
+  if(b.psrRadio)return Math.min(W*(pulsarDisplayMode(b)==='art'?.116:.096),H*.116)/b.r;
   if(GFX.models&&b.id==='voyager1')return KM_AU*1000*Math.min(W,H)*.032;
   if(!b.isCraft){const px=b.fixed?120:(b.rings?Math.min(78,H*.12):Math.min(110,Math.max(70,H*.16)));return px/b.r;}
   if(b.mode==='moon'||b.mode==='lag')return Math.min(W,H)*.28/(b.aAU||b.off);

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=195;
+window.__V=196;
 (function(){
   const trialKey='aph_boot_trial',goodKey='aph_ota_ok';
   try {
@@ -3676,7 +3676,7 @@ function drawTail(o,x,y){
 // Measured periods are in the catalogue. These fixed viewing angles, compactnesses,
 // heat maps and false-colour radio cones are illustrative, not measured geometries.
 const PSR_VIS={
-  radio:{i:.77,beta:.66,tilt:-.74,phase:.25,u:.36,spot:.125,hot:.62,base:[.61,.72,.91],tint:[.91,.96,1],beam:1.0},
+  radio:{i:.70,beta:.65,tilt:-.36,phase:.25,u:.36,spot:.100,hot:.74,base:[.72,.84,1.04],tint:[.94,.98,1],beam:1.0},
   quiet:{i:.43,beta:.31,tilt:.44,phase:.85,u:.34,spot:.40,hot:.17,base:[.69,.77,.91],tint:[1,.83,.62],beam:0}
 };
 function pulsarVisual(o,t){
@@ -3700,17 +3700,17 @@ function drawPulsar2D(o,x,y,R,{p,axis},t){
   c.save();
   if(p.beam>0&&fade>.001){
     c.globalCompositeOperation='lighter';
-    const extent=Math.min(R*10,Math.max(W,H)*1.5);
+    const extent=Math.min(R*14,Math.max(W,H)*1.5);
     for(const side of [-1,1]){
       const vx=axis[0]*side,vy=-axis[1]*side,vz=axis[2]*side;
       const l=Math.hypot(vx,vy);
       if(l<.04)continue;
       const nx=-vy/l,ny=vx/l,k=.75+.25*Math.max(0,vz);
       const x0=x+vx*d*.48,y0=y+vy*d*.48,ex=x+vx*extent,ey=y+vy*extent;
-      for(const [width,strength] of [[.15,.30],[.074,.33],[.032,.42]]){
+      for(const [width,strength] of [[.088,.36],[.045,.49],[.020,.76]]){
         const w=extent*width,w0=R*width*.6;
         const gr=c.createLinearGradient(x0,y0,ex,ey);
-        gr.addColorStop(0,'rgba(148,187,245,'+strength*k*fade+')');
+        gr.addColorStop(0,'rgba(183,220,255,'+strength*k*fade+')');
         gr.addColorStop(.45,'rgba(101,135,214,'+(strength*.31*k*fade)+')');
         gr.addColorStop(1,'rgba(80,85,160,0)');
         c.fillStyle=gr;c.beginPath();c.moveTo(x0+nx*w0,y0+ny*w0);
@@ -3745,6 +3745,11 @@ function drawPulsar2D(o,x,y,R,{p,axis},t){
       data[i+3]=Math.round(255*Math.min(1,(1-Math.sqrt(b2))*n*.62));
     }
     a.putImageData(im,0,0);cached.n=n;cached.bucket=bucket;
+  }
+  if(p.beam){
+    const halo=c.createRadialGradient(x,y,d*.86,x,y,d*2.3);
+    halo.addColorStop(0,'rgba(113,170,255,.16)');halo.addColorStop(1,'rgba(89,135,231,0)');
+    c.fillStyle=halo;c.beginPath();c.arc(x,y,d*2.3,0,2*Math.PI);c.fill();
   }
   c.drawImage(cached.cv,x-d,y-d,d*2,d*2);c.restore();
 }
@@ -3796,15 +3801,27 @@ void main(){
       if(r<1.01)continue;
       float m=clamp(dot(p/r,uAxis),-1.,1.),angle=sqrt(max(0.,1.-m*m));
       float spread=.75+.25*smoothstep(1.,5.,r);
-      float core=gauss(angle/(.054*spread));
-      float rim=gauss((angle-.126*spread)/(.028*spread));
+      float core=gauss(angle/(.059*spread));
+      float rim=gauss((angle-.097*spread)/(.021*spread));
       float fade=smoothstep(1.015,1.5,r)*(1.-smoothstep(.54*uExtent,uExtent,r));
       float base=fade*dz/(.46+r*r*.42)*(z<0.?1.-disc:1.)*(m<0.?.79:1.);
       acc+=base*vec2(core,rim);
     }
-    rgb+=uBeam*(vec3(.40,.57,.87)*acc.x+vec3(.33,.31,.63)*acc.y*.76);
+    rgb+=uBeam*(vec3(.31,.51,.82)*acc.x+vec3(.25,.32,.62)*acc.y*.53);
+    // Evaluate a thin centre line analytically so it does not blink from z-sampling.
+    float projection=length(uAxis.xy);
+    if(projection>.072){
+      vec2 direction=uAxis.xy/projection;
+      float along=dot(q,direction);
+      float axial=along/projection;
+      float side=dot(q,vec2(-direction.y,direction.x)),r=abs(axial),z=axial*uAxis.z;
+      float width=max(.68*uAA,r*.024);
+      float spine=gauss(side/width)*smoothstep(1.,1.55,r)*(1.-smoothstep(.64*uExtent,uExtent,r));
+      float bright=1./(.85+.25*r);
+      rgb+=uBeam*spine*bright*(z<0.?1.-disc:1.)*vec3(.62,.88,1.28);
+    }
   }
-  float halo=.018*exp(-10.*max(0.,b-b0))*(1.-disc);
+  float halo=(uHot>.4?.082:.018)*exp(-(uHot>.4?3.9:10.)*max(0.,b-b0))*(1.-disc);
   rgb+=halo*vec3(.54,.65,1.);
   float a=clamp(max(max(rgb.r,rgb.g),max(rgb.b,disc)),0.,1.);
   o=vec4(min(rgb,vec3(a)),a);
@@ -3825,10 +3842,10 @@ void main(){
   }catch(e){PSR_GL=null;}
   return PSR_GL;
 }
-// Fixed-axis artistic view for the radio pulsar. These are illustrative plasma
-// structures, not detected smoke, a disk, or measured jets around J0108.
-let PSR_DISPLAY='art';
-try{if(localStorage.getItem('aph_psr_display')==='radio')PSR_DISPLAY='radio';}catch(e){}
+// J0108's blue cloud is an optional artistic layer, never an observed accretion disk.
+// The stable equatorial plane and the radio lighthouse have independent motion.
+let PSR_DISPLAY='radio';
+try{if(localStorage.getItem('aph_psr_display')==='art')PSR_DISPLAY='art';}catch(e){}
 function pulsarDisplayMode(o){return o.psrRadio&&PSR_DISPLAY==='art'?'art':'radio';}
 function setPulsarDisplayMode(mode){
   if(mode!=='art'&&mode!=='radio')return;
@@ -3836,119 +3853,59 @@ function setPulsarDisplayMode(mode){
   try{localStorage.setItem('aph_psr_display',mode);}catch(e){}
 }
 function pulsarArtFrame(t,period){
-  const turn=2*Math.PI*(t/period%1),flow=2*Math.PI*(t/(5*period)%1);
-  return {tilt:-.14,turn,flow,swirl:2*flow};
+  return {tilt:-.26,turn:2*Math.PI*(t/period%1),flow:2*Math.PI*(t/(5*period)%1)};
 }
-const PSR_ART_CACHE=new WeakMap();
-function drawPulsarArt(o,x,y,R,t){
-  const c=ctx,d=pulsarRadius(o,R),u=pulsarArtFrame(t,o.psrP),fade=pulsarZoom(R);
-  c.save();c.translate(x,y);c.rotate(u.tilt);
-  const ring=front=>{
-    const t0=front?0:Math.PI,t1=t0+Math.PI,g=c.createLinearGradient(-2.5*d,0,2.5*d,0);
-    g.addColorStop(0,'#374971');g.addColorStop(.23,'#738ab5');g.addColorStop(.41,'#697aa4');
-    g.addColorStop(.64,'#8f79ad');g.addColorStop(.83,'#65749d');g.addColorStop(1,'#34425f');
-    c.globalCompositeOperation='lighter';c.strokeStyle=g;
-    for(let k=0;k<16;k++){
-      const b=k/15-.5,ph=u.flow+k*.631;
-      c.globalAlpha=fade*(front?1:.68)*(.018+.062*(1-2*Math.abs(b)));
-      c.lineWidth=Math.max(.65,d*(.006+.043*(1-Math.abs(b)*1.65)));
-      c.beginPath();
-      for(let i=0;i<=52;i++){
-        const a=t0+(t1-t0)*i/52;
-        const wav=.087*Math.sin(a*4-ph)+.043*Math.sin(a*9+ph*2)+.024*Math.cos(a*17-ph*3);
-        const rho=d*(2.1+b*.66+wav);
-        const px=rho*Math.cos(a),py=.38*rho*Math.sin(a)+d*(.06*Math.sin(a*6+ph)+.026*Math.cos(a*15-ph*2));
-        if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
-      }
-      c.stroke();
-    }
-    for(let k=0;k<4;k++){
-      const center=(u.flow+k*Math.PI/2)%(2*Math.PI);
-      for(let shift=-1;shift<=1;shift++){
-        const m=center+shift*2*Math.PI,lo=Math.max(t0,m-.42),hi=Math.min(t1,m+.42);
-        if(lo>=hi)continue;
-        const r=d*(2.0+k*.095);
-        c.globalAlpha=fade*.2*(front?1:.55);c.lineWidth=Math.max(.75,d*.018);
-        c.beginPath();
-        for(let i=0;i<=14;i++){
-          const a=lo+(hi-lo)*i/14,rr=r+d*.062*Math.sin(5*a-u.flow);
-          const px=rr*Math.cos(a),py=.381*rr*Math.sin(a)+d*.035*Math.sin(7*a+u.flow);
-          if(i)c.lineTo(px,py);else c.moveTo(px,py);
-        }
-        c.stroke();
-      }
-    }
-  };
-  const crown=sg=>{
-    const g=c.createLinearGradient(0,sg*d*.72,0,sg*d*2.94);
-    g.addColorStop(0,'rgba(171,202,255,0)');
-    g.addColorStop(.16,'rgba(169,201,247,.91)');
-    g.addColorStop(.32,'rgba(113,160,238,.83)');
-    g.addColorStop(.62,'rgba(132,124,225,.50)');
-    g.addColorStop(.85,'rgba(111,94,182,.22)');
-    g.addColorStop(1,'rgba(95,77,156,0)');
-    c.globalCompositeOperation='lighter';c.strokeStyle=g;
-    for(let k=0;k<16;k++){
-      const p=k*Math.PI/8,seed=Math.sin(k*171.27+sg*1.64),phase=p+sg*u.swirl;
-      c.globalAlpha=fade*(.052+.07*(.5+.5*seed));
-      c.lineWidth=Math.max(.65,d*(.009+.052*(1-k%4/4)));
-      c.beginPath();
-      for(let j=0;j<=52;j++){
-        const f=j/52,tw=phase+(7.4+seed*.5)*f;
-        const rad=d*(.115+.44*f+.11*Math.sin(Math.PI*f))*(1+seed*.15);
-        const px=rad*Math.cos(tw)+d*.036*f*Math.sin(6*f+p-u.flow);
-        const z=d*(.79+2.15*f)+rad*.27*Math.sin(tw);
-        if(j)c.lineTo(px,sg*z);else c.moveTo(px,sg*z);
-      }
-      c.stroke();
-    }
-  };
-  c.lineCap='round';c.lineJoin='round';
-  if(fade>.01){
-    ring(false);crown(-1);crown(1);
+let PSR_CLOUD_TILE;
+const PSR_CLOUD_PARTS=Array.from({length:112},(_,i)=>{
+  let s=Math.imul(i+17,1597334677)>>>0;
+  const rand=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+  return {a:i*2*Math.PI/112,r:.94+2.12*rand(),h:(rand()-.5)*.62,f:.44+rand()*.66,w:rand(),p:rand()*2*Math.PI};
+});
+function pulsarCloudTile(){
+  if(PSR_CLOUD_TILE)return PSR_CLOUD_TILE;
+  const cv=document.createElement('canvas');cv.width=cv.height=80;
+  const c=cv.getContext('2d'),im=c.createImageData(80,80),data=im.data;
+  for(let y=0,i=0;y<80;y++)for(let x=0;x<80;x++,i+=4){
+    const a=(x-39.5)/40,b=(y-39.5)/40,r=Math.hypot(a,b);
+    if(r>=1)continue;
+    const n=.72+.14*Math.sin(8*a-5*b)+.09*Math.sin(14*a+2*b)+.07*Math.cos(21*b+7*a);
+    data[i]=110;data[i+1]=172;data[i+2]=253;
+    data[i+3]=Math.round(255*n*Math.exp(-2.1*r*r)*Math.pow(1-r*r,1.9));
   }
-  c.globalAlpha=1;c.globalCompositeOperation='source-over';
-  // A compact self-emitting sphere. Only its surface pattern changes with the spin.
-  const n=Math.min(128,Math.max(20,Math.ceil(d*1.72))),bucket=Math.floor(t*30);
-  let cache=PSR_ART_CACHE.get(o);
-  if(!cache){
-    const cv=document.createElement('canvas');
-    cache={cv,ctx:cv.getContext('2d'),n:0,bucket:-1};
-    PSR_ART_CACHE.set(o,cache);
+  c.putImageData(im,0,0);
+  return PSR_CLOUD_TILE=cv;
+}
+function drawPulsarCloud(o,x,y,R,t,front){
+  const fade=pulsarZoom(R);if(fade<.02)return;
+  const c=ctx,d=pulsarRadius(o,R),{tilt,flow}=pulsarArtFrame(t,o.psrP),tile=pulsarCloudTile();
+  const move=2*Math.PI*(t/(20*o.psrP)%1);
+  c.save();c.translate(x,y);c.rotate(tilt);c.globalCompositeOperation='lighter';
+  for(const q of PSR_CLOUD_PARTS){
+    // In this illustrative flow, the inner bands run ahead of the outer bands.
+    const speed=q.r<1.55?7:q.r<2.15?5:3,a=q.a+move*speed;
+    const sa=Math.sin(a),ca=Math.cos(a);
+    if((sa>=0)!==front)continue;
+    const rd=q.r+.13*Math.sin(3*a-flow+q.p)+.077*Math.cos(7*a+q.p);
+    const px=ca*rd*d,py=(.39*sa*rd+q.h+.065*Math.sin(a*8+flow+q.p))*d;
+    const sizeX=q.f*d*(1+.21*Math.cos(a)),sizeY=q.f*d*.57;
+    const clump=.70+.30*Math.sin(3*a+q.p-flow);
+    c.globalAlpha=fade*(front?.46:.70)*clump*(.32+.68*q.w);
+    c.drawImage(tile,px-sizeX,py-sizeY,sizeX*2,sizeY*2);
   }
-  if(cache.n!==n||cache.bucket!==bucket){
-    if(cache.cv.width!==n||cache.cv.height!==n)cache.cv.width=cache.cv.height=n;
-    const im=cache.ctx.createImageData(n,n),data=im.data,s=.60,q=.80,lens=1/(1-PSR_VIS.radio.u);
-    for(let row=0,k=0;row<n;row++)for(let col=0;col<n;col++,k+=4){
-      const nx=(2*col+1)/n-1,ny=1-(2*row+1)/n,b2=nx*nx+ny*ny;
-      if(b2>=1)continue;
-      const ca=Math.sqrt(1-b2),cp=1-(1-ca)*lens,sp=Math.sqrt(Math.max(0,1-cp*cp)),iv=b2>1e-8?sp/Math.sqrt(b2):0;
-      const sx=iv*nx,sy=iv*ny,mu=sy*s+cp*q,lon=Math.atan2(sy*q-cp*s,sx)-u.turn;
-      const lat=Math.asin(Math.min(1,Math.max(-1,mu)));
-      const cloud=.47*Math.sin(3*lon+2.7*Math.sin(lat*5+lon))+.33*Math.sin(7*lon-lat*9)+.2*Math.cos(12*lon+lat*17+.7*Math.sin(lat*16));
-      const fine=.5+.5*Math.sin(17*lon+6*Math.cos(lat*19+8*lon));
-      const limb=.41+.59*Math.pow(ca,.52),cap=.18*Math.pow(Math.abs(mu),7),heat=.125*cloud*Math.max(0,1-mu*mu)+.023*fine+cap;
-      data[k]=Math.round(255*Math.min(1,limb*(.66+heat)));
-      data[k+1]=Math.round(255*Math.min(1,limb*(.76+heat)));
-      data[k+2]=Math.round(255*Math.min(1,limb*(.965+heat*.7)));
-      data[k+3]=Math.round(255*Math.min(1,(1-Math.sqrt(b2))*n*.62));
-    }
-    cache.ctx.putImageData(im,0,0);cache.n=n;cache.bucket=bucket;
-  }
-  const halo=c.createRadialGradient(0,0,d*.87,0,0,d*1.35);
-  halo.addColorStop(0,'rgba(135,175,244,.15)');halo.addColorStop(.46,'rgba(112,157,237,.06)');halo.addColorStop(1,'rgba(88,122,212,0)');
-  c.fillStyle=halo;c.beginPath();c.arc(0,0,d*1.35,0,Math.PI*2);c.fill();
-  c.drawImage(cache.cv,-d,-d,d*2,d*2);
-  if(fade>.01)ring(true);
   c.restore();
 }
 
 function drawPulsar(o,x,y,R,t=performance.now()/1000){
-  if(pulsarDisplayMode(o)==='art')return drawPulsarArt(o,x,y,Math.min(Math.max(R,3.5),2500),t);
+  const cloud=pulsarDisplayMode(o)==='art',r=Math.min(Math.max(R,3.5),2500);
+  if(cloud)drawPulsarCloud(o,x,y,r,t,false);
+  drawPulsarRadio(o,x,y,r,t);
+  if(cloud)drawPulsarCloud(o,x,y,r,t,true);
+}
+function drawPulsarRadio(o,x,y,R,t){
   const model=pulsarVisual(o,t),{p,axis}=model;
   const u=Math.min(Math.max(R,3.5),2500),d=pulsarRadius(o,R);
-  const gain=p.beam*pulsarZoom(u),extent=Math.min(11.2,Math.max(2.4,1.5*Math.max(W,H)/u));
-  const hw=Math.ceil(gain>.001?Math.max(d+5,u*extent):d+Math.max(5,u*.30));
+  const gain=p.beam*pulsarZoom(u),extent=Math.min(14.0,Math.max(2.4,1.5*Math.max(W,H)/u));
+  const hw=Math.ceil(gain>.001?Math.max(d+5,u*extent):d+Math.max(5,u*(p.beam?.92:.30)));
   const x0=Math.max(0,Math.floor(x-hw)),x1=Math.min(W,Math.ceil(x+hw)),y0=Math.max(0,Math.floor(y-hw)),y1=Math.min(H,Math.ceil(y+hw));
   if(x1<=x0||y1<=y0)return;
   const G=psrGL();if(!G||G.gl.isContextLost())return drawPulsar2D(o,x,y,u,model,t);
@@ -4162,10 +4119,10 @@ function renderInfo(b){
   if(psrModeBtn){
     const sync=()=>{
       const art=pulsarDisplayMode(b)==='art';
-      psrModeBtn.textContent=art?mediaText('Показать радиосхему','Show radio-beam diagram'):mediaText('Показать плазменный образ','Show plasma artwork');
+      psrModeBtn.textContent=art?mediaText('Убрать голубое облако','Hide blue plasma cloud'):mediaText('Показать голубое облако','Show blue plasma cloud');
       info.querySelector('#psrModeNote').textContent=art
-        ?mediaText('Плазменный образ: кольцо и вихри на фиксированной оси — художественная визуализация.','Plasma artwork: an illustrative ring and vortices on a fixed axis.')
-        :mediaText('Радиосхема: условный цвет показывает, куда направлены лучи.','Radio-beam diagram: false colour shows the beam directions.');
+        ?mediaText('Голубое кольцо — художественный слой. Лучи по-прежнему вращаются вместе с магнитной осью.','The blue ring is an artistic layer. The beams still rotate with the magnetic axis.')
+        :mediaText('Радиосхема: тонкие лучи в условных цветах, оборот за 0,808 с.','Radio-beam diagram: narrow false-colour beams, 0.808 s per rotation.');
     };
     psrModeBtn.onclick=()=>{setPulsarDisplayMode(pulsarDisplayMode(b)==='art'?'radio':'art');sync();};
     sync();
@@ -4174,7 +4131,7 @@ function renderInfo(b){
   setInfoOpen(false);infoAvail(true);
 }
 function focusPpa(b){
-  if(b.psrRadio&&pulsarDisplayMode(b)==='art')return Math.min(W*.161,H*.126)/b.r;
+  if(b.psrRadio)return Math.min(W*(pulsarDisplayMode(b)==='art'?.116:.096),H*.116)/b.r;
   if(GFX.models&&b.id==='voyager1')return KM_AU*1000*Math.min(W,H)*.032;
   if(!b.isCraft){const px=b.fixed?120:(b.rings?Math.min(78,H*.12):Math.min(110,Math.max(70,H*.16)));return px/b.r;}
   if(b.mode==='moon'||b.mode==='lag')return Math.min(W,H)*.28/(b.aAU||b.off);

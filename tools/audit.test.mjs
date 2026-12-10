@@ -164,19 +164,19 @@ test('neutron-star visuals use measured periods without assigning radio cones to
   assert.ok(pulsarZoom(7)<pulsarZoom(12));
 });
 
-test('pulsar plasma artwork has a fixed axis and an independent rotating flow',()=>{
+test('the default lighthouse and optional plasma cloud keep independent motion',()=>{
   const storage=new Map();
   const {pulsarDisplayMode,setPulsarDisplayMode,pulsarArtFrame}=runInNewContext(
-    section("let PSR_DISPLAY=", "const PSR_ART_CACHE=")+'\n({pulsarDisplayMode,setPulsarDisplayMode,pulsarArtFrame})',
+    section("let PSR_DISPLAY=", "let PSR_CLOUD_TILE;")+'\n({pulsarDisplayMode,setPulsarDisplayMode,pulsarArtFrame})',
     {localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}}
   );
   const star={psrRadio:true},quiet={psrRadio:false},p=.808;
-  assert.equal(pulsarDisplayMode(star),'art');
+  assert.equal(pulsarDisplayMode(star),'radio');
   assert.equal(pulsarDisplayMode(quiet),'radio');
   const a=pulsarArtFrame(0,p),b=pulsarArtFrame(p/3,p),c=pulsarArtFrame(p,p),d=pulsarArtFrame(p*5,p);
   assert.equal(a.tilt,b.tilt);assert.equal(a.tilt,c.tilt);
   assert.notEqual(a.turn,b.turn);assert.equal(a.turn,c.turn);
-  assert.notEqual(c.flow,a.flow);assert.equal(c.swirl,2*c.flow);
+  assert.notEqual(c.flow,a.flow);
   assert.deepEqual(d,a);
   setPulsarDisplayMode('radio');
   assert.equal(pulsarDisplayMode(star),'radio');
@@ -184,6 +184,20 @@ test('pulsar plasma artwork has a fixed axis and an independent rotating flow',(
   setPulsarDisplayMode('art');
   assert.equal(pulsarDisplayMode(star),'art');
   assert.equal(pulsarDisplayMode(quiet),'radio');
+});
+
+test('the artistic cloud does not replace the lighthouse or appear on RX J1856',()=>{
+  const calls=[];
+  const draw=runInNewContext(section('function drawPulsar(o,x,y,R,t=performance.now()/1000){','function drawPulsarRadio(')+'\ndrawPulsar',{
+    pulsarDisplayMode:o=>o.psrRadio?'art':'radio',
+    drawPulsarCloud:(_o,_x,_y,_r,_t,front)=>calls.push(front?'front cloud':'back cloud'),
+    drawPulsarRadio:()=>calls.push('radio')
+  });
+  draw({psrRadio:true},6,7,30,.12);
+  assert.deepEqual(calls,['back cloud','radio','front cloud']);
+  calls.length=0;
+  draw({psrRadio:false},6,7,30,.12);
+  assert.deepEqual(calls,['radio']);
 });
 
 test('inline scripts parse',()=>{
