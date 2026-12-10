@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {test} from 'node:test';
 import {runInNewContext, Script} from 'node:vm';
 import {spawnSync} from 'node:child_process';
@@ -263,6 +265,48 @@ test('accuracy passport follows active overrides and distinguishes massive and t
   assert.equal(orbit({id:'rxj1856',mode:'static'},20,{}).kind,'static');
   assert.equal(delta([0,0,0],[1,0,0]),149597870.7);
   assert.equal(delta([0,0,0],[NaN,0,0]),null);
+});
+
+test('OTA uses a full-screen semantic dialog with the app accessibility switches',()=>{
+  const ui=section('  let promptRetry=', '  o.apply=()=>');
+  assert.ok(ui.includes("document.createElement('dialog')")&&ui.includes('d.showModal()'));
+  assert.match(ui,/role="status" aria-live="polite"/);
+  assert.match(ui,/aria-labelledby/);
+  assert.ok(ui.includes("e.key==='Tab'")&&ui.includes("e.key==='Escape'"));
+  assert.ok(ui.includes("if(o.installing||o.pending)return"));
+  assert.doesNotMatch(ui,/ud-card/);
+  const css=section('/* Full-screen update page;','#modelChip{');
+  for(const p of ['background:#000','height:100dvh','max-height:none','html.big #updDlg','html.hc #updDlg','html.rm #updDlg','html.rt #updDlg','forced-colors:active','var(--sat,0px)','var(--sab,0px)'])assert.ok(css.includes(p),p);
+});
+
+test('iOS app icon preparation adds both native alternates without touching the default icon',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'aphelion-icons-'));
+  try{
+    const storyboard=join(dir,'Base.lproj','Main.storyboard'),delegate=join(dir,'AppDelegate.swift');
+    const assets=join(dir,'Assets.xcassets'),original=join(assets,'AppIcon.appiconset','Contents.json');
+    const swift='import UIKit\nimport Capacitor\n';
+    mkdirSync(join(dir,'Base.lproj'));
+    mkdirSync(join(assets,'AppIcon.appiconset'),{recursive:true});
+    writeFileSync(delegate,swift);
+    writeFileSync(storyboard,'<viewController id="bridge" customClass="CAPBridgeViewController" customModule="Capacitor" sceneMemberID="viewController"/>');
+    writeFileSync(original,'{}');
+    for(let repeat=0;repeat<2;repeat++){
+      const run=spawnSync(process.execPath,[fileURLToPath(new URL('prepare-ios-icons.mjs',import.meta.url)),dir],{encoding:'utf8'});
+      assert.equal(run.status,0,run.stderr);
+    }
+    assert.match(readFileSync(storyboard,'utf8'),/customClass="AphelionBridgeViewController" customModule="App" customModuleProvider="target"/);
+    assert.equal(readFileSync(delegate,'utf8').split('// APHELION_ALTERNATE_ICONS').length,2);
+    assert.equal(readFileSync(original,'utf8'),'{}');
+    for(const name of ['AphelionLight','AphelionSaturn']){
+      const folder=join(assets,name+'.appiconset');
+      assert.deepEqual(JSON.parse(readFileSync(join(folder,'Contents.json'),'utf8')).images,[{
+        filename:name+'.png',idiom:'universal',platform:'ios',size:'1024x1024'
+      }]);
+      const image=readFileSync(join(folder,name+'.png'));
+      assert.equal(image.readUInt32BE(16),1024);assert.equal(image.readUInt32BE(20),1024);
+      assert.equal(image[25],2);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
 test('inline scripts parse',()=>{

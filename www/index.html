@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=197;
+window.__V=198;
 (function(){
   const trialKey='aph_boot_trial',goodKey='aph_ota_ok';
   try {
@@ -869,19 +869,40 @@ html.sbb::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(-
   -webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);mask-image:linear-gradient(to bottom,#000 62%,transparent)}
 html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(to bottom,rgba(0,0,0,.92),rgba(0,0,0,.7) 65%,rgba(0,0,0,0))}
 
-#updDlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat,0px) + 16px) 16px calc(var(--sab,0px) + 16px);background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#updDlg .ud-card{width:min(420px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:24px 22px 18px;border-radius:28px;background:rgba(36,36,42,.92);color:var(--fg);border:1px solid var(--hair);font:400 15px/1.4 var(--f-body)}
-#updDlg .ud-t{font:700 22px var(--f-body);letter-spacing:-.01em}
-#updDlg .ud-v{margin-top:4px;color:var(--tint);font:600 14px var(--f-mono)}
-#updDlg .ud-h{margin-top:16px;color:var(--dim);font:600 12px var(--f-body);letter-spacing:.04em;text-transform:uppercase}
-#updDlg .ud-l{margin:8px 0 0;padding-left:20px}#updDlg .ud-l li{margin:5px 0}
-#updDlg .ud-m{min-height:20px;margin-top:10px;color:var(--dim);font-size:13px}
-#updDlg .ud-b{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-#updDlg button{min-height:52px;border:0;border-radius:999px;font:600 17px var(--f-body);cursor:pointer}
-#updDlg .ud-p{background:var(--tint);color:#04202b}#updDlg .ud-s{background:var(--fill);color:var(--fg)}
-#updDlg button:disabled{opacity:.5}
-#updDlg .ud-n{margin-top:10px;text-align:center;color:var(--dim);font-size:12px}
-html[data-theme=light] #updDlg .ud-card{background:rgba(255,255,255,.95)}
+/* Full-screen update page; the map must not show through the background. */
+#updDlg{position:fixed;inset:0;z-index:3000;box-sizing:border-box;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;background:#000;color:var(--fg);color-scheme:dark;font:400 1rem/1.5 var(--f-body);scroll-behavior:auto;--ud-secondary:#202127}
+#updDlg:not([open]){display:none}
+#updDlg[open]{display:block}
+#updDlg::backdrop{background:#000}
+#updDlg .ud-page{box-sizing:border-box;width:min(100%,41rem);min-height:100%;margin-inline:auto;padding:calc(var(--sat,0px) + clamp(1.1rem,5dvh,3rem)) max(1.1rem,calc(var(--sar,0px) + .75rem)) calc(var(--sab,0px) + 1rem) max(1.1rem,calc(var(--sal,0px) + .75rem));display:flex;flex-direction:column;gap:1.35em}
+#updDlg :is(.ud-t,.ud-h,.ud-v,.ud-m,.ud-n){margin:0;overflow-wrap:anywhere}
+#updDlg .ud-t{font-size:1.68em;font-weight:700;line-height:1.2;letter-spacing:-.018em}
+#updDlg .ud-v{margin-top:.45em;color:var(--tint);font:600 .93em/1.4 var(--f-mono)}
+#updDlg .ud-h{color:var(--dim);font-size:.86em;font-weight:650;text-transform:uppercase;letter-spacing:.055em}
+#updDlg .ud-l{margin:.65em 0 0;padding-inline-start:1.35em;overflow-wrap:anywhere}
+#updDlg .ud-l li+li{margin-top:.65em}
+#updDlg .ud-footer{margin-top:auto;padding-top:1em;border-top:1px solid var(--hair)}
+#updDlg .ud-m{color:var(--fg);font-size:.93em}
+#updDlg .ud-m:not(:empty){margin-bottom:.85em}
+#updDlg .ud-b{display:flex;flex-direction:column;gap:.6em}
+#updDlg button{box-sizing:border-box;width:100%;min-height:52px;border:1px solid transparent;border-radius:999px;padding:.65em 1em;white-space:normal;overflow-wrap:anywhere;font:650 1.06em/1.28 var(--f-body);cursor:pointer}
+#updDlg .ud-p{background:var(--tint);color:#04202b}
+#updDlg .ud-s{background:var(--ud-secondary);color:var(--fg);border-color:var(--hair)}
+#updDlg :is(button,.ud-t):focus-visible{outline:2px solid var(--tint);outline-offset:3px;box-shadow:none}
+#updDlg button:disabled{opacity:.65;cursor:default}
+#updDlg .ud-n{margin-top:.8em;text-align:center;color:var(--dim);font-size:.86em}
+html.big #updDlg{font-size:1.16rem}
+html.hc #updDlg .ud-h,html.hc #updDlg .ud-n{color:#fff}
+html.hc #updDlg .ud-footer{border-color:#fff}
+html.hc #updDlg button{border:2px solid #fff}
+html.hc #updDlg .ud-p{background:#fff;color:#000}
+html.hc #updDlg .ud-s{background:#000;color:#fff}
+html.rt #updDlg,html.rt #updDlg::backdrop,html.rt #updDlg button{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.rt #updDlg{--ud-secondary:#17171a}
+html.rm #updDlg,html.rm #updDlg *{transform:none!important;animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){#updDlg button{transform:none;transition:none!important}}
+@media(min-width:621px) and (min-height:500px){#updDlg .ud-b{flex-direction:row}#updDlg button{flex:1}}
+@media(forced-colors:active){#updDlg,#updDlg::backdrop{background:Canvas;color:CanvasText}#updDlg :is(.ud-v,.ud-h,.ud-n){color:CanvasText}#updDlg button{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}}
 #modelChip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab,0px) + 92px);z-index:6;padding:6px 12px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--hair);color:var(--fg);font:500 12px var(--f-body);pointer-events:none}
 
 /* боковая панель (телефон в альбоме, iPad, Windows): та же ширина, но по высоте только до «Настроек» */
@@ -1013,6 +1034,18 @@ html[data-theme=light] #accp :is(.hero,.kv,.cg,.acts.card,.tgc){background:rgba(
 #accp .cg .row p{display:none}
 #accp .cg .row.xp p{display:block}
 #accp .gh{padding-top:22px}
+
+/* Native iOS settings: opaque enough for reduced transparency, using app theme tokens. */
+#setp .native-icon-group{display:flex;flex-direction:column}
+#setp .native-icon-choice{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;padding:8px 12px;text-align:start;border-radius:0;background:transparent;color:var(--fg);border:0;font:550 1rem/1.25 var(--f-body)}
+#setp .native-icon-choice + .native-icon-choice{border-top:1px solid var(--hair)}
+#setp .native-icon-choice img{flex:none;width:38px;height:38px;object-fit:cover;border-radius:9px}
+#setp .native-icon-label{flex:1;min-width:0;overflow-wrap:anywhere}
+#setp .native-icon-mark{color:var(--tint);font-size:1.15em;font-weight:750}
+#setp .native-icon-choice:focus-visible{outline:2px solid var(--tint);outline-offset:-3px}
+#setp .native-icon-choice:disabled{opacity:.65}
+html.hc #setp .native-icon-choice + .native-icon-choice{border-color:var(--fg)}
+html.hc #setp .native-icon-mark{color:var(--fg)}
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
 <style>
@@ -7431,31 +7464,74 @@ const OTA=(function(){
     }finally{o.installing=false;o.ui&&o.ui();}
   };
   o.skipVersion=function(){o.skip=o.avail;try{lset('aph_skip',String(o.avail));}catch(e){}o.ui&&o.ui();};
+  let promptRetry=0;
   o.prompt=function(){
-    if(!o.avail)return;
+    if(!o.avail||o.installing||o.pending||document.getElementById('updDlg'))return;
     const wel=document.getElementById('welcome');
-    if(wel&&!wel.hidden){setTimeout(o.prompt,5000);return;}
-    let d=document.getElementById('updDlg');if(d)d.remove();
-    d=document.createElement('div');d.id='updDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','updT');
+    if(wel&&!wel.hidden||document.querySelector('dialog[open]')){
+      if(!promptRetry)promptRetry=setTimeout(()=>{promptRetry=0;o.prompt();},4000);
+      return;
+    }
+    if(promptRetry){clearTimeout(promptRetry);promptRetry=0;}
+    const prior=document.activeElement,d=document.createElement('dialog');
+    d.id='updDlg';d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','updT');
+    d.setAttribute('aria-describedby','updV');
     const list=o.changes();
     const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    d.innerHTML='<div class="ud-card"><div class="ud-t" id="updT">'+tx('Вышла новая версия','A new version is out')+'</div>'
-      +'<div class="ud-v">v'+o.ver+' → v'+o.avail+'</div>'
-      +'<div class="ud-h">'+tx('Что изменилось','What changed')+'</div>'
-      +'<ul class="ud-l">'+(list.length?list.map(t=>'<li>'+esc(t)+'</li>').join(''):'<li>'+tx('Улучшения и исправления.','Improvements and fixes.')+'</li>')+'</ul>'
-      +'<div class="ud-m" id="updM" aria-live="polite"></div>'
-      +'<div class="ud-b"><button id="updGo" class="ud-p">'+tx('Обновить','Update')+'</button><button id="updSkip" class="ud-s">'+tx('Пропустить','Skip')+'</button></div>'
-      +'<div class="ud-n">'+tx('Пропущенное обновление можно установить позже в настройках.','You can install a skipped update later in Settings.')+'</div></div>';
+    d.innerHTML='<div class="ud-page"><header><h1 class="ud-t" id="updT" tabindex="-1">'+tx('Вышла новая версия','A new version is out')+'</h1>'
+      +'<p class="ud-v" id="updV">v'+o.ver+' → v'+o.avail+'</p></header>'
+      +'<section aria-labelledby="updChanges"><h2 class="ud-h" id="updChanges">'+tx('Что изменилось','What changed')+'</h2>'
+      +'<ul class="ud-l">'+(list.length?list.map(t=>'<li>'+esc(t)+'</li>').join(''):'<li>'+tx('Улучшения и исправления.','Improvements and fixes.')+'</li>')+'</ul></section>'
+      +'<footer class="ud-footer"><p class="ud-m" id="updM" role="status" aria-live="polite" aria-atomic="true"></p>'
+      +'<div class="ud-b"><button type="button" id="updGo" class="ud-p">'+tx('Обновить','Update')+'</button><button type="button" id="updSkip" class="ud-s">'+tx('Пропустить','Skip')+'</button></div>'
+      +'<p class="ud-n">'+tx('Пропущенное обновление можно установить позже в настройках.','You can install a skipped update later in Settings.')+'</p></footer></div>';
     document.body.appendChild(d);
-    const go=d.querySelector('#updGo'),sk=d.querySelector('#updSkip'),msg=d.querySelector('#updM');
-    sk.onclick=()=>{o.skipVersion();d.remove();};
-    d.addEventListener('keydown',e=>{if(e.key==='Escape'&&!o.installing){o.skipVersion();d.remove();}});
+    const go=d.querySelector('#updGo'),sk=d.querySelector('#updSkip'),msg=d.querySelector('#updM'),heading=d.querySelector('#updT');
+    const inert=[];
+    let done=false,fallback=false;
+    function cleanup(){
+      if(done)return;done=true;
+      for(const [el,was] of inert)el.inert=was;
+      d.remove();
+      if(prior?.isConnected&&prior.getClientRects().length)prior.focus({preventScroll:true});
+    }
+    function skip(){
+      if(o.installing||o.pending)return;
+      o.skipVersion();
+      if(!fallback&&d.open)d.close();
+      cleanup();
+    }
+    d.addEventListener('close',cleanup,{once:true});
+    d.addEventListener('cancel',e=>{e.preventDefault();skip();});
+    d.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();skip();}
+      if(e.key==='Tab'){
+        const focusable=[go,sk].filter(b=>!b.disabled);
+        if(!focusable.length){e.preventDefault();heading.focus();return;}
+        const edge=e.shiftKey?focusable[0]:focusable[focusable.length-1];
+        const next=e.shiftKey?focusable[focusable.length-1]:focusable[0];
+        if(document.activeElement===edge||document.activeElement===heading){
+          e.preventDefault();next.focus();
+        }
+      }
+    });
+    sk.onclick=skip;
     go.onclick=async()=>{
+      if(o.installing||o.pending)return;
+      heading.focus({preventScroll:true});
       go.disabled=sk.disabled=true;msg.textContent=tx('Скачиваю…','Downloading…');
       const ok=await o.install();
-      if(!ok){msg.textContent=o.msg;go.disabled=sk.disabled=false;}
+      if(!d.isConnected)return;
+      msg.textContent=o.msg;
+      if(!ok){go.disabled=sk.disabled=false;go.focus();}
     };
-    go.focus();
+    try{d.showModal();}
+    catch(e){
+      fallback=true;d.setAttribute('open','');d.setAttribute('role','dialog');
+      for(const el of document.body.children){if(el===d||!('inert' in el))continue;inert.push([el,el.inert]);el.inert=true;}
+    }
+    heading.focus({preventScroll:true});
   };
   o.apply=()=>{location.reload();};
   function checkWhenDue(){
@@ -7505,6 +7581,84 @@ window.aphRequestRemote=requestOta;window.OTA=OTA;
   }catch(e){}
 })();
 
+// The installed iOS shell owns its Home Screen icon. A web update alone cannot add native assets.
+(function(){
+  const cap=window.Capacitor;
+  if(cap?.getPlatform?.()!=='ios'||!cap?.isNativePlatform?.())return;
+  const settings=document.getElementById('setp');
+  if(!settings)return;
+  const native=cap.Plugins?.AphelionAppIcon||
+    (cap.isPluginAvailable?.('AphelionAppIcon')&&typeof cap.registerPlugin==='function'?cap.registerPlugin('AphelionAppIcon'):null);
+  const tr=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+  const choices=[
+    {name:'default',src:'icon.svg',ru:'Текущий',en:'Original'},
+    {name:'light',src:'icon-light.svg',ru:'Светлый',en:'Light'},
+    {name:'saturn',src:'icon-saturn.svg',ru:'🪐 Сатурн',en:'🪐 Saturn'}
+  ];
+  const mk=(tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;return el;};
+  const head=mk('div','mh');head.id='nativeIconTitle';head.textContent=tr('Значок приложения','App icon');
+  const group=mk('div','grp native-icon-group');group.id='nativeIconGroup';
+  group.setAttribute('role','radiogroup');group.setAttribute('aria-labelledby',head.id);
+  const status=mk('div','note native-icon-note');status.id='nativeIconStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true');
+  group.setAttribute('aria-describedby',status.id);
+  let available=false,busy=false,selected='',state='checking';
+  const text=()=>({
+    checking:tr('Проверяю доступные значки…','Checking available icons…'),
+    old:tr('Для сменных значков нужна новая IPA, а не только обновление веб-части.','Alternate icons require a new IPA, not just a web update.'),
+    active:tr('Изменится только значок на экране «Домой».','Only the Home Screen icon changes.'),
+    working:tr('Меняю значок…','Changing the icon…'),
+    error:tr('Не удалось сменить значок. Можно попробовать ещё раз.','Could not change the icon. You can try again.')
+  })[state];
+  const buttons=choices.map((choice)=>{
+    const b=mk('button','native-icon-choice');b.type='button';b.dataset.icon=choice.name;
+    b.setAttribute('role','radio');b.setAttribute('aria-checked','false');b.disabled=true;
+    const image=mk('img');image.alt='';image.src=choice.src;image.width=38;image.height=38;image.addEventListener('error',()=>{image.hidden=true;},{once:true});
+    const label=mk('span','native-icon-label'),mark=mk('span','native-icon-mark');
+    mark.textContent='✓';mark.setAttribute('aria-hidden','true');mark.hidden=true;
+    label.textContent=tr(choice.ru,choice.en);
+    b.append(image,label,mark);group.append(b);
+    b.onclick=async()=>{
+      if(!available||busy||selected===choice.name)return;
+      busy=true;state='working';sync();
+      try{
+        const current=await native.setIcon({name:choice.name});
+        if(!current?.available||!choices.some(x=>x.name===current.name))throw new Error('invalid response');
+        selected=current.name;state='active';
+      }catch(e){state='error';}
+      finally{busy=false;sync();b.focus({preventScroll:true});}
+    };
+    return {b,label,mark,choice};
+  });
+  function sync(){
+    head.textContent=tr('Значок приложения','App icon');
+    for(const {b,label,mark,choice} of buttons){
+      const yes=selected===choice.name;
+      label.textContent=tr(choice.ru,choice.en);
+      b.setAttribute('aria-checked',String(yes));mark.hidden=!yes;b.disabled=!available||busy;
+    }
+    status.textContent=text();
+  }
+  group.addEventListener('keydown',e=>{
+    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)||busy||!available)return;
+    const ids=buttons.map(x=>x.b),i=ids.indexOf(document.activeElement);
+    let j;
+    if(e.key==='Home')j=0;else if(e.key==='End')j=ids.length-1;
+    else j=(i+ids.length+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1))%ids.length;
+    e.preventDefault();e.stopPropagation();ids[j].focus();
+  });
+  const updates=[...settings.querySelectorAll('.mh')].find(x=>['Обновления','Updates'].includes(x.textContent));
+  for(const node of [head,group,status])settings.insertBefore(node,updates||null);
+  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  if(typeof native?.getIcon!=='function'||typeof native?.setIcon!=='function'){
+    state='old';sync();return;
+  }
+  sync();
+  native.getIcon().then(res=>{
+    available=res?.available===true;
+    selected=available&&choices.some(x=>x.name===res.name)?res.name:'';
+    state=available?'active':'old';sync();
+  }).catch(()=>{state='old';sync();});
+})();
 // ===== порядок в настройках и кнопка «О симуляции» =====
 (function(){
   const setp=$('setp');if(!setp)return;
@@ -7516,8 +7670,8 @@ window.aphRequestRemote=requestOta;window.OTA=OTA;
     // «Система»: математическая точность + диагностика устройства рядом
     const sys=$('sAcc').closest('.grp'),dg=$('sDiag');
     if(dg){const old=dg.closest('.grp');sys.appendChild(dg);const wrap=old&&old!==sys?old.parentElement:null;if(old&&!old.children.length){const h=old.previousElementSibling;old.remove();if(h&&h.classList.contains('mh'))h.remove();}}
-    // порядок разделов: Язык, Оформление, Графика, Карта, Вибрации, Универсальный доступ, Обновления, Система
-    const order=['Язык','Оформление','Графика','Карта','Вибрация интерфейса','Вибрация музыки','Универсальный доступ','Обновления','Система'];
+    // порядок разделов: Язык, Оформление, Значок приложения (iOS), Графика, Карта, Вибрации, Универсальный доступ, Обновления, Система
+    const order=['Язык','Оформление','Значок приложения','Графика','Карта','Вибрация интерфейса','Вибрация музыки','Универсальный доступ','Обновления','Система'];
     const blocks=[];let cur=null;
     for(const e of [...setp.children]){
       if(e.classList.contains('mtitle')||e.classList.contains('msub'))continue;

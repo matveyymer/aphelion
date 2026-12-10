@@ -23,6 +23,8 @@ jobs:
       - name: Иконки приложения
         continue-on-error: true
         run: npx --yes @capacitor/assets generate --ios --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
+      - name: Сменные иконки экрана «Домой»
+        run: node tools/prepare-ios-icons.mjs
       - name: Настройка Info.plist
         run: |
           PL=ios/App/App/Info.plist
@@ -55,8 +57,14 @@ jobs:
           if [ -d ios/App/App.xcworkspace ]; then TARGET="-workspace ios/App/App.xcworkspace"; else TARGET="-project ios/App/App.xcodeproj"; fi
           xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos \
             -archivePath "$PWD/build/App.xcarchive" \
+            "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES=AphelionLight AphelionSaturn" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive
+      - name: Проверка наличия сменных иконок в IPA
+        run: |
+          PL="$PWD/build/App.xcarchive/Products/Applications/App.app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundleAlternateIcons:AphelionLight' "$PL"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundleAlternateIcons:AphelionSaturn' "$PL"
       - name: Упаковка в .ipa
         run: |
           mkdir -p build/Payload

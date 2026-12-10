@@ -9,8 +9,8 @@
     // «Система»: математическая точность + диагностика устройства рядом
     const sys=$('sAcc').closest('.grp'),dg=$('sDiag');
     if(dg){const old=dg.closest('.grp');sys.appendChild(dg);const wrap=old&&old!==sys?old.parentElement:null;if(old&&!old.children.length){const h=old.previousElementSibling;old.remove();if(h&&h.classList.contains('mh'))h.remove();}}
-    // порядок разделов: Язык, Оформление, Графика, Карта, Вибрации, Универсальный доступ, Обновления, Система
-    const order=['Язык','Оформление','Графика','Карта','Вибрация интерфейса','Вибрация музыки','Универсальный доступ','Обновления','Система'];
+    // порядок разделов: Язык, Оформление, Значок приложения (iOS), Графика, Карта, Вибрации, Универсальный доступ, Обновления, Система
+    const order=['Язык','Оформление','Значок приложения','Графика','Карта','Вибрация интерфейса','Вибрация музыки','Универсальный доступ','Обновления','Система'];
     const blocks=[];let cur=null;
     for(const e of [...setp.children]){
       if(e.classList.contains('mtitle')||e.classList.contains('msub'))continue;

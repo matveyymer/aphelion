@@ -814,19 +814,40 @@ html.sbb::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(-
   -webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);mask-image:linear-gradient(to bottom,#000 62%,transparent)}
 html.rt.sbb::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(to bottom,rgba(0,0,0,.92),rgba(0,0,0,.7) 65%,rgba(0,0,0,0))}
 
-#updDlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat,0px) + 16px) 16px calc(var(--sab,0px) + 16px);background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#updDlg .ud-card{width:min(420px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:24px 22px 18px;border-radius:28px;background:rgba(36,36,42,.92);color:var(--fg);border:1px solid var(--hair);font:400 15px/1.4 var(--f-body)}
-#updDlg .ud-t{font:700 22px var(--f-body);letter-spacing:-.01em}
-#updDlg .ud-v{margin-top:4px;color:var(--tint);font:600 14px var(--f-mono)}
-#updDlg .ud-h{margin-top:16px;color:var(--dim);font:600 12px var(--f-body);letter-spacing:.04em;text-transform:uppercase}
-#updDlg .ud-l{margin:8px 0 0;padding-left:20px}#updDlg .ud-l li{margin:5px 0}
-#updDlg .ud-m{min-height:20px;margin-top:10px;color:var(--dim);font-size:13px}
-#updDlg .ud-b{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-#updDlg button{min-height:52px;border:0;border-radius:999px;font:600 17px var(--f-body);cursor:pointer}
-#updDlg .ud-p{background:var(--tint);color:#04202b}#updDlg .ud-s{background:var(--fill);color:var(--fg)}
-#updDlg button:disabled{opacity:.5}
-#updDlg .ud-n{margin-top:10px;text-align:center;color:var(--dim);font-size:12px}
-html[data-theme=light] #updDlg .ud-card{background:rgba(255,255,255,.95)}
+/* Full-screen update page; the map must not show through the background. */
+#updDlg{position:fixed;inset:0;z-index:3000;box-sizing:border-box;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;background:#000;color:var(--fg);color-scheme:dark;font:400 1rem/1.5 var(--f-body);scroll-behavior:auto;--ud-secondary:#202127}
+#updDlg:not([open]){display:none}
+#updDlg[open]{display:block}
+#updDlg::backdrop{background:#000}
+#updDlg .ud-page{box-sizing:border-box;width:min(100%,41rem);min-height:100%;margin-inline:auto;padding:calc(var(--sat,0px) + clamp(1.1rem,5dvh,3rem)) max(1.1rem,calc(var(--sar,0px) + .75rem)) calc(var(--sab,0px) + 1rem) max(1.1rem,calc(var(--sal,0px) + .75rem));display:flex;flex-direction:column;gap:1.35em}
+#updDlg :is(.ud-t,.ud-h,.ud-v,.ud-m,.ud-n){margin:0;overflow-wrap:anywhere}
+#updDlg .ud-t{font-size:1.68em;font-weight:700;line-height:1.2;letter-spacing:-.018em}
+#updDlg .ud-v{margin-top:.45em;color:var(--tint);font:600 .93em/1.4 var(--f-mono)}
+#updDlg .ud-h{color:var(--dim);font-size:.86em;font-weight:650;text-transform:uppercase;letter-spacing:.055em}
+#updDlg .ud-l{margin:.65em 0 0;padding-inline-start:1.35em;overflow-wrap:anywhere}
+#updDlg .ud-l li+li{margin-top:.65em}
+#updDlg .ud-footer{margin-top:auto;padding-top:1em;border-top:1px solid var(--hair)}
+#updDlg .ud-m{color:var(--fg);font-size:.93em}
+#updDlg .ud-m:not(:empty){margin-bottom:.85em}
+#updDlg .ud-b{display:flex;flex-direction:column;gap:.6em}
+#updDlg button{box-sizing:border-box;width:100%;min-height:52px;border:1px solid transparent;border-radius:999px;padding:.65em 1em;white-space:normal;overflow-wrap:anywhere;font:650 1.06em/1.28 var(--f-body);cursor:pointer}
+#updDlg .ud-p{background:var(--tint);color:#04202b}
+#updDlg .ud-s{background:var(--ud-secondary);color:var(--fg);border-color:var(--hair)}
+#updDlg :is(button,.ud-t):focus-visible{outline:2px solid var(--tint);outline-offset:3px;box-shadow:none}
+#updDlg button:disabled{opacity:.65;cursor:default}
+#updDlg .ud-n{margin-top:.8em;text-align:center;color:var(--dim);font-size:.86em}
+html.big #updDlg{font-size:1.16rem}
+html.hc #updDlg .ud-h,html.hc #updDlg .ud-n{color:#fff}
+html.hc #updDlg .ud-footer{border-color:#fff}
+html.hc #updDlg button{border:2px solid #fff}
+html.hc #updDlg .ud-p{background:#fff;color:#000}
+html.hc #updDlg .ud-s{background:#000;color:#fff}
+html.rt #updDlg,html.rt #updDlg::backdrop,html.rt #updDlg button{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.rt #updDlg{--ud-secondary:#17171a}
+html.rm #updDlg,html.rm #updDlg *{transform:none!important;animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){#updDlg button{transform:none;transition:none!important}}
+@media(min-width:621px) and (min-height:500px){#updDlg .ud-b{flex-direction:row}#updDlg button{flex:1}}
+@media(forced-colors:active){#updDlg,#updDlg::backdrop{background:Canvas;color:CanvasText}#updDlg :is(.ud-v,.ud-h,.ud-n){color:CanvasText}#updDlg button{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}}
 #modelChip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab,0px) + 92px);z-index:6;padding:6px 12px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--hair);color:var(--fg);font:500 12px var(--f-body);pointer-events:none}
 
 /* боковая панель (телефон в альбоме, iPad, Windows): та же ширина, но по высоте только до «Настроек» */
@@ -958,3 +979,15 @@ html[data-theme=light] #accp :is(.hero,.kv,.cg,.acts.card,.tgc){background:rgba(
 #accp .cg .row p{display:none}
 #accp .cg .row.xp p{display:block}
 #accp .gh{padding-top:22px}
+
+/* Native iOS settings: opaque enough for reduced transparency, using app theme tokens. */
+#setp .native-icon-group{display:flex;flex-direction:column}
+#setp .native-icon-choice{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;padding:8px 12px;text-align:start;border-radius:0;background:transparent;color:var(--fg);border:0;font:550 1rem/1.25 var(--f-body)}
+#setp .native-icon-choice + .native-icon-choice{border-top:1px solid var(--hair)}
+#setp .native-icon-choice img{flex:none;width:38px;height:38px;object-fit:cover;border-radius:9px}
+#setp .native-icon-label{flex:1;min-width:0;overflow-wrap:anywhere}
+#setp .native-icon-mark{color:var(--tint);font-size:1.15em;font-weight:750}
+#setp .native-icon-choice:focus-visible{outline:2px solid var(--tint);outline-offset:-3px}
+#setp .native-icon-choice:disabled{opacity:.65}
+html.hc #setp .native-icon-choice + .native-icon-choice{border-color:var(--fg)}
+html.hc #setp .native-icon-mark{color:var(--fg)}

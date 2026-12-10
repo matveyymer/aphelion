@@ -68,31 +68,74 @@ const OTA=(function(){
     }finally{o.installing=false;o.ui&&o.ui();}
   };
   o.skipVersion=function(){o.skip=o.avail;try{lset('aph_skip',String(o.avail));}catch(e){}o.ui&&o.ui();};
+  let promptRetry=0;
   o.prompt=function(){
-    if(!o.avail)return;
+    if(!o.avail||o.installing||o.pending||document.getElementById('updDlg'))return;
     const wel=document.getElementById('welcome');
-    if(wel&&!wel.hidden){setTimeout(o.prompt,5000);return;}
-    let d=document.getElementById('updDlg');if(d)d.remove();
-    d=document.createElement('div');d.id='updDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','updT');
+    if(wel&&!wel.hidden||document.querySelector('dialog[open]')){
+      if(!promptRetry)promptRetry=setTimeout(()=>{promptRetry=0;o.prompt();},4000);
+      return;
+    }
+    if(promptRetry){clearTimeout(promptRetry);promptRetry=0;}
+    const prior=document.activeElement,d=document.createElement('dialog');
+    d.id='updDlg';d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','updT');
+    d.setAttribute('aria-describedby','updV');
     const list=o.changes();
     const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-    d.innerHTML='<div class="ud-card"><div class="ud-t" id="updT">'+tx('Вышла новая версия','A new version is out')+'</div>'
-      +'<div class="ud-v">v'+o.ver+' → v'+o.avail+'</div>'
-      +'<div class="ud-h">'+tx('Что изменилось','What changed')+'</div>'
-      +'<ul class="ud-l">'+(list.length?list.map(t=>'<li>'+esc(t)+'</li>').join(''):'<li>'+tx('Улучшения и исправления.','Improvements and fixes.')+'</li>')+'</ul>'
-      +'<div class="ud-m" id="updM" aria-live="polite"></div>'
-      +'<div class="ud-b"><button id="updGo" class="ud-p">'+tx('Обновить','Update')+'</button><button id="updSkip" class="ud-s">'+tx('Пропустить','Skip')+'</button></div>'
-      +'<div class="ud-n">'+tx('Пропущенное обновление можно установить позже в настройках.','You can install a skipped update later in Settings.')+'</div></div>';
+    d.innerHTML='<div class="ud-page"><header><h1 class="ud-t" id="updT" tabindex="-1">'+tx('Вышла новая версия','A new version is out')+'</h1>'
+      +'<p class="ud-v" id="updV">v'+o.ver+' → v'+o.avail+'</p></header>'
+      +'<section aria-labelledby="updChanges"><h2 class="ud-h" id="updChanges">'+tx('Что изменилось','What changed')+'</h2>'
+      +'<ul class="ud-l">'+(list.length?list.map(t=>'<li>'+esc(t)+'</li>').join(''):'<li>'+tx('Улучшения и исправления.','Improvements and fixes.')+'</li>')+'</ul></section>'
+      +'<footer class="ud-footer"><p class="ud-m" id="updM" role="status" aria-live="polite" aria-atomic="true"></p>'
+      +'<div class="ud-b"><button type="button" id="updGo" class="ud-p">'+tx('Обновить','Update')+'</button><button type="button" id="updSkip" class="ud-s">'+tx('Пропустить','Skip')+'</button></div>'
+      +'<p class="ud-n">'+tx('Пропущенное обновление можно установить позже в настройках.','You can install a skipped update later in Settings.')+'</p></footer></div>';
     document.body.appendChild(d);
-    const go=d.querySelector('#updGo'),sk=d.querySelector('#updSkip'),msg=d.querySelector('#updM');
-    sk.onclick=()=>{o.skipVersion();d.remove();};
-    d.addEventListener('keydown',e=>{if(e.key==='Escape'&&!o.installing){o.skipVersion();d.remove();}});
+    const go=d.querySelector('#updGo'),sk=d.querySelector('#updSkip'),msg=d.querySelector('#updM'),heading=d.querySelector('#updT');
+    const inert=[];
+    let done=false,fallback=false;
+    function cleanup(){
+      if(done)return;done=true;
+      for(const [el,was] of inert)el.inert=was;
+      d.remove();
+      if(prior?.isConnected&&prior.getClientRects().length)prior.focus({preventScroll:true});
+    }
+    function skip(){
+      if(o.installing||o.pending)return;
+      o.skipVersion();
+      if(!fallback&&d.open)d.close();
+      cleanup();
+    }
+    d.addEventListener('close',cleanup,{once:true});
+    d.addEventListener('cancel',e=>{e.preventDefault();skip();});
+    d.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();skip();}
+      if(e.key==='Tab'){
+        const focusable=[go,sk].filter(b=>!b.disabled);
+        if(!focusable.length){e.preventDefault();heading.focus();return;}
+        const edge=e.shiftKey?focusable[0]:focusable[focusable.length-1];
+        const next=e.shiftKey?focusable[focusable.length-1]:focusable[0];
+        if(document.activeElement===edge||document.activeElement===heading){
+          e.preventDefault();next.focus();
+        }
+      }
+    });
+    sk.onclick=skip;
     go.onclick=async()=>{
+      if(o.installing||o.pending)return;
+      heading.focus({preventScroll:true});
       go.disabled=sk.disabled=true;msg.textContent=tx('Скачиваю…','Downloading…');
       const ok=await o.install();
-      if(!ok){msg.textContent=o.msg;go.disabled=sk.disabled=false;}
+      if(!d.isConnected)return;
+      msg.textContent=o.msg;
+      if(!ok){go.disabled=sk.disabled=false;go.focus();}
     };
-    go.focus();
+    try{d.showModal();}
+    catch(e){
+      fallback=true;d.setAttribute('open','');d.setAttribute('role','dialog');
+      for(const el of document.body.children){if(el===d||!('inert' in el))continue;inert.push([el,el.inert]);el.inert=true;}
+    }
+    heading.focus({preventScroll:true});
   };
   o.apply=()=>{location.reload();};
   function checkWhenDue(){

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+ <defs>
+  <radialGradient id="space" cx=".52" cy=".40" r=".78"><stop stop-color="#243a63"/><stop offset=".63" stop-color="#0c172c"/><stop offset="1" stop-color="#030711"/></radialGradient>
+  <radialGradient id="planet" cx=".34" cy=".23" r=".88"><stop stop-color="#fff2bd"/><stop offset=".32" stop-color="#ffcf80"/><stop offset=".69" stop-color="#eb954b"/><stop offset="1" stop-color="#a94e3d"/></radialGradient>
+  <linearGradient id="rings" x2="1" y2=".73"><stop stop-color="#e0ad88"/><stop offset=".36" stop-color="#fff1ce"/><stop offset=".67" stop-color="#f2c894"/><stop offset="1" stop-color="#b97563"/></linearGradient>
+  <clipPath id="body"><circle cx="512" cy="505" r="229"/></clipPath>
+  <clipPath id="front"><rect x="142" y="512" width="740" height="122"/></clipPath>
+ </defs>
+ <rect width="1024" height="1024" fill="url(#space)"/>
+ <g fill="#d8e9ff"><circle cx="246" cy="254" r="11"/><circle cx="785" cy="314" r="7"/><circle cx="748" cy="744" r="12"/><circle cx="302" cy="774" r="7"/><circle cx="661" cy="212" r="5"/></g>
+ <g transform="rotate(-24 512 512)">
+  <ellipse cx="512" cy="512" rx="338" ry="89" fill="none" stroke="#9e735f" stroke-width="53"/>
+  <ellipse cx="512" cy="512" rx="338" ry="89" fill="none" stroke="url(#rings)" stroke-width="43"/>
+  <circle cx="512" cy="505" r="229" fill="url(#planet)"/>
+  <g clip-path="url(#body)" fill="none" stroke-linecap="round">
+   <path d="M247 404 Q490 449 770 402" stroke="#fff0b7" stroke-width="27" opacity=".47"/>
+   <path d="M258 452 Q516 511 779 447" stroke="#ffdb99" stroke-width="30" opacity=".35"/>
+   <path d="M252 532 Q512 620 775 534" stroke="#a84e3c" stroke-width="32" opacity=".28"/>
+   <path d="M261 615 Q496 688 764 613" stroke="#ffd587" stroke-width="22" opacity=".39"/>
+   <ellipse cx="434" cy="365" rx="105" ry="33" fill="#ffefbd" opacity=".48" transform="rotate(-10 434 365)"/>
+  </g>
+  <g clip-path="url(#front)" fill="none">
+   <ellipse cx="512" cy="512" rx="338" ry="89" stroke="#a77060" stroke-width="57"/>
+   <ellipse cx="512" cy="512" rx="338" ry="89" stroke="url(#rings)" stroke-width="46"/>
+   <ellipse cx="512" cy="510" rx="345" ry="82" stroke="#8b5e55" stroke-width="9" opacity=".6"/>
+   <ellipse cx="512" cy="515" rx="337" ry="97" stroke="#fff0d4" stroke-width="8" opacity=".75"/>
+  </g>
+ </g>
+</svg>
