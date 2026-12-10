@@ -162,5 +162,183 @@
   "en": [
    "Pulsar rebuilt from a physical model: a tilted rotating magnet, gravitational light bending at the surface (more than half the star is visible), hot polar spots and two soft emission cones rotating with the axis; field lines and axis line removed"
   ]
+ },
+ "173": {
+  "ru": [
+   "Пульсары теперь рисуются в родном разрешении экрана: края чёткие, без «лесенки» и пунктира"
+  ],
+  "en": [
+   "Pulsars are now drawn at native screen resolution: crisp edges, no stair-stepping or dotted outline"
+  ]
+ },
+ "174": {
+  "ru": [
+   "Добавлен космический телескоп «Нэнси Грейс Роман» (запущен 30 августа 2026, точка L2); в его карточке — галерея первых снимков с описаниями: туманность Киля, Орион, Большое Магелланово Облако, центр Млечного Пути, Печь A, Abell 3128, Бета Киля",
+   "Качество шейдера пульсара зависит от режима графики («Быстро» / «Стандарт» / «Красиво»)"
+  ],
+  "en": [
+   "Added the Nancy Grace Roman Space Telescope (launched 30 Aug 2026, L2); its card now has a gallery of its first images with descriptions: Carina Nebula, Orion, Large Magellanic Cloud, Milky Way core, Fornax A, Abell 3128, Beta Carinae",
+   "Pulsar shader quality now follows the graphics mode (Fast / Standard / Beautiful)"
+  ]
+ },
+ "175": {
+  "ru": [
+   "Кнопка «О планете» в вертикальном режиме больше не прячется под кнопкой событий и новостей",
+   "Раздел «Новости» переделан: сохранённые новости видны сразу и без сети, плавная загрузка, «Показать ещё», время «N ч назад», запасной источник на английском, если русские недоступны"
+  ],
+  "en": [
+   "The “About” button in portrait no longer hides under the events and news button",
+   "News rebuilt: saved news appear instantly and offline, smooth loading, “Show more”, relative times, and an English fallback if Russian sources are unavailable"
+  ]
+ },
+ "176": {
+  "ru": [
+   "Код приложения разбит на части в папке src/ (index.html теперь собирается командой node tools/build.mjs); внешне ничего не изменилось"
+  ],
+  "en": [
+   "App code split into parts in src/ (index.html is now built with node tools/build.mjs); no visible changes"
+  ]
+ },
+ "177": {
+  "ru": [
+   "Код приложения в src/ разрезан по темам (время, звёзды, физика, пульсар, музыка, симуляции…); внешне ничего не изменилось"
+  ],
+  "en": [
+   "App code in src/ split by topic (time, stars, physics, pulsar, music, simulations…); no visible changes"
+  ]
+ },
+ "178": {
+  "ru": [
+   "Настройки напоминаний переработаны: аккуратные карточки с переключателями справа, при выключенных напоминаниях остальное приглушается",
+   "Верхний док симуляций: вкладки больше не обрезаются жёстким краем (мягкое затухание, нажатая вкладка прокручивается в видимую зону), и док не заезжает под открытую боковую панель"
+  ],
+  "en": [
+   "Reminder settings redesigned: tidy cards with switches on the right; the rest dims when reminders are off",
+   "Simulation top dock: tabs no longer get cut off by a hard edge (soft fade, tapped tab scrolls into view), and the dock no longer slides under the open sidebar"
+  ]
+ },
+ "179": {
+  "ru": [
+   "Кнопка «О симуляции» в альбомной ориентации больше не прячется под кнопкой боковой панели; верхний док сдвинут правее неё"
+  ],
+  "en": [
+   "The “About simulation” button no longer hides under the sidebar button in landscape; the top dock moved right of it"
+  ]
+ },
+ "180": {
+  "ru": [
+   "Настройки переработаны: пункты собраны в карточки по разделам с разделителями, переключатели справа, блок «Обновления» с версией выровнен"
+  ],
+  "en": [
+   "Settings redesigned: items grouped into section cards with dividers and switches on the right; the Updates block with version aligned"
+  ]
+ },
+ "181": {
+  "ru": [
+   "Верхний док симуляций: убрано прилипание вкладок и затухание, из‑за которых активная вкладка могла оказаться обрезанной; активная вкладка всегда видна целиком",
+   "Настройки: нажатие на строку больше не сжимает её в квадрат внутри карточки",
+   "Описание «Широкий цвет и HDR» переведено на английский"
+  ],
+  "en": [
+   "Simulation top dock: removed tab snapping and the fade that could clip the active tab; the active tab is always fully visible",
+   "Settings: pressing a row no longer shrinks it into a square inside the card",
+   "The “Wide color and HDR” description is now translated"
+  ]
+ },
+ "182": {
+  "ru": [
+   "Чёрный экран при запуске: если сохранённый вид уводит камеру в пустоту, через пару секунд камера сама возвращается к общему виду; после возвращения из фона графика перезапускается, если потеряла контекст",
+   "Кнопка настроек в «Ближайших событиях» больше не обводится синей рамкой на телефоне (рамка остаётся только для клавиатуры и мыши)"
+  ],
+  "en": [
+   "Black screen at launch: if a saved view puts the camera into empty space, it returns to the overview after a couple of seconds; graphics restart after returning from background if the context was lost",
+   "The settings button in Upcoming events no longer gets a blue ring on touch devices (the ring stays for keyboard and mouse)"
+  ]
+ },
+ "183": {
+  "ru": [
+   "Приветственный экран переработан: полоса прогресса, кнопка «Назад» и «Пропустить» сверху, карточки с выбором языка и графики, переключатели звука, анимированный логотип с орбитами и финальный экран с подсказками"
+  ],
+  "en": [
+   "Welcome screen redesigned: progress bar, Back and Skip at the top, cards for language and graphics, sound switches, an animated orbiting logo and a final screen with tips"
+  ]
+ },
+ "184": {
+  "ru": [
+   "Приветственный экран: чёрный фон без свечения, звёзд и размытия, родная стрелка «назад» как в приложении, карточки как в настройках, полоса прогресса больше не прыгает между шагами"
+  ],
+  "en": [
+   "Welcome screen: plain black background without glow, stars or blur, the app's own back arrow, settings-style cards, and a progress bar that no longer shifts between steps"
+  ]
+ },
+ "185": {
+  "ru": [
+   "Начальная заставка стала плавнее и быстрее: около 3,3 с вместо 5,2, мягкие кривые движения без рывков, точки рисуются группами",
+   "Приветственный экран: нажатие на строку больше не сжимает её в квадрат"
+  ],
+  "en": [
+   "Intro animation is smoother and faster: about 3.3 s instead of 5.2, soft easing without jerks, dots drawn in batches",
+   "Welcome screen: pressing a row no longer shrinks it into a square"
+  ]
+ },
+ "186": {
+  "ru": [
+   "Заставка: длительность около 4,5 с (была слишком быстрая), меньше точек и более лёгкая отрисовка, чтобы не лагала при запуске"
+  ],
+  "en": [
+   "Intro: about 4.5 s (was too fast), fewer dots and lighter drawing so it does not stutter at launch"
+  ]
+ },
+ "187": {
+  "ru": [
+   "Нейтронные звёзды при сильном приближении: кольцо выбора и подпись больше не лежат поверх диска в центре; кольцо идёт вокруг диска и плавно гаснет, когда диск занимает почти весь экран"
+  ],
+  "en": [
+   "Neutron stars when zoomed in: the selection ring and label no longer sit on top of the disc; the ring follows the disc edge and fades out when the disc fills the screen"
+  ]
+ },
+ "188": {
+  "ru": [
+   "Кнопка «Скрыть интерфейс» в меню ⋯ на карте «Вся система» и в симуляциях (значок-глаз)",
+   "Кнопка-глаз возвращает интерфейс; клавиши H и Esc"
+  ],
+  "en": [
+   "“Hide interface” button in the ⋯ menu of the Whole system view and in simulations (eye icon)",
+   "The eye button brings the interface back; H and Esc keys"
+  ]
+ },
+ "189": {
+  "ru": [
+   "В симуляциях кнопка «Скрыть интерфейс» перенесена в правый верхний угол"
+  ],
+  "en": [
+   "In simulations the “Hide interface” button moved to the top right corner"
+  ]
+ },
+ "190": {
+  "ru": [
+   "При скрытии интерфейса в симуляциях скрываются и подписи"
+  ],
+  "en": [
+   "Hiding the interface in simulations now also hides the captions"
+  ]
+ },
+ "191": {
+  "ru": [
+   "Убраны квадратные ореолы у верхних кнопок симуляций и выделения в приветствии",
+   "Кнопка «Скрыть интерфейс» теперь в том же стиле, что и остальные"
+  ],
+  "en": [
+   "Removed square halos around top simulation buttons and the welcome selection",
+   "“Hide interface” button now matches the other buttons"
+  ]
+ },
+ "192": {
+  "ru": [
+   "«Математическая точность» переработана: карточки как в настройках, проверки свёрнуты по группам с итогом, подробности — по нажатию"
+  ],
+  "en": [
+   "Mathematical accuracy reworked: settings-style cards, checks grouped and collapsed with a summary, details on tap"
+  ]
  }
 }

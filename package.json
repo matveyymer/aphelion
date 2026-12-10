@@ -10,7 +10,9 @@
     "playlist": "node tools/make-playlist.mjs",
     "ephemeris": "node tools/fetch-ephemeris.mjs",
     "test": "node --test tools/audit.test.mjs",
-    "cap:sync:android": "cap sync android"
+    "cap:sync:android": "cap sync android",
+    "build:web": "node tools/build.mjs",
+    "check:web": "node tools/build.mjs --check"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",

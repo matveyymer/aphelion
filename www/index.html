@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=172;
+window.__V=192;
 (function(){
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
@@ -66,7 +66,7 @@ button{font:600 13px var(--f-body);color:var(--fg);background:transparent;border
 button:hover{background:var(--fill2)}
 button:active{transform:scale(.95);opacity:.8}
 button:focus,button:focus-visible{outline:none}
-button:focus-visible{box-shadow:0 0 0 2px var(--blue)}
+@media(hover:hover) and (pointer:fine){button:focus-visible{box-shadow:0 0 0 2px var(--blue)}}
 #infobtn:focus,#menubtn:focus{outline:none;box-shadow:none}
 button.on{background:var(--tint);color:#111}
 #topr{display:flex;gap:8px;align-items:center;margin-left:auto}
@@ -886,6 +886,106 @@ html[data-theme=light] #updDlg .ud-card{background:rgba(255,255,255,.95)}
  html body.sbc #simp #simtop,html body.sbc #simtop{left:calc((var(--tbar-l) + 100% - var(--tbar-r))/2)!important;max-width:calc(100% - var(--tbar-l) - var(--tbar-r))!important}
  html body.sbc #musp .mtop{left:calc((var(--tbar-l) + 100% - var(--tbar-r))/2)!important;width:min(560px,calc(100% - var(--tbar-l) - var(--tbar-r)))!important}
 }
+#info .rgal{margin-top:12px}
+#info .rgh{font:600 13px var(--f-body);opacity:.8;margin-bottom:8px}
+#info .rgs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#info .rgs::-webkit-scrollbar{display:none}
+#info .rgs figure{flex:0 0 100%;margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.07)}
+#info .rgs figure.bad{display:none}
+#info .rgs img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#05070d}
+#info .rgs figcaption{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px}
+#info .rgs figcaption b{font:600 14px var(--f-body)}
+#info .rgs figcaption span{font:400 12.5px/1.4 var(--f-body);opacity:.78}
+#info .rgc{font-size:11px;opacity:.55;margin-top:2px}
+#news a{border-radius:16px}
+#news .nnote{font-size:12.5px;color:var(--dim);margin:2px 4px 8px}
+#news .nmore{display:block;width:100%;margin:12px 0 4px;background:var(--fill)!important}
+#news .nsk{height:96px;border-radius:16px;margin:10px 0;background:linear-gradient(100deg,var(--fill) 20%,var(--fill2) 40%,var(--fill) 60%);background-size:220% 100%;animation:nsk 1.2s linear infinite}
+@keyframes nsk{to{background-position:-220% 0}}
+@media(max-width:700px){#infobtn{left:calc(var(--tb) + 8px)!important}}
+/* верхний док симуляций: вкладки не обрезаются жёстким краем */
+html #simp #simtop #simtsc{padding-inline:10px;scroll-snap-type:none}
+html #simp #simtop #simtsc.fl:not(.fr){-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px);mask-image:linear-gradient(90deg,transparent,#000 14px)}
+html #simp #simtop #simtsc.fr:not(.fl){-webkit-mask-image:linear-gradient(270deg,transparent,#000 14px);mask-image:linear-gradient(270deg,transparent,#000 14px)}
+html #simp #simtop #simtsc.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+html.hc #simp #simtop #simtsc{-webkit-mask-image:none!important;mask-image:none!important}
+/* альбомная ориентация: кнопка «О симуляции» стоит правее боковой панели (или её кнопки), а док — правее неё */
+@media(min-width:701px){
+ html body.sbc{--abt-l:var(--tbar-l)}
+ html body:not(.sbc){--abt-l:296px}
+ html #simp #simabt{left:var(--abt-l)!important}
+ html body.sbc #simp #simtop,html body.sbc #simtop,html body:not(.sbc) #simp #simtop,html body:not(.sbc) #simtop{left:calc((var(--abt-l) + var(--tb) + 8px + 100% - var(--tbar-r))/2)!important;max-width:calc(100% - var(--abt-l) - var(--tb) - 8px - var(--tbar-r))!important}
+}
+/* v180: настройки — строки собраны в карточки с разделителями вместо отдельных «таблеток» */
+#setp .grp{gap:0;border-radius:22px;background:#111214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);overflow:hidden}
+html #setp#setp .grp>button{background:transparent!important;border-radius:0!important;box-shadow:none!important;border:0!important;padding:10px 16px!important;min-height:60px;position:relative}
+html #setp#setp .grp>button+button::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:rgba(255,255,255,.07)}
+html #setp#setp .grp>button:active{background:rgba(255,255,255,.05)!important;scale:1}
+#setp .grp>button b{font-size:16px;line-height:1.25}
+#setp .grp>button i{opacity:.62}
+#setp .grp>.seg{margin:6px 12px 12px;position:relative}
+#setp .grp>.seg:first-child{margin-top:12px}
+#setp .grp>.seg+button,#setp .grp>button+.seg{margin-top:12px}
+#setp .mh{padding:22px 8px 8px}
+#setp .grp+.note{padding-top:8px}
+html[data-theme=light] #setp .grp{background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+html[data-theme=light] #setp#setp .grp>button+button::before{background:rgba(0,0,0,.09)}
+html[data-theme=light] #setp#setp .grp>button:active{background:rgba(0,0,0,.05)!important}
+#setp .grp:has(>.seg:only-child){background:transparent;box-shadow:none;border-radius:0;overflow:visible}
+#setp .grp>.seg:only-child{margin:0}
+#setp .grp>button+.seg{margin-top:2px}
+#setp .grp>.kv2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 16px;margin:0;width:100%;box-sizing:border-box;font:400 14px var(--f-body);text-transform:none;letter-spacing:0;color:var(--dim)}
+#setp .grp>.kv2 b{color:var(--fg);font-weight:600;font-size:14px;text-align:right}
+#setp .grp>.kv2:first-of-type{border-top:1px solid rgba(255,255,255,.07)}
+/* нажатие на строку внутри карточки не сжимает её и не рисует квадрат */
+html #setp#setp .grp>button:active,html #evHub #prefs .pcard>button.tg:active{transform:none!important;scale:1!important}
+html #setp#setp .grp>button,html #evHub #prefs .pcard>button.tg{transition:background-color .15s ease}
+html #setp#setp .grp>button:active,html #evHub #prefs .pcard>button.tg:active{background:transparent!important;opacity:.55}
+/* Скрыть интерфейс */
+body.hideui :is(#top,#bottom,#rail,#zoom,#cap,#cmp,#tools,#sbtog,#info,#simtop,#simabt,#simhide,#simctl,#simcap,#simp [class*=lbl],#simp [class*=tip]){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#uishow{position:fixed;z-index:60;top:calc(var(--sat,0px) + 12px);right:max(16px,var(--sar,0px));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--fg,#f5f5f7);opacity:0;pointer-events:none;transition:opacity .35s ease}
+#uishow.on{opacity:1;pointer-events:auto}
+#simctl .shd{flex:none;width:38px;min-width:38px;padding:0!important;display:grid;place-items:center}
+
+#simhide{position:absolute;z-index:2;right:max(16px,var(--sar,0px));top:calc(12px + var(--sat));width:var(--tb);height:var(--tb);min-height:var(--tb);padding:0;display:grid;place-items:center;border-radius:999px!important;color:var(--fg)}
+#simtop{left:50%!important;max-width:calc(100% - 136px)!important}
+@media(min-width:701px){html body.sbc #simp #simtop,html body.sbc #simtop,html body:not(.sbc) #simp #simtop,html body:not(.sbc) #simtop{left:calc((var(--abt-l) + var(--tb) + 8px + 100% - var(--tbar-r) - var(--tb) - 8px)/2)!important;max-width:calc(100% - var(--abt-l) - var(--tb) - 8px - var(--tbar-r) - var(--tb) - 8px)!important}}
+
+/* v191: без размытия фона у верхних кнопок симуляций (на iOS оно даёт квадратные ореолы) */
+#simabt,#simhide,#simtop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-image:none!important;box-shadow:none!important;border:0!important;background-color:rgba(14,18,28,.82)!important}
+html[data-theme=light] :is(#simabt,#simhide,#simtop){background-color:rgba(255,255,255,.88)!important}
+#simabt:not(.on),#simhide{scale:1!important}
+#welcome .wopt.pick.on{background:transparent!important}
+*{-webkit-tap-highlight-color:transparent}
+
+/* v192: «Математическая точность» — карточки как в настройках, проверки свёрнуты по группам */
+#accp .hero,#accp .kv,#accp .cg,#accp .acts.card,#accp .tgc{background:#111214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+html[data-theme=light] #accp :is(.hero,.kv,.cg,.acts.card,.tgc){background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#accp .hero{margin-bottom:10px}
+#accp .acts{margin:8px 0 0;gap:8px}
+#accp .acts.card{gap:0;border-radius:22px;overflow:hidden}
+#accp .acts.card button{border-radius:0;background:transparent;min-height:56px;text-align:left;font-weight:600;color:var(--tint);position:relative;scale:1!important;transform:none!important}
+#accp .acts.card button+button:not([hidden])::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:rgba(255,255,255,.08)}
+#accp .acts.card button:active{background:rgba(255,255,255,.05)}
+#accp .acts button.pri{border-radius:999px;min-height:54px}
+#accp .tgc{border-radius:22px;overflow:hidden}
+#accp .tgc .tg{background:transparent;border-radius:0;margin:0;min-height:64px;padding:10px 18px;position:relative;scale:1!important;transform:none!important}
+#accp .tgc .tg+.tg::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:rgba(255,255,255,.08)}
+#accp .tgc .tg:active{background:rgba(255,255,255,.05)}
+#accp .cg{border-radius:22px;overflow:hidden;margin-bottom:8px}
+#accp .cg>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;cursor:pointer;font:600 16px var(--f-body)}
+#accp .cg>summary::-webkit-details-marker{display:none}
+#accp .cg .gt{flex:1;min-width:0}
+#accp .cg .gs{font:600 14px var(--f-body);color:var(--ok);font-variant-numeric:tabular-nums}
+#accp .cg .gs.bad{color:var(--bad)}
+#accp .cg>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg) translateY(-2px);transition:transform .2s;flex:none;margin-left:2px}
+#accp .cg[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+#accp .cg .cb{border-top:1px solid rgba(255,255,255,.08)}
+#accp .cg .row{background:transparent;border-radius:0;margin:0;padding:12px 18px;position:relative;cursor:pointer}
+#accp .cg .row+.row::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:rgba(255,255,255,.06)}
+#accp .cg .row p{display:none}
+#accp .cg .row.xp p{display:block}
+#accp .gh{padding-top:22px}
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
 <style>
@@ -912,6 +1012,25 @@ html[data-theme=light] #updDlg .ud-card{background:rgba(255,255,255,.95)}
 #news a{display:block;color:var(--fg);text-decoration:none;padding:14px 4px;border-bottom:1px solid var(--hair)}
 #news img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:10px}
 #news small,#news strong{display:block}#news small{color:var(--dim);margin-bottom:5px}
+/* Настройки напоминаний: сгруппированные карточки вместо плоского списка */
+#evHub #prefs{padding-top:4px}
+#evHub #prefs .grp{display:flex;flex-direction:column;gap:10px;padding:0}
+#evHub #prefs .pwrap{display:flex;flex-direction:column;gap:10px;transition:opacity .25s}
+#evHub #prefs .grp.off .pwrap{opacity:.4;pointer-events:none}
+#evHub #prefs .lbl{padding:8px 6px 0;font:600 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#evHub #prefs .pcard{display:flex;flex-direction:column;border-radius:22px;background:#111214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);overflow:hidden}
+#evHub #prefs .pcard>button.tg{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:62px;padding:10px 16px!important;border:0;border-radius:0!important;background:transparent!important;color:var(--fg);text-align:left;position:relative}
+#evHub #prefs .pcard>button.tg+button.tg::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:rgba(255,255,255,.07)}
+#evHub #prefs .pcard>button.tg:active{background:rgba(255,255,255,.05)!important}
+#evHub #prefs .pcard .st{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#evHub #prefs .pcard b{font:600 16px/1.25 var(--f-body)}
+#evHub #prefs .pcard i{font:400 13px/1.3 var(--f-body);font-style:normal;color:var(--dim);opacity:1}
+#evHub #prefs .seg{margin:0}
+#evHub #prefs .pcard>button.tg{white-space:normal;overflow:visible}
+#evHub #prefs .pcard>button.tg::after{content:"";flex:none;width:50px;height:30px;border-radius:15px;background:radial-gradient(circle,#fff 0 12px,transparent 12.5px) no-repeat 2px 50%/26px 26px,rgba(255,255,255,.18);transition:background-position .2s,background-color .2s}
+#evHub #prefs .pcard>button.tg.on::after{background-position:22px 50%;background-color:var(--tint)}
+#evHub #prefs .pcard i{white-space:normal;overflow-wrap:anywhere}
+#evHub #prefs .pcard>button.tg+button.tg::before{display:block}
 </style>
 <dialog id="evHub" aria-labelledby="evTitle">
   <header><button id="evPrefs" class="panel" data-page="prefs"></button><nav class="panel" id="evNav"><button data-page="events"></button><button data-page="news"></button></nav><button id="evClose" class="panel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></header>
@@ -1298,6 +1417,17 @@ function lag(id,name,sign,txt,type,yr){
 lag('jwst','Джеймс Уэбб',1,'Крупнейший космический телескоп, наблюдает в инфракрасном диапазоне. Запущен 25 декабря 2021 года, работает на гало-орбите у точки L2, примерно в 1,5 млн км от Земли с ночной стороны. Зеркало 6,5 м.');
 lag('euclid','Euclid',1,'Телескоп ЕКА для изучения тёмной материи и тёмной энергии. Запущен в июле 2023 года, работает рядом с точкой L2.');
 lag('soho','SOHO',-1,'Солнечная обсерватория ЕКА и НАСА (запуск 1995). Находится у точки L1 между Землёй и Солнцем, в 1,5 млн км от Земли, и уже открыла тысячи комет.','Солнечная обсерватория');
+lag('roman','Нэнси Грейс Роман',1,'Космический телескоп НАСА для обзоров неба в видимом и ближнем инфракрасном свете. Запущен 30 августа 2026 года на Falcon Heavy, работает на гало-орбите у точки L2 рядом с Уэббом и Euclid. Зеркало 2,4 м, камера WFI на 300 мегапикселей и коронограф для поиска планет у других звёзд. Назван в честь Нэнси Грейс Роман, первого главного астронома НАСА. Полная научная работа начинается с 1 января 2027 года.');
+byId.roman.phase=3.6;
+byId.roman.gallery=[
+ {u:'https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg?w=1024&fit=clip',ru:'Комплекс туманности Киля',en:'Carina Nebula Complex',dr:'Мозаика на миллиард пикселей, снятая за 9 часов: около 19 000 квадратных световых лет и больше 2 млн звёзд. В центре пузырь Gum 31, вырезанный излучением молодого скопления. До туманности около 7 500 световых лет.',de:'A billion-pixel mosaic taken in 9 hours: about 19,000 square light-years and over 2 million stars. At the centre is the Gum 31 bubble carved by a young cluster. The nebula is about 7,500 light-years away.'},
+ {u:'https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg?w=1224&h=1280&fit=clip',ru:'Туманность Ориона',en:'Orion Nebula',dr:'Восемь полей зрения, сшитых в один снимок, примерно 10 часов наблюдений. Тысячи молодых звёзд и тёмные провалы в газе. Расстояние около 1 500 световых лет.',de:'Eight fields of view stitched into one image, about 10 hours of observing. Thousands of young stars and dark chasms in the gas. About 1,500 light-years away.'},
+ {u:'https://www.nasa.gov/wp-content/uploads/2026/12/lmc-crop.jpg?w=1024',ru:'Центр Большого Магелланова Облака',en:'Core of the Large Magellanic Cloud',dr:'Центральная перемычка соседней галактики: от 10 до 15 млн звёзд. Около 28 часов наблюдений в восьми фильтрах и 2,5 терабайта данных.',de:'The central bar of our neighbour galaxy: 10 to 15 million stars. About 28 hours in eight filters and 2.5 terabytes of data.'},
+ {u:'https://www.nasa.gov/wp-content/uploads/2026/12/galactic-center-crop.jpg?w=1024',ru:'Центр Млечного Пути',en:'Milky Way core',dr:'Мозаика из 28 полей зрения: около 300 млн звёзд, а также планетарные туманности и молодые звёзды с выбросами. Полное разрешение больше 10 гигапикселей, снято меньше чем за сутки.',de:'A mosaic of 28 fields: about 300 million stars, plus planetary nebulae and young stars with jets. The full image is over 10 gigapixels, taken in under a day.'},
+ {u:'https://www.nasa.gov/wp-content/uploads/2026/12/fornax-a-crop.jpg?w=1024',ru:'Галактика Печь A (NGC 1316)',en:'Fornax A (NGC 1316)',dr:'NGC 1316 и NGC 1317 в одном кадре за 9 часов, до них около 65 млн световых лет. Оболочки вокруг NGC 1316 остались после слияния примерно 3 млрд лет назад.',de:'NGC 1316 and NGC 1317 in a single frame in 9 hours, about 65 million light-years away. The shells around NGC 1316 are left from a merger about 3 billion years ago.'},
+ {u:'https://www.nasa.gov/wp-content/uploads/2026/12/abell3128-crop.jpg?w=1024',ru:'Скопление галактик Abell 3128',en:'Abell 3128 galaxy cluster',dr:'Несколько сотен галактик скопления на расстоянии около 800 млн световых лет и сотни тысяч галактик за ним. Единственный из первых снимков, где есть спектры.',de:'A few hundred cluster galaxies about 800 million light-years away and hundreds of thousands of galaxies behind them. The only first image that includes spectra.'},
+ {u:'https://assets.science.nasa.gov/content/dam/science/missions/rst/science/first-images/beta-carinae/4932fa03-92ec-4e1f-89ed-a48a3c7ceb8e.gif',ru:'Бета Киля (Миаплацидус)',en:'Beta Carinae (Miaplacidus)',dr:'Проверка коронографа: прибор гасит свет звезды в 113 световых годах от нас, чтобы разглядеть то, что рядом с ней. Это испытание технологии для будущих поисков землеподобных планет.',de:'A coronagraph test: the instrument cancels the light of a star 113 light-years away so that the space next to it can be seen. It is a technology demo for future searches for Earth-like planets.'}
+];
 byId.euclid.phase=1.7;byId.soho.phase=.9;
 
 // --- Солнечные и дальние зонды ---
@@ -3513,7 +3643,7 @@ function drawTail(o,x,y){
     t=>1.1*fade*Math.pow(1-t,1.1));
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
   // кома
-  const g=c.createRadialGradient(x,y,0,x,y,comaR*2.2);g.addColorStop(0,'rgba(235,248,255,.9)');g.addColorStop(.25,'rgba(190,230,255,.35)');g.addColorStop(.6,'rgba(170,220,255,.08)');g.addColorStop(1,'rgba(160,215,255,0)');
+  g=c.createRadialGradient(x,y,0,x,y,comaR*2.2);g.addColorStop(0,'rgba(235,248,255,.9)');g.addColorStop(.25,'rgba(190,230,255,.35)');g.addColorStop(.6,'rgba(170,220,255,.08)');g.addColorStop(1,'rgba(160,215,255,0)');
   c.fillStyle=g;c.beginPath();c.arc(x,y,comaR*2.2,0,6.2832);c.fill();
   c.restore();
 }
@@ -3573,10 +3703,12 @@ function psrGL(){
     const fs=`#version 300 es
 precision highp float;
 in vec2 v;out vec4 o;
-uniform float uHw,uPhi,uAm,uIo,uTilt,uBeam,uX,uRot;
+uniform float uHw,uPhi,uAm,uIo,uTilt,uBeam,uX,uRot,uPx,uAA;
+uniform int uN;
+uniform vec2 uC;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
-  vec2 q=(v*2.-1.)*uHw;float b=length(q);
+  vec2 q=(gl_FragCoord.xy-uC)/uPx;float b=length(q);
   vec3 s=normalize(vec3(sin(uIo)*sin(uTilt),sin(uIo)*cos(uTilt),cos(uIo)));
   vec3 e1=normalize(cross(s,vec3(0.,0.,1.)));vec3 e2=cross(s,e1);
   vec3 m=cos(uAm)*s+sin(uAm)*(cos(uPhi)*e1+sin(uPhi)*e2);
@@ -3590,23 +3722,24 @@ void main(){
     float d1=acos(clamp(dot(n,m),-1.,1.)),d2=acos(clamp(dot(n,-m),-1.,1.));
     float k=.5/(.17*.17);
     float spot=exp(-d1*d1*k)+exp(-d2*d2*k);
-    float aa=smoothstep(b0,b0-.03,b);
+    float aa=smoothstep(b0,b0-uAA,b);
     vec3 surf=vec3(.42,.58,1.)*(.28+.72*pow(ca,.6))+vec3(.9,.95,1.)*spot*(.7+.7*ca)*1.5;
     rgb=surf*aa;disc=aa;
   }
   // конусы излучения вдоль ±m, интеграл вдоль луча зрения
-  float acc=0.;const int N=44;float dz=2.*uHw/float(N);float j=h(gl_FragCoord.xy+uRot);
-  for(int i=0;i<N;i++){
+  float discA=smoothstep(b0,b0-uAA,b);
+  float acc=0.;float dz=2.*uHw/float(uN);float j=h(gl_FragCoord.xy+uRot);
+  for(int i=0;i<72;i++){
+    if(i>=uN)break;
     float z=-uHw+(float(i)+j)*dz;
-    if(b<b0&&z<0.)continue;
     vec3 P=vec3(q,z);float r=length(P);if(r<1.04)continue;
     float c=dot(P/r,m);float s2=1.-c*c;
-    acc+=exp(-s2/.11)/(r*r*.45+1.)*dz*(.35+.65*smoothstep(1.,3.,r));
+    acc+=exp(-s2/.11)/(r*r*.45+1.)*dz*(.35+.65*smoothstep(1.,3.,r))*(z<0.?1.-discA:1.);
   }
   vec3 bc=vec3(.6,.78,1.)*acc*1.15*uBeam;
   vec3 halo=vec3(.28,.45,1.)*.55*exp(-max(b-b0,0.)*1.7)/(1.+b*.3);
   float eg=1.-smoothstep(.55*uHw,uHw,b);
-  rgb+=(bc+halo*smoothstep(b0-.04,b0+.02,b))*eg;
+  rgb+=(bc+halo*smoothstep(b0-uAA,b0+uAA,b))*eg;
   float a=clamp(max(max(rgb.r,rgb.g),max(rgb.b,disc)),0.,1.);
   o=vec4(min(rgb,vec3(a)),a);
 }`;
@@ -3615,7 +3748,7 @@ void main(){
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error('link');
     const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
     const loc=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    const U={};for(const n of ['uHw','uPhi','uAm','uIo','uTilt','uBeam','uX','uRot'])U[n]=gl.getUniformLocation(pr,n);
+    const U={};for(const n of ['uHw','uPhi','uAm','uIo','uTilt','uBeam','uX','uRot','uPx','uAA','uC','uN'])U[n]=gl.getUniformLocation(pr,n);
     PSR_GL={cv,gl,pr,U};
   }catch(e){PSR_GL=null;}
   return PSR_GL;
@@ -3623,12 +3756,19 @@ void main(){
 function drawPulsar(o,x,y,R){
   const G=psrGL();if(!G)return drawPulsar2D(o,x,y,R);
   const u=Math.min(Math.max(R,3.5),2500),Hw=Math.max(130,Math.min(u*14,Math.max(W,H)*1.5)),t=performance.now()/1000;
-  if(x+Hw<0||x-Hw>W||y+Hw<0||y-Hw>H)return;
-  const {gl,U}=G;gl.viewport(0,0,G.cv.width,G.cv.height);gl.useProgram(G.pr);
+  // рисуем только видимую часть области в родном разрешении экрана — иначе края получаются «лесенкой»
+  const x0=Math.max(0,Math.floor(x-Hw)),x1=Math.min(W,Math.ceil(x+Hw)),y0=Math.max(0,Math.floor(y-Hw)),y1=Math.min(H,Math.ceil(y+Hw));
+  if(x1<=x0||y1<=y0)return;
+  const pre=(typeof GFX!=='undefined'&&GFX.preset)||-1,fastQ=pre===1,hiQ=pre===2; // «Быстро» / «Красиво» из настроек графики
+  let sc=Math.min(window.devicePixelRatio||1,fastQ?1:2);const lim=fastQ?.8e6:hiQ?2.4e6:1.7e6,area=(x1-x0)*(y1-y0)*sc*sc;if(area>lim)sc*=Math.sqrt(lim/area);
+  const cw=Math.max(2,Math.min(2048,Math.round((x1-x0)*sc))),ch=Math.max(2,Math.min(2048,Math.round((y1-y0)*sc)));
+  const {gl,U}=G;if(G.cv.width!==cw||G.cv.height!==ch){G.cv.width=cw;G.cv.height=ch;}
+  gl.viewport(0,0,cw,ch);gl.useProgram(G.pr);
   gl.uniform1f(U.uHw,Hw/u);gl.uniform1f(U.uPhi,t/o.psrP*6.2832);gl.uniform1f(U.uAm,.95);gl.uniform1f(U.uIo,1.0);gl.uniform1f(U.uTilt,-.5);
-  gl.uniform1f(U.uBeam,o.psrBeam);gl.uniform1f(U.uX,.4);gl.uniform1f(U.uRot,t%7);
+  gl.uniform1i(U.uN,fastQ?20:hiQ?56:36);gl.uniform1f(U.uBeam,o.psrBeam);gl.uniform1f(U.uX,.4);gl.uniform1f(U.uRot,t%7);
+  gl.uniform1f(U.uPx,u*cw/(x1-x0));gl.uniform1f(U.uAA,1.6/(u*cw/(x1-x0)));gl.uniform2f(U.uC,(x-x0)*cw/(x1-x0),(y1-y)*ch/(y1-y0));
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  ctx.drawImage(G.cv,x-Hw,y-Hw,Hw*2,Hw*2);
+  ctx.drawImage(G.cv,x0,y0,x1-x0,y1-y0);
 }
 function render(){
   const modelBody=updateMapModel();
@@ -3662,7 +3802,7 @@ function render(){
   const prio={planet:0,star:1,exo:1.5,dwarf:2,moon:3,scope:4,craft:5,comet:6,meteor:7};
   labels.sort((a,b)=>((b.o===follow)-(a.o===follow))||(prio[a.o.cat]-prio[b.o.cat]));
   for(const l of labels){
-    const o=l.o,x=l.x,y=l.y,R=l.R,sel=o===follow;
+    const o=l.o,x=l.x,y=l.y,R=l.R,sel=o===follow,big=l.sphere||(o.ns&&R>=4);   // у нейтронной звезды крупный диск — как у сферы: кольцо и подпись идут вокруг диска, а не поверх него
     if(o.rings&&!(o===modelBody&&o.id==='saturn')&&R>4&&R<4000)drawRings2(fctx,x,y,R,true,o);
     if(o.cat==='comet')drawTail(o,x,y);
     const metresToPixels=cam.ppa/(KM_AU*1000);
@@ -3671,14 +3811,14 @@ function render(){
       if(voyagerClose)drawVoyager(x,y,metresToPixels);
       else if(!l.sphere&&!(o.ns&&R>=4))drawMarker(o,x,y,sel);
     }else if(voyagerClose)drawVoyagerRuler(x,y,metresToPixels);
-    if(sel){fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();if(voyagerClose&&(voyagerPreview||o===modelBody))fctx.ellipse(x,y,7.5*metresToPixels+6,7*metresToPixels+6,0,0,6.2832);else if(l.sphere&&o._ee&&R>4&&R<6000)fctx.ellipse(x,y,o._ee[0]+6,o._ee[1]+6,-o._ee[2],0,6.2832);else fctx.arc(x,y,l.sphere?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();}
+    let ra=1;if(big){const m=Math.min(W,H);ra=Math.max(0,Math.min(1,(m*.5-R)/(m*.16)));}   // кольцо выбора плавно гаснет, когда диск занимает почти весь экран
+    if(sel&&ra>.02){fctx.globalAlpha=ra;fctx.strokeStyle='#64d2ff';fctx.lineWidth=1.5;fctx.beginPath();if(voyagerClose&&(voyagerPreview||o===modelBody))fctx.ellipse(x,y,7.5*metresToPixels+6,7*metresToPixels+6,0,0,6.2832);else if(l.sphere&&o._ee&&R>4&&R<6000)fctx.ellipse(x,y,o._ee[0]+6,o._ee[1]+6,-o._ee[2],0,6.2832);else fctx.arc(x,y,big?Math.min(R+6,6000):10,0,6.2832);fctx.stroke();fctx.globalAlpha=1;}
     if(voyagerClose)continue;
-    if(l.sphere&&R>Math.min(W,H)*.34&&!sel)continue;
-    if(l.sphere&&R>Math.min(W,H)*.34)continue;
+    if(big&&R>Math.min(W,H)*.34)continue;
     let show=true;
     if(o.cat==='planet'&&!o.fixed)show=o.a*cam.ppa>14;
     if(x<4||y<4||x>W-4||y>H-4)show=false;
-    if(show)tryLabel(TR(o.name)+(o.cat==='star'&&o.dly&&cam.ppa<.5?'  ·  '+String(o.dly).replace('.',',')+' св. г.':''),x+Math.min(l.sphere?R*(o.rings?2.5:1):6,420)+7,y+4,sel?'#64d2ff':null);
+    if(show)tryLabel(TR(o.name)+(o.cat==='star'&&o.dly&&cam.ppa<.5?'  ·  '+String(o.dly).replace('.',',')+' св. г.':''),x+Math.min(big?R*(o.rings?2.5:1):6,420)+7,y+4,sel?'#64d2ff':null);
   }
   
 }
@@ -3809,6 +3949,9 @@ function renderInfo(b){
   if(b.day)h+=row('Сутки',b.day);
   if(b.moons)h+=row('Спутники',b.moons);
   h+='</dl><p>'+b.text+'</p>'+(NASA_MAPS.includes(b.id)?'<p>'+mediaText(b.exo?'NASA · художественная карта':'Карта из модели NASA',b.exo?'NASA · artist’s concept':'NASA surface map')+'</p>':b.id==='voyager1'?'<p>NASA / JPL-Caltech</p>':TEXFICT[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура условная, художественная (Solar System Scope, CC BY 4.0): настоящей карты поверхности с такой детализацией нет.</p>':TEXMAP[b.id]?'<p style="font-size:11.5px;opacity:.6">Текстура: Solar System Scope, NASA (CC BY 4.0)</p>':'<p style="font-size:11.5px;opacity:.6">Внешний вид сгенерирован процедурно: это не фотография, реальных снимков поверхности для этого тела в приложении нет.</p>')+'<p><a href="'+wikiHref(b)+'" target="_blank" rel="noopener">Читать в Википедии</a></p>';
+  if(b.gallery){h+='<div class="rgal"><div class="rgh">'+mediaText('Первые снимки телескопа','First images from the telescope')+'</div><div class="rgs">';
+    for(const g of b.gallery)h+='<figure><img src="'+g.u+'" alt="'+mediaText(g.ru,g.en)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest(\'figure\').classList.add(\'bad\')"><figcaption><b>'+mediaText(g.ru,g.en)+'</b><span>'+mediaText(g.dr,g.de)+'</span></figcaption></figure>';
+    h+='</div><div class="rgc">NASA, STScI, Caltech/IPAC · '+mediaText('снимки загружаются из интернета','images load from the internet')+'</div></div>';}
   h+='<div class="object-actions"><button id="bmbtn" data-bm="'+b.id+'">'+(isBM(b.id)?'★ В закладках':'☆ В закладки')+'</button>';
   if(MODEL_IDS.has(b.id))h+='<button id="nasaOpen" aria-label="'+mediaText('Рассмотреть 3D-модель NASA','Explore NASA 3D model')+'">'+mediaText('3D-модель','3D model')+'</button>';
   h+='</div>';
@@ -4506,7 +4649,7 @@ const GFX={fps:false,res:0,lim:0,hdr:false,bloom:true,hdrReal:false,simQ:0,tex:0
   addEventListener('pagehide',()=>{if(S.save)snap();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.save)snap();});
   if(S.save){setTimeout(()=>{try{
-    const v=JSON.parse(LS.g('ss_view','null'));if(!v||!isFinite(v.p)||v.p<=0)return;
+    const v=JSON.parse(LS.g('ss_view','null'));if(!v||!isFinite(v.p)||v.p<=0||!isFinite(v.x)||!isFinite(v.y))return;
     if(typeof v.t==='number'&&typeof TILT_T==='number'){TILT_T=v.t;if(typeof tiltUI==='function')tiltUI();}
     const b=v.f&&byId[v.f];
     if(b){follow=b;if(typeof setActive==='function')setActive(b.id);if(typeof renderInfo==='function')renderInfo(b);cam.x=b.pos?b.pos[0]:v.x;cam.y=b.pos?b.pos[1]:v.y;cam.ppa=v.p;}
@@ -4646,58 +4789,113 @@ function TR(s){
   w.addEventListener('click',e=>{const b=e.target.closest('#sLang button');if(b)window.setLang(b.dataset.v);});
   document.querySelectorAll('#sLang button').forEach(b=>b.classList.toggle('on',b.dataset.v===LANG));
 })();
-// ---- приветственный экран: язык, графика, звук и вибрация (только при первом запуске) ----
+// ---- приветственный экран: язык, графика, звук и вибрация, подсказки (только при первом запуске) ----
+Object.assign(I18N.en,{
+ 'Живая модель Солнечной системы, чужих звёзд и Галактики':'A living model of the Solar System, other stars and the Galaxy',
+ 'Выберите язык':'Choose your language','Язык можно сменить позже в настройках':'You can change the language later in Settings',
+ 'Графика':'Graphics','Выберите, как приложению рисовать космос':'Choose how the app should draw space','Это можно изменить в настройках':'You can change this in Settings',
+ 'Подберёт качество под устройство':'Matches quality to your device','Плавно и экономно, без свечения и фона':'Smooth and light, no glow or background','Максимум деталей и свечение, на компьютере 8K-текстуры':'Maximum detail and glow, 8K textures on desktop',
+ 'Звук и отклик':'Sound and feedback','Включите то, что хотите. Всё меняется позже в настройках':'Turn on what you like. Everything can be changed later in Settings',
+ 'Вибрация интерфейса':'Interface vibration','Отклик при нажатиях и жестах':'Feedback on taps and gestures','Вибрация музыки':'Music vibration','Кики, клэпы и басы отдаются в руку':'Kicks, claps and bass you can feel in your hand',
+ 'Всё готово':'All set','Вот что можно делать':'Here is what you can do',
+ 'Масштаб и сдвиг':'Zoom and pan','Щипок или колесо — масштаб, перетаскивание — сдвиг':'Pinch or wheel to zoom, drag to pan',
+ 'Нажмите на объект':'Tap an object','Планета, спутник, звезда или аппарат — карточка с данными и снимками':'A planet, moon, star or spacecraft opens a card with data and images',
+ 'От Солнца до пульсара':'From the Sun to a pulsar','Карта доходит до ближайших звёзд и пульсара, а ещё есть симуляции и музыка':'The map reaches the nearest stars and a pulsar, plus simulations and music',
+ 'Шаг':'Step','из':'of'});
 (function(){
   let seen='0';try{seen=localStorage.getItem('ss_welcome')||'0';}catch(_){}
   const css=document.createElement('style');css.textContent=`
-#welcome{position:fixed;inset:0;z-index:2000;background:#000;color:#f2f4f8;display:flex;flex-direction:column;box-sizing:border-box;
- padding:calc(var(--sat,0px) + 28px) max(22px,env(safe-area-inset-right,0px)) calc(var(--sab,0px) + 22px) max(22px,env(safe-area-inset-left,0px));font-family:var(--f-body,system-ui,sans-serif);overflow:hidden}
-#welcome .wbody{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;width:min(520px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:14px}
+#welcome{position:fixed;inset:0;z-index:2000;background:#000;color:#f2f4f8;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;
+ padding:calc(var(--sat,0px) + 18px) max(22px,env(safe-area-inset-right,0px)) calc(var(--sab,0px) + 22px) max(22px,env(safe-area-inset-left,0px));font-family:var(--f-body,system-ui,sans-serif)}
+@keyframes wup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes wspin{to{transform:rotate(360deg)}}
+#welcome .wtop{width:min(520px,100%);margin:0 auto;display:flex;align-items:center;gap:12px;min-height:44px}
+#welcome .wback{flex:none;width:44px;height:44px;border-radius:50%!important;border:0;background:var(--fill2,rgba(255,255,255,.1));color:inherit;display:grid;place-items:center;padding:0}
+#welcome .wback.off{visibility:hidden;pointer-events:none}
+#welcome .wprog{flex:1;display:flex;gap:6px}
+#welcome .wprog i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+#welcome .wprog i::after{content:"";position:absolute;inset:0;background:var(--tint,#64d2ff);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#welcome .wprog i.on::after,#welcome .wprog i.done::after{transform:none}
+#welcome .wskip{flex:none;width:96px;text-align:right;border:0;background:transparent;color:#9aa3b2;font:500 15px var(--f-body,system-ui);padding:0}
+#welcome .wbody{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;width:min(520px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:12px 0}
 #welcome .wbody::-webkit-scrollbar{display:none}
+#welcome .wbody>*{animation:wup .5s cubic-bezier(.2,.8,.2,1) both}
+#welcome .wbody>*:nth-child(2){animation-delay:.05s}#welcome .wbody>*:nth-child(3){animation-delay:.1s}#welcome .wbody>*:nth-child(4){animation-delay:.15s}
 #welcome h1{font:700 34px/1.1 var(--f-body,system-ui);letter-spacing:-.02em;margin:0}
 #welcome p{margin:0;color:#aab2c0;font:400 16px/1.45 var(--f-body,system-ui)}
-#welcome .wlogo{width:72px;height:72px;border-radius:22%;background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAQAElEQVR4AexdCXwUxfLuBoIi96EERECEgIooR0QQeCAQQH2AJBxyC2K4VO5TLpHDhxwKMYSoDzAoN1GCCAQQ5JbDBHhA/Am+h8Q/oCCHXAL5f9W1mUyW7OxustldSM+vU6mt6emu/uab6uqeJeR6+OFyZcqU56J1jYO7HMglpRSph5RaJyyk1Di4ikOulJQU1NVSI5A5BCgC4UopJUshUgydLSy1XePACLA0+EARyMwYIWxM4nqG1HZGSeNgh0MuAS6lIOoIcEXrUmocCAHXcSACSZq/hFSJo9S6xsEdDhCBUmMPAhCxD79SKLG21nEWFSGpqq6fYzGkHIiIYPshNrDKiLCOWS5VsTEm9aOuz0jkXBxoFWbihwrfChPMZdoOJDQOAAHFEQ4cgWjlhUocdUxS2zniahwc4mCLQOAXeAOJqAOpdY2DixxIi0DMG2HaB9K6xsQpB2yrMKn3PxBzUvR+GK0GVOzhOYukNTeIQKqGsQ+Ea7JV1+0LHPcM5kSgFKId3VcMTOsaAbcQAIEUfYRZcgQyW1jXdo0DI8CS+AACYe8HnyERgCChczRiHVLbgYnGAQhkgEPaKgw0QfYk1CpMqIxSaF3j4IwD2AcSQEnldFiDEMugs4UlWCWltiMqa3yAgD0OiEAgEHZaMZ9BIkahhs0iiH3aLoTGQSGQIQ7IgcAYG7MEYk4KGEMWpfuVnbxCKEREVL5pP1P8AQcikLordD/gkNaBgMYBK3kXcSACoTYg01IjkAkEQCCKhJi7FOO0TrM20MATBakxcYoDCEQrLEFZEthj6EIIQ9d2QkDlXgYmQmh8iDMCq7A70YGFMlZglB41bQcCxlrV0A1WwZLjcEvbB0LEFnTYYjhHb5ZkFtpO/ABKjIlZ5mR8EIFo+Cp7wrN1T+p6XIiLuLPZggNFILAHz5Oaragn1pUUStKTZ9RRFm2neGxggptj6DkNH4pAasyECIAwdDMi2o6nC8hoHO7EAaswijpCZdQCMzyFm2yJdWCkbl/ccziDQEQZMEc9YVrnSKxxcBUHEEiAPYKeDKCWbkWq7YjYgg5CRukaH8xOhIbBDSaQvVUIICVEBqzSdgMrITQ+QjKBXI1XincCUhKRwMR7W6fR4UePFwg4woFWYTinMlw8W1B1Tq1xcIMD6faBEFfAJCUpJmkdeY9CQyipMckAB0QgxkVLjUBmEEAOxBHbTiK/sbNgdoNF2zUOjADLFBAInMAHYp8pV0KSrO3AROPA3HCIAwhENYRtRSoUhzjSaF3j4JwDTCBGCizDBZCIPZCkI4sUwqYztwQdur4NEwf45CB8mECI1eAFeGMvsfpQvNF2ewTwGchofLAKIyiwYscv9TzxHoCdJG6l1kFF46y2Mxo5F4e0fSAgIdP9fVdiiVShWmq7xoH+gpSQd+CACETzV2rs0TrHEo2DqzggB7JlfIpDWtcIuIcACASuITDhmSMpBEkpSWpdSo0DISAlyQz5AAIJrCboh5NkQXxS0Yhs9KPthAkyQiBDeIh0e2aetQt1LzgGsO7v7TOBwC+4ywU6kILER5ZQUKBru8YBCHCx8YEJBGawFZJ1s4QRxWxhHUYU1s0SRhSzhXUYUVg3SxhRzBbWYURh3SxhRDFbWIcRhXWzhBHFbGEdRhTWzRJGFLOFdRhRWDdLGFHMFtZhRGHdLGFEMVtYhxGFdbOEEcVsYR1GFNbNEkYUs4V1GFFYN0sYUcwW1mFEYd0sYUSxWWgVRp/UR565eMrSusbBFQ5gHwgzrqAkSUBqXeCQ6fa9NCaAxCE3KAJJ2iOiEATGaR1oaRyAgIs4cAQCe/Cc0UpeXal1QkCo1ZakaKTxccgNikBACqtHRgrS0LUdaPATZWACi6H7Ez42xhu+ec3PtFWYQsq268A6vBH4UckkW1jCpu1AQOMAPjCBFBo2gfW9TUv/S9sZD41DOhzuJBDme65hJ7WdAdE4pMOBcyDMXGRFRMIvNWXBQkhp3V1MHnroweefr/vKK61ff73n8OHDpk17/7PPPomNXblt25YjRw6dOfMbys8/JyUk7Idl7do1MTELpk6d0q9f39atWz355BN3Hf62VZhUgVmqFYfUujs4VK1atV27tuPHj1269MukpCOHDiWuWrUiKipy8uT3Bg8e2K1b15dffqlu3TpBQUHFixcHP1AKFixYqlQpWGrWrBESEtKjR/dx48bMmzd38+aNx479Jzp6bufOnUBEcNf/7wVFIKnwwsCUx5zPUwTS9gwxKVq0aJcunT/6aNbmzfEIJ5s2bYiImN23b59GjRoWKVIEl2SloHGEohkzPjh8+OAXX8QgkqE1f74vtggk0u15mNlDfMqISTnOHhgY+MYbvTAZHTlyaPr0aR06tEfsEdl5NG3aBJHs4MEfe/R4LXfu3OjKxCRP4Z/VdmwRCCtSZgkkHIVkX7X90UfLDxjwdnz8t4mJByZNmojJKFeuO1cewCy7SsmSJd9/f8revbtDQpr64X0hLMAVjF5LMwLIZ5ECb926effunaNHj3z66acBkQ/Lww8/HBOzELk2fDD76XOdCASfdGEE8ufP37Nnj++//27z5o1DhgyqUqUK2/1BIvwg146MjODpzB9cgg+aQACByuOPV0Fmg9R16tTJfsUbcs70ExYWOnv2hyaDj1XKgZQLvOtDEnkPLBwb73k9b9687dqFYT9m69bvunbtkj//Axi7n5e2bcPgKpz0h3uUtgqDQwiSyifaCLrn9dKlS7/77niscSIi5tSqVRPDv4sK0vmyZcv6wz2iCJTqh3n1fi/rgYElscuHvWBs3hQrViy7eZOcnLx377716zfExCyaPn3GtGnTIyI+nj9/wZIly9as+Wbz5u+OHDnqrg/3338/lmZ42n1372j9D7cRgZgrOUIWLlx4woRxe/fu6dXrdQze4yUhIXHx4iVjx44PDW37/PMNgoKqlChR8umnqzdv/mKnTp0HDBg0der777//r/HjJwwZMqx///7dur3Wrl37+vX/gTqwxMWtuXTpkoteNWnSuGnTxopDvrx3iEBC0jcSIcEpSHgDea/pBQsWwLI8IeEAVsJ4fF28SdbVLl++vHbttzNmzAIP6tatB640aRLSv/9bkZGRW7ZsTUpKOnfuvIvYnjqVvGDBwu7de1SoUHHcuAkXLlyw7prPdu3a1cX28U5T0vsG3FkP319ahaF1OAQuKwmBPiibvjfsoAtIc+DAviFDBnskR7527dq6devbt3+1fPnHunTpNnnyFMxESUk/ATiPYIgJrkaN4OjoT9CgdWnRonmhQoVRxyP9Zq4dIhCu5NUWFEkJNH4bhZiED3ejHSus8PBe+/f/gGmrSJEiGIVHChjZrFnIxx/PGTVqRIECtlWbZ/FBBBo5cvSkSVOcOhwW1iZ9HW/fL4NANuJw1DH5dLfan3uu9u7dOyZNeu/BBx80DcdjavHixQcNGrh//77evcMDAgKyA7eZM2d98cWX1h7XqVMnfQVv3y/kQMxZkhwJORrdvTqiwsyZ0+Pivn7kkUfSg+v5T1jEvffeu1u2bKpUqVJ24PbOO2OsnS5Xrmx29Ot6m1iFgbNgD0lJeVaarlq5y+xYm+zatatLl87WuHv2bFBQ0MaN6zt06ADEgCGkEJ7B7eLFS7/++qtwfGA3SKT25cF+jTZVHLGNJcP2OQJhzUW8QW2MHxLX28k0OwVrf6xfrFjxTz6Zt3jxF9jmEV4/HnjggTlzPoqKmpsvXz6hvhvDMuu4JSYmCscH+rW7U0L1nvV+XWwHEYjWXJJW8il3r+zY8VVkPK1btxI+PUJD22zY8G2BAvk9iqTVkP766y+P9uU2BxCBhPIAEnEFEnyCvGv0++67f9GihXi/WLRoUSukvXUOL2JjYhZKiSfTMxhWr/6Mhe9Xr17FlCAp9xCSogCkZ/qVrrVJqzB4ABdVJCT23EU60uTNm+ObN28On/2n1KtXD69KPIJniRIl8M7OYmgnT1KG5JG+0Esm2gGBkP3QtfhBkUiYhNnCOniNk6ybpS/tDRrUxyt0JLDwzN8KXpV07twJXmURz6efroZGLEpCQoLKbVHFN/cFBCLKCMGSIxDrZul39mHDhq5cuRwvKISnj2PHjs2c+WGrVq8EB9cuW/ZRFCj4COOxY0mu9/bhhzNLly6lorsZSdZdxbNDh/bWPf74IwjEbZqlq+2LLN935EBpzOUIxoz2Wx0p6ooVy0AgKRky4anjyJEjLVq8VLdu/YkT39u2bfvx48eRouKF1/HjJ7Zt2/bee5Pq1Hn+lVdCjx519eX5iBHDlW+EcCbwRDrVps0rqoWMBdr87rstvr1fyPXgHEaIm0EZuPIme3ThgfYrVQrCtNWw4T/gtGfL8OEj6tVrsGfPD0BAMTNjTLZu3YrX7E7399i3Tp06BgVVFPSUZ2bsEydOEJYHXtn+/vtZkdn2MdKsX4sIJITaOVBSCD/Wq1evHh+/rly5csLlA4sUp3VPnjzZoEGj6OhPhctjj4yMatSoifUWn1DH6NGjEScEtSwESeIlz2vW9lq1gl94oZGwPJYvXyHcadOVft2tQxEII8Ez5+eyRo1nYmNXFihQQLh23L59e+HCz9W2ntUF2Opt0yb00KFD7iKQmJiA6czp13defvmlEiWKu4st3tdGRs6x8luIv//+++uvv3a3ZY/XpwiksBPppXkvgTKy1LO+sdeoUT02dpXr7ElKSmrSJCSBVihWd+HWrVudOnX6+ecTMt2eh6vjPX78eKdOXcBUqz6EwC6Du+1HRMyuUKGCdbMxMYsuX+ZdRNw739wXjAurMMILvqrYRbqk/ShEWtL9wV7DzdizalVs/foNsTwJCQmB/xZl/vwF27fvzMp4t23bvnBhjEUXOBUS0hTPPRQDYdYd9dutW9fWzrbUr127NnXqv6zbcdS+Z+0gkJHfkT/cOiQyLJawsg4U2MLSO3bFHldjz82bN0eOHNWz5+s3b/4dEJCnUaOGysmMxY0bN6ZN+wBjyeK4pk+fgaYy7kNZ4Ubu3K7iXLly0JQpk9R1ViIqat7Zs0if6d5l0X/VTebbwcAQ/RBvaOUlKCMTgiRZ4Bl0sAdSPT22ml6zI2t2feY6d+5cy5ato6KilbcplStXyZs3r3B8rFu3/syZs1kf16lTv27YEO+4H5E/f/6KFR8Tqaha4Jkv3wOLFn2OBEhYHsnJv33wwQyLdgT1JQTJbL+PyIGoj1RvoAuTbrDKB/bg4Ge/+krFHnjkrCALbtCg4c6du1RFeCtLlnxI6Q4FCKSeBFSg+krP5HjXr9+AVixKYCB2FKkXE7aoThajX7zU+/LLRU5TH1zWt2+/v/66LGz8EKY2M+m/8iGT7dAqjD2ARDyHFIL88K1erlz5ZcsWu5g1r14d16RJs+TkZLPPpUoFCstj//595vpZ0Q8cOGDZlQgMDLRuPyAg75IlX+LljHU7OIulO/aihB/cI/YBEUgIG5cxQwnhUjQ/iQAAEABJREFUB/r99+dbunRxoUKFhAvHggULu3V77fr164I8F4IkPdklS5YUlscvv/wv/fyF2kCArnXX/r//ncTFFiUwsKRFm2APZi5X2HP+/PmhQ4eL1DFatOm1OhSBEMHwfPiPjI6OqlSponDhWLJk6cCBgzL03DoC/fnnn9hj9NSoL168cOXKFQt/S5akCJShn3nzBoA9TZo0trjcONWrV/iFC39m2I6nxuJuO4hAnIEL05W+1AcMePull140ILNQVq5chWwgFU17n2/dum1xLXaAPDterKstusuTJ3eGfsK+aFGMi+yJiPh406ZNGbbj2bGo1uzxdNRvLkHxkGsL4Wv9ySerjh49SrhwrFnzzRtvhN++bZtxeMzC5L9a5QpHR7FixVLjvwfGnjt3HjToqC/YT58+LUy+sQ72LFy4wEX27N9/YPz4CR70mX24Ezd37SBQimqFJDJoH+q5cuXC5JU7N/0tN2F5YNXTvftrHEUc+XzmzBmLNqSUyEscXeuuPTDQyYpPOUMI83OM9osWLRIXt7pFC5e+CnfhwoUuXbpgl0tieaPeSRvtwOJbHQQyMkd+mn0mhw4dUqVKZYu7zqe++25L585dgaagZ9qht2fP/i6E1VGzZg1h2YLrZ2vWrCUsj9QIZPP2qaeqbdv2fe3az1peZDuJ7Co0tG1y8m/CQ956th0QiEaFZ8Jol3WzBMdx1mxh3YP2UqVKDRo0UDg7Tpw40bFjZ7Xzi4cxzfM7/VEPvVVzrVu39pT//LdULTo7fZp2jYUgn8PCQuPj15UuXUq4cDB79u7dJ9S1dtJT/melHRBIKPRJIh4aOj4buhfsY8aMDggIUJ06FECzfftXr1694oo/hw8fVjxz2FqrVi0ffhh3ESxEnXTSlfZxDeNTqlRJ66wfbhw9egT1AwLyzJo1Mzp6nvUWOWpyQWIeGhq2a9cut/yBV96sj1UYvMUsBslvT32gV6jwWPv2Tr67Cf/Cw/sk2f6GAT458fPKlauY7FDPUQkICBg1Cgm7k3aMvBXtZKiPHz8eTeGsoxIfvxFUePDBh+Lj1+NFqaNqdnbQrl27Djt37oY9w379xE77QMxZeMnMhfSyPnHiBGTQQMSifPrpZ3FxcW75tmbNGosGcapjx1dDQpq41aYdVog97dq1RVMWBQvGDh067N69o1o1J9+QNxoBezp27PT9999nxTfvXIsIRNGbGaPmQopDqm8v2cuVK/viiy0M7DJUDh/+z/DhI3DKLT/j4tbwiHBhhkVK+emnn1SsWEmavsHiuv7441U++WRehi0bRjjQuXOnyMiIokVd/WdrWB+APYhbaMSt8fqkPnIgxHBeYcIB6EIhyLo37AgD6My6hIf3vnnzFm6GyTfnfv7xxx+rVsVat4zXbcuXL3n00QpCrXFcb/+xxyouXbrE6Tceb9++XafOc8Ll49atW126dIuP3yTc9MdX9UEgsAS8gRSp8dnQvWF3+i9XYmO/QkasfHPbn/HjJ+CWYGAWpVy5chs3rg8Orinpe4lq7PZ7Lfb91qlTG5eUKVPGolk+5cq2FteExKuuli1br127VmK5Rj7Y9+uHdhCIvBSK796XlSoF4f4Jxwee4EmTpiD2iEx5iNec//73fOHswPzyzTdrJk+eVKRIUeu+ChcuNG3av1av/rpIkSLOWnXvfGJiYt269bZv3y4yNVJfXQUCIdcB4X0ja9XCbp6wOPDC66efkoTIvIeTJ0+9evWqcHZgJdWnT+8ff9w3b15U795vBAcH58t3v1D9PvBAfmz69enTBxvlCQkJvXq9nidPHuHRY9my5Y0bh/z2G+0WItYK1e9dIUEgoTz2jaxVy8kebuqf6AK/M+nhuXN/vPXW27jYlYK4glXV1KlTNmxY99tvp7B02rt3T3LyyXXr1k6ZMqlt2zBEIFfacb0OFlwDBgzq1euNv/++oa7K/Eh9ch+xCiO3ke3jl/dlzZpO/sL3nj17su7V0qXL58yJwADdLZUrV65Y0aUvlrjbMtdPTk5u3Ljp/Pnzsz5GX7XA+0AC2Rk8gMTAIL2mP/KIVR565MiRy5cve8SfMWPGbtmyBaPzn7J79546deodPHgQLnlkjD5pBxGIYiYyRzUG1plPrNOqBGfhHLMqVfeMPVcuq3fvgNhT/cLtzp27JSUhnUKTPi5XrlwZPfqdkJDmF9S3w+AN3PMJ/lnvFzkQrcIkrWAxENZpL1GotUB22wMCnGSjqSMUIsv+XLp0sWnTZtu2YZkjsutwod1NmzbVrPksplRJu5e4gDGHNHTv4S+zfN9BIMQSeA+JAUB6VT937jx6dVSefTZYjRBeoQpkVn27cOHCP//ZctGiRWjO++Xs2bM9evRs0yYsOfmUZ8clsUi13zfKKlYutgkCge+22Uqop1wgm8d0lU6SN9lhP3bsGJp1VJ544gnsFOMs4lB6mXl/sLHUt2//QYMG37x5E216rXz+eUyNGrVWrFipxpJ5/+GwaoHvmu/bIQIJQQSWEpKYJISQEroQgqSUkNll/+kn+h8ChONjzJjROCklfKDf9EN6Vv3Bq9nnnqv71Vdfo8HsLidO/NKixYv9+7958SL9RypSYixZ9R8+S+kX7TCBaDzMa3iGkqpnu11tvKJDhyU8PDwsLCw7/AF3u3btVr9+A+t/V+rQMxdOnD59eujQYcHBz+7YsVNVz3Y80UsqVlA5SkHJxn6xCkMH6Mk3csOGjU63iaOiIseNGxsQQP9OWU2tnvQ2MfFgaGjb0NCwb79dd/HiRULBEz/nzp0bO3bcU089M29e9I0bf6NJj3vuJ22m7QPBIQqKQnhTXr9+bb2zfxeM9waDBg384Yfd9evX85RvRYsWbtq0yYgRw5YuXXz8+E8rVixv3ryZi/+UUVgeYOGUKVOrVq324YcfYXSo6ymf/bMdRKC0+MbRz8tyyZKlQNlpefTR8nFxq2NjVw0ZMrhBgwb58+d3y8/77ruvdu3a/fr1XbDg3wkJP/73v78sX75s1KiRzZo1K1GihNPeXalw7do1kOapp6pNnfo+9j9xiRseqgB1N9ZHDkSZvKT9AGOdDAuGD2m2sO55e1xc3K5d/EcR0LiT0qhRwzFj3lm9+qvk5F937Ni2cuWKmJjP586NnDlzxsSJ74IQI0eOwNvyqKi5S5YsXrNm9a5dOw4fPnjq1MkzZ/5v/fpv8b69devW5cu78UfynDiUenru3Kgnn3xqzJhx589fAA98iGf63uFf9t5HEIiZYSfRsZ2F/cgW+8CBg9Guu6Vq1aqNG7/QsuU/X321Q8+ePd56680RI4ajhIe/0aFD+xYtmterVw8bAWXKlClYsKC7jbtY//z5Pz/6aHaVKk8MHz4C2zwSC6O0/RhGjCXa8x6eJg5le78gEHJSH89ihw8ffvfdiRjrXVT27t3Xu3efSpWC3nlnDN6J4p7B+RwoiUAYOYqU9PhAQZHS2/oHH0zHJhu69vOCNSO2BOvVa/DCC42/+OLLGzduSOltrBgiKf2i3zQC8dPDzvlEDw/vnZBg9V8bsW++kj//fHzUqNFBQVX69eufaPovmHyCFUDwk35tBGJv1FLANqPBRRRv2q9fv/7SSy87XdXDK28W8GbWrFkNG75QvXqN2bMj8DaNMWEfWPctbuyDr/yxEUhKiodKCClJZ4ekJF0Jb9ixiRIW1nb06He8/KKKB2uWSMuwnVOnzvPgzdix4/fv34+zXsMBfXGR0hn+whv3RaQeUtr74/t9IPjGz5AhZ8+eU7Nm8KpVsWxBBa+Vffv2gS7Vqj0D6kyePAU0Yh+0dIQARSCck/b7QLZ1ma/sJ06cwIuqunXrRUdHY9bIbgJt375jxIiRWI03atR45syZv/zyi4EJujZ0MxrazmgQgVizkwDIzsI4etN+6NChwYOHlilTtlu37suWLcNGC3rPesFKCpFm/vz5gwYNCQlp9tBDgS1avBgR8TGvxu1Gje7sLN7HgXtk6W/+EIHgGdzyZ7ly5aoePV6vUKHic8/VHTZs+KeffoZc++jRo/zGAM6by6VLl0CFo0eP/fDD3k2bNsXGfoWFd2TkXExJ3bv3qFUrGIxBUvzmm28jvO3cuQt88uex+7lvRCBGH88ZK5B+qyMpmTs3asCAgXh/Hhxcu3Rp7DIXLliQSqFCRViBEZNRcPCz2Kpp1eoVTIV9+/YD7ZAUr1y50vhP4/x2jP6M/52+pRGImY4aKFoHCCgaB4CAYoEDCJRiqqF1QkAIkqmo3aO6h8YIAvHKnqQQJFVsB2qGLoS2S0JD4yClPQ6O9oHoHbLAk5gCJtn2ptUTqe2MhsbBhgN9IxHMkLZ9ILJCB3Mk/asl4xsI2k6MMTDR+DBngAMikJA29gAjmy7o3/fYdHXWpmu7QgNROQ0rZcm5+CAHougiwCX72UrbNQLOESACgT0oktIjPFtQ8TyR5B9t1zgoDjAMzI00nqQRSAUgIhEqKh2/qShd2/EsAg2Ng0gh8qThAAKRATMY4NFSI+AuAiAQ2AQOaakRyAwCWIURe7AqE7Ty0rpGwD0EjH0ggdiFXAlMkpKYCKF0bUf2g/0wjUPGOCACIa+mXQ1CKIX1FEHRiHWBA3m0VHtFQts1Dog0KcyNFPABORAxS9isho5zho7ahq7tZgRYz9H4gECEAggk1bsLKCjQwSgoKNAxl0FBga7tGgczH0AgZDzABDEG0krHacxlQug6Gqs0DoBAHIG01AhkBgEQCGzClVpqBDKDAFZhxB41q2EtpnWNgHsIZLgPJJApI18GqyC1rnGw4AAikABLVHZMuaGkfQ4QiHWS+ICz2q5xkLROBwzECpnKE45AhhXnEMEg7VgFi7YzJhqHdDggAvE+vc0qkUgJD+u6TSCQOg/ea9jSKgxjE5jl6NHiPBrxBgataxyccwAEAnEQdiBBGkitaxzc4AAIxLXN0oygtpsRYF3jk4YD5UCC3rFT7FFzGc4Jkd6i7YwAS0EHx/Z0ksw5DzdehXEeTVJhBChsOrI/ZEeQ2q5xAAfABDscEIF4XQDSUM6IGtj1wQdIrWscnHKAIxCASmMPX8MSJwwmsYWld+zcl1nqfhkN/8EBEYhmKyMuKf/IYhevtN0OAY0PI0CrMGiCsj8hSHI2LYTWCQEhSGpMhHCAAwhE6CACCTq0DgQABCRWo5Bad4IDCMQYaakRyAwCyIFwGRfsarACqXWAgKJxAAgoDnFIW4VhFkOeiLqqcB6tVEE6a1wH6zL1UdsVDDkbH4pA4I3Ko2klD0iYH5B3r51Hof33Ag62CCTV94Ok+sZQekmxK72FeCZ1fRtWOR0fRCCaiRCBJCGidY2AewhgFYZnCOtVLTUCmUEABALjeK1vL6W0twhBFilJsm6WUmo7ISAlSTMyrEt5D9pBIOQ0iEACKyz8mCXmNTsLn9V2jQMjAIkcSJGEBCIY/VI/Wlcw0P49K5AaE4CAkg4H2yoMZrCJQqzSWMdKXn3CHObvQx4AAAEiSURBVKd+kyD9HrbTEHP2vg444Nb9RQRiTtAsxlfyDAWp2tJ2jQ9zIGMcEIEoIsl0+zpmC+vIk0RqHbaw1PacjkNaBJJ6H0gj4D4CxioMT5ItUgnKHLUOBDQmmGGc4EAEktLYn6B5Chk0OCSE1gk7ITQOVjgQgZAvCzpQjxmHD1onBNSzpDGx4gNyIJy2FV6FqQ+I3uq3EtquYACT+DekPT4wqZLj7FiFqYErQVOZUvDkmXTEcJtV21OBoDVtqp6j8UEEoljNs5iWGgF3EUAEQtTF82RIPE+Gru1mBFjX+KTDgSKQpF1EtkJipoe8k0PazphoHNLhYFuFMYcwqSOCaV3j4DoHiEBcGxLAQTKHtK5xcIUDRCAghapa+gSBux35/wcAAP//pIn0SgAAAAZJREFUAwDPGuvF33mvgAAAAABJRU5ErkJggg==) center/cover;box-shadow:0 6px 26px rgba(0,0,0,.35)}
-#welcome .wopt{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;text-align:left;min-height:64px;padding:12px 20px;border-radius:999px!important;background:#16181d;color:#f2f4f8;font:600 17px var(--f-body,system-ui);border:0}
+#welcome .whero{position:relative;width:132px;height:132px;margin:0 auto 6px;display:grid;place-items:center}
+#welcome .whero .o{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);animation:wspin 24s linear infinite}
+#welcome .whero .o.b{inset:16px;animation-duration:15s;animation-direction:reverse}
+#welcome .whero .o::after{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--tint,#64d2ff);box-shadow:0 0 12px var(--tint,#64d2ff)}
+#welcome .whero .o.b::after{background:#ffd9a0;box-shadow:0 0 10px #ffd9a0;width:6px;height:6px;margin-left:-3px;top:-3px}
+#welcome .wlogo{width:64px;height:64px;border-radius:22%;background:url(data:image/png;base64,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) center/cover;}
+#welcome .wtitle{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+#welcome .wtitle p{max-width:30ch}
+#welcome .wlist{display:flex;flex-direction:column;border-radius:22px;background:#111214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);overflow:hidden}
+#welcome .wopt{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;text-align:left;min-height:62px;padding:10px 18px;border:0;border-radius:0!important;background:transparent;color:inherit;font:600 17px var(--f-body,system-ui);position:relative;transition:background-color .2s}
+#welcome .wopt+.wopt::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:rgba(255,255,255,.08)}
 #welcome .wopt .st{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#welcome .wopt .st b{font-weight:600}
 #welcome .wopt .st i{font:400 13px/1.3 var(--f-body,system-ui);font-style:normal;color:#9aa3b2}
-#welcome .wopt.on{background:var(--tint,#64d2ff);color:#04202b}
-#welcome .wopt.on .st i{color:rgba(4,32,43,.7)}
-#welcome .wopt.tg::after{content:"";flex:none;width:54px;height:32px;border-radius:16px;background:radial-gradient(circle,#fff 12.5px,transparent 13.5px) no-repeat 3px 50%/28px 28px,#6b717d;transition:background-position .15s,background-color .15s}
-#welcome .wopt.tg.on::after{background:radial-gradient(circle,#fff 12.5px,transparent 13.5px) no-repeat 23px 50%/28px 28px,rgba(8,40,84,.72)}
-#welcome .wnav{width:min(520px,100%);margin:14px auto 0;display:flex;gap:10px;align-items:center}
-#welcome .wnav button{min-height:50px;padding:0 24px;border-radius:999px!important;font:600 16px var(--f-body,system-ui);border:0}
-#welcome .wnav .wn{flex:1;background:var(--tint,#64d2ff);color:#04202b}
-#welcome .wnav .wb{background:#16181d;color:#f2f4f8}
-#welcome .wnav .ws{background:transparent;color:#9aa3b2}
-#welcome .wdots{display:flex;gap:6px;justify-content:center;margin:12px 0 0}
-#welcome .wdots i{width:7px;height:7px;border-radius:50%;background:#2c2f36}
-#welcome .wdots i.on{background:var(--tint,#64d2ff)}
-html[data-theme=light] #welcome{background:#f4f5f8;color:#14161a}
-html[data-theme=light] #welcome .wopt.on,html[data-theme=light] #welcome .wopt.on .st i{color:#fff!important}
-html[data-theme=light] #welcome p,html[data-theme=light] #welcome .wopt .st i{color:#5b6372}
-html[data-theme=light] #welcome .wopt,html[data-theme=light] #welcome .wnav .wb{background:#e4e7ee;color:#14161a}
+#welcome .wopt.pick::after{content:"";flex:none;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);transition:box-shadow .2s,background .2s}
+#welcome .wopt.pick.on::after{background:var(--tint,#64d2ff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304202b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
+#welcome .wopt.pick.on{background:rgba(255,255,255,.05)}
+#welcome .wopt.tg::after{content:"";flex:none;width:54px;height:32px;border-radius:16px;background:radial-gradient(circle,#fff 12.5px,transparent 13.5px) no-repeat 3px 50%/28px 28px,rgba(255,255,255,.2);transition:background-position .2s,background-color .2s}
+#welcome .wopt.tg.on::after{background-position:23px 50%;background-color:var(--tint,#64d2ff)}
+#welcome .whint{display:flex;gap:14px;align-items:flex-start;padding:14px 16px}
+#welcome .whint+.whint{border-top:1px solid rgba(255,255,255,.08)}
+#welcome .whint .ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--fill2,rgba(255,255,255,.1));color:var(--tint,#64d2ff);display:grid;place-items:center}
+#welcome .whint .ic svg{width:22px;height:22px}
+#welcome .whint b{display:block;font:600 16px var(--f-body,system-ui);margin-bottom:2px}
+#welcome .whint span{display:block;color:#9aa3b2;font:400 14px/1.35 var(--f-body,system-ui)}
+#welcome .wopt:active{transform:none!important;scale:1!important;opacity:.6}
+#welcome .wnav{width:min(520px,100%);margin:10px auto 0}
+#welcome .wnav button{width:100%;min-height:54px;border-radius:999px!important;font:600 17px var(--f-body,system-ui);border:0;background:var(--tint,#64d2ff);color:#04202b;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+#welcome .wnav button:active{transform:scale(.97)}
+html[data-theme=light] #welcome{background:#e9edf5;color:#14161a}
+html[data-theme=light] #welcome p,html[data-theme=light] #welcome .wopt .st i,html[data-theme=light] #welcome .whint span{color:#5b6372}
+html[data-theme=light] #welcome .wlist{background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+html[data-theme=light] #welcome .wopt+.wopt::before,html[data-theme=light] #welcome .whint+.whint{border-color:rgba(0,0,0,.09)}
+html[data-theme=light] #welcome .wback{background:rgba(0,0,0,.07)}
+html[data-theme=light] #welcome .wprog i{background:rgba(0,0,0,.12)}
+html[data-theme=light] #welcome .whero .o{border-color:rgba(0,0,0,.18)}
+@media(max-height:560px){#welcome .whero{display:none}#welcome h1{font-size:28px}#welcome .wopt,#welcome .wopt.tg{min-height:52px}}
+@media(prefers-reduced-motion:reduce){#welcome .whero .o{animation:none}#welcome .wbody>*{animation:none}}
+html.rm #welcome .whero .o,html.rm #welcome .wbody>*{animation:none}
 `;
   document.head.appendChild(css);
   const lsS=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
-  const ov=document.createElement('div');ov.id='welcome';ov.hidden=true;document.body.appendChild(ov);
+  const ov=document.createElement('div');ov.id='welcome';ov.hidden=true;ov.style.overflow='hidden';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.appendChild(ov);
   let step=0;const N=4;
   const press=sel=>{const e=document.querySelector(sel);if(e)e.click();};
+  const ICON={
+    zoom:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+    tap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3.2"/></svg>',
+    far:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9.5" ry="4.5" transform="rotate(-28 12 12)"/><path d="M19.5 5.2l.4.9.9.4-.9.4-.4.9-.4-.9-.9-.4.9-.4z"/></svg>'};
+  const hero='<div class="whero"><i class="o"></i><i class="o b"></i><div class="wlogo"></div></div>';
   function pageHtml(){
-    if(step===0)return '<div class="wlogo"></div><h1>Aphelion</h1><p>Живая модель Солнечной системы, чужих звёзд и Галактики</p><div id="wlang" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button class="wopt'+(LANG==='ru'?' on':'')+'" data-v="ru">Русский</button><button class="wopt'+(LANG==='en'?' on':'')+'" data-v="en">English</button></div>';
+    if(step===0)return hero+'<div class="wtitle"><h1>Aphelion</h1><p>Живая модель Солнечной системы, чужих звёзд и Галактики</p></div>'
+      +'<div class="wlist" id="wlang"><button class="wopt pick'+(LANG==='ru'?' on':'')+'" data-v="ru"><span class="st"><b>Русский</b></span></button><button class="wopt pick'+(LANG==='en'?' on':'')+'" data-v="en"><span class="st"><b>English</b></span></button></div>';
     if(step===1){const pr=(typeof GFX!=='undefined'&&GFX.preset>=0)?GFX.preset:0;
-      return '<h1>Графика</h1><p>Выберите, как приложению рисовать космос. Это можно изменить в настройках</p><div id="wpre" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">'
-      +[['Авто','Подберёт качество под устройство'],['Быстро','Плавно и экономно, без свечения и фона'],['Красиво','Максимум деталей и свечение, на компьютере 8K-текстуры']].map((a,i)=>'<button class="wopt'+(pr===i?' on':'')+'" data-v="'+i+'"><span class="st"><b>'+a[0]+'</b><i>'+a[1]+'</i></span></button>').join('')+'</div>';}
+      return '<div class="wtitle" style="align-items:flex-start;text-align:left"><h1>Графика</h1><p>Выберите, как приложению рисовать космос</p></div><div class="wlist" id="wpre">'
+      +[['Авто','Подберёт качество под устройство'],['Быстро','Плавно и экономно, без свечения и фона'],['Красиво','Максимум деталей и свечение, на компьютере 8K-текстуры']].map((a,i)=>'<button class="wopt pick'+(pr===i?' on':'')+'" data-v="'+i+'"><span class="st"><b>'+a[0]+'</b><i>'+a[1]+'</i></span></button>').join('')+'</div><p style="font-size:14px">Это можно изменить в настройках</p>';}
     if(step===2){
       const on=(typeof HAP!=='undefined'&&HAP),mo=(typeof MHAP!=='undefined'&&MHAP);
-      return '<h1>Звук и отклик</h1><p>Включите то, что хотите. Всё меняется позже в настройках</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">'
+      return '<div class="wtitle" style="align-items:flex-start;text-align:left"><h1>Звук и отклик</h1><p>Включите то, что хотите. Всё меняется позже в настройках</p></div><div class="wlist">'
       +'<button class="wopt tg'+(on?' on':'')+'" data-t="hap"><span class="st"><b>Вибрация интерфейса</b><i>Отклик при нажатиях и жестах</i></span></button>'
       +'<button class="wopt tg'+(mo?' on':'')+'" data-t="mhap"><span class="st"><b>Вибрация музыки</b><i>Кики, клэпы и басы отдаются в руку</i></span></button>'
       +'</div>';}
-    return '<div class="wlogo"></div><h1>Всё готово</h1><p>Колесо или щипок — масштаб, перетаскивание — сдвиг. Нажмите на планету, чтобы узнать о ней больше</p>';
+    return hero+'<div class="wtitle"><h1>Всё готово</h1><p>Вот что можно делать</p></div><div class="wlist">'
+      +'<div class="whint"><div class="ic">'+ICON.zoom+'</div><div><b>Масштаб и сдвиг</b><span>Щипок или колесо — масштаб, перетаскивание — сдвиг</span></div></div>'
+      +'<div class="whint"><div class="ic">'+ICON.tap+'</div><div><b>Нажмите на объект</b><span>Планета, спутник, звезда или аппарат — карточка с данными и снимками</span></div></div>'
+      +'<div class="whint"><div class="ic">'+ICON.far+'</div><div><b>От Солнца до пульсара</b><span>Карта доходит до ближайших звёзд и пульсара, а ещё есть симуляции и музыка</span></div></div></div>';
   }
   function render(){
-    ov.innerHTML='<div class="wbody">'+pageHtml()+'</div><div class="wdots">'+Array.from({length:N},(_,i)=>'<i class="'+(i===step?'on':'')+'"></i>').join('')+'</div>'
-      +'<div class="wnav">'+(step>0?'<button class="wb" data-a="back">Назад</button>':'')+'<button class="wn" data-a="next">'+(step===N-1?'Начать':'Далее')+'</button>'+(step<N-1&&step>0?'<button class="ws" data-a="skip">Пропустить</button>':'')+'</div>';
+    const bars=Array.from({length:N},(_,i)=>'<i class="'+(i<step?'done':i===step?'on':'')+'"></i>').join('');
+    ov.innerHTML='<div class="wtop"><button class="wback'+(step>0?'':' off')+'" data-a="back" aria-label="Назад"'+(step>0?'':' tabindex="-1" aria-hidden="true"')+'><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="wprog" role="progressbar" aria-valuemin="1" aria-valuemax="'+N+'" aria-valuenow="'+(step+1)+'">'+bars+'</div>'
+      +(step>0&&step<N-1?'<button class="wskip" data-a="skip">Пропустить</button>':'<span class="wskip" aria-hidden="true"></span>')+'</div>'
+      +'<div class="wbody">'+pageHtml()+'</div>'
+      +'<div class="wnav"><button data-a="next">'+(step===N-1?'Начать':'Далее')+'</button></div>';
   }
   function finish(){try{if(typeof setUI==='function')setUI();if(GFX.sync)GFX.sync();}catch(_){}lsS('ss_welcome','1');ov.hidden=true;ov.innerHTML='';}
   ov.addEventListener('click',e=>{
@@ -6399,36 +6597,44 @@ addEventListener('resize',()=>{if(simRun){SW=innerWidth;SH=innerHeight;glSize();
   if(window.__intro)return;window.__intro=1;
   const rm=!!(window.A11Y&&A11Y.rm)||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
   const ov=document.createElement('div');ov.id='intro';
-  ov.style.cssText='position:fixed;inset:0;z-index:3000;background:#000;transition:opacity .55s ease;touch-action:none';
+  ov.style.cssText='position:fixed;inset:0;z-index:3000;background:#000;transition:opacity .4s ease;touch-action:none';
   const cv=document.createElement('canvas');cv.style.cssText='width:100%;height:100%;display:block';ov.appendChild(cv);
   document.body.appendChild(ov);
-  let done=false;function end(){if(done)return;done=true;ov.style.opacity='0';ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),650);}
+  let done=false;function end(){if(done)return;done=true;ov.style.opacity='0';ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),500);}
   if(rm){setTimeout(end,350);return;}
-  const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.width=Math.round(innerWidth*dpr),H=cv.height=Math.round(innerHeight*dpr),c=cv.getContext('2d');
+  const dpr=Math.min(1.5,window.devicePixelRatio||1),W=cv.width=Math.round(innerWidth*dpr),H=cv.height=Math.round(innerHeight*dpr),c=cv.getContext('2d');
   // цели: пиксели слова
   const tc=document.createElement('canvas'),fs=Math.min(W*.2,H*.16);tc.width=W;tc.height=Math.round(fs*1.6);
   const tx=tc.getContext('2d');tx.fillStyle='#fff';tx.font='700 '+fs+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';tx.textAlign='center';tx.textBaseline='middle';
   tx.fillText('Aphelion',W/2,tc.height/2);
-  const d=tx.getImageData(0,0,tc.width,tc.height).data,step=Math.max(3,Math.round(fs/38)),P=[],oy=(H-tc.height)/2;
+  const d=tx.getImageData(0,0,tc.width,tc.height).data,step=Math.max(3,Math.round(fs/30)),P=[],oy=(H-tc.height)/2;
   for(let y=0;y<tc.height;y+=step)for(let x=0;x<W;x+=step)if(d[(y*W+x)*4+3]>128)P.push({tx:x,ty:y+oy});
   let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(const p of P){p.x=R()*W;p.y=H+R()*H*.35;p.dl=(1-p.ty/H)*.0+R()*1.0+(p.y-H)/H*.2;p.r=(.8+R()*1.2)*dpr;p.dr=R();}
+  for(const p of P){p.x=R()*W;p.y=H+R()*H*.35;p.dl=R()*.85;p.r=(.8+R()*1.2)*dpr;p.dr=R();}
   // фоновые «случайные» точки, поднимающиеся без цели
-  const F=[];for(let i=0;i<120;i++)F.push({x:R()*W,y:H*(1+R()),v:.25+R()*.6,r:(.5+R()*1.1)*dpr});
-  const T1=3.1,T2=4.1,T3=5.2;let tt=0,last=0;
-  const ease=t=>1-Math.pow(1-t,3);
+  const F=[];for(let i=0;i<110;i++)F.push({x:R()*W,y:H*(1+R()),v:.3+R()*.6,r:(.5+R()*1.1)*dpr});
+  // сбор слова, короткая пауза, растворение: всё на мягких кривых без рывков
+  const T1=2.7,T2=3.4,T3=4.5,GD=1.75,Q=8;let tt=0,last=0,closing=false;
+  const sm=k=>k<=0?0:k>=1?1:k*k*k*(k*(k*6-15)+10);
+  const sine=k=>k<=0?0:k>=1?1:.5-.5*Math.cos(Math.PI*k);
   function frame(now){
-    if(done)return;if(last)tt+=Math.min(.05,(now-last)/1000);last=now;const t=tt;c.fillStyle='#000';c.fillRect(0,0,W,H);c.fillStyle='#fff';
-    for(const f of F){const y=f.y-f.v*t*H*.32;if(y<-10)continue;c.globalAlpha=.35;c.beginPath();c.arc(f.x,y,f.r,0,6.2832);c.fill();}
+    if(done)return;if(last)tt+=Math.min(.1,(now-last)/1000);last=now;const t=tt;c.fillStyle='#000';c.fillRect(0,0,W,H);
+    c.fillStyle='#fff';c.globalAlpha=.3;c.beginPath();
+    for(const f of F){const y=f.y-f.v*t*H*.32;if(y<-10)continue;c.moveTo(f.x+f.r,y);c.arc(f.x,y,f.r,0,6.2832);}
+    c.fill();
+    // точки группируются по прозрачности: одна заливка на группу вместо тысячи
+    const B=[];for(let i=0;i<=Q;i++)B.push([]);
     for(const p of P){
       let x,y,a=1;
-      if(t<T1){const k=Math.min(1,Math.max(0,(t-p.dl)/2.0)),e=ease(k);x=p.x+(p.tx-p.x)*e;y=p.y+(p.ty-p.y)*e;a=.15+.85*e;}
-      else if(t<T2){x=p.tx+Math.sin(t*3+p.dr*6)*.6*dpr;y=p.ty+Math.cos(t*2.6+p.dr*6)*.6*dpr;}
-      else{const k=Math.min(1,(t-T2)/(T3-T2)),e=k*k;x=p.tx;y=p.ty-e*H*(.5+p.dr*.7);a=1-e;}
-      c.globalAlpha=Math.max(0,a);c.beginPath();c.arc(x,y,p.r,0,6.2832);c.fill();
+      if(t<T1){const e=sm((t-p.dl)/GD);x=p.x+(p.tx-p.x)*e;y=p.y+(p.ty-p.y)*e;a=.12+.88*sine(e*1.25);}
+      else if(t<T2){x=p.tx+Math.sin(t*3+p.dr*6)*.5*dpr;y=p.ty+Math.cos(t*2.6+p.dr*6)*.5*dpr;}
+      else{const e=sine((t-T2)/(T3-T2));x=p.tx;y=p.ty-e*H*(.3+p.dr*.5);a=1-e;}
+      const q=Math.round(Math.max(0,Math.min(1,a))*Q);if(q>0)B[q].push(x,y,p.r);
     }
+    for(let q=1;q<=Q;q++){const L=B[q];if(!L.length)continue;c.globalAlpha=q/Q;c.beginPath();for(let i=0;i<L.length;i+=3){c.moveTo(L[i]+L[i+2],L[i+1]);c.arc(L[i],L[i+1],L[i+2],0,6.2832);}c.fill();}
     c.globalAlpha=1;
-    if(t>T3-.05){end();return;}
+    if(t>T3-.3&&!closing){closing=true;ov.style.opacity='0';ov.style.pointerEvents='none';}
+    if(t>T3){end();return;}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -6865,15 +7071,15 @@ html.rt #accp{transition:none}
   const pg=document.createElement('div');pg.id='accp';pg.hidden=true;pg.setAttribute('role','dialog');pg.setAttribute('aria-label','Математическая точность');
   pg.innerHTML='<div class="ah"><button class="back" aria-label="Назад"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Математическая точность</h2></div>'
    +'<div class="hero"><div class="big" id="acScore">–</div><div class="vd" id="acVerdict">Проверка не запускалась</div><div class="vs" id="acSub">Приложение проверяет само себя: время, константы, законы сохранения, релятивность, эфемериды, вращение тел и звёзды.</div><div class="bar"><i id="acBar"></i></div></div>'
-   +'<div class="acts"><button class="pri" id="acRun">Проверить заново</button><button id="acRes">Проверить ресурсы и текстуры</button><button id="acJpl">Загрузить эфемериды JPL</button></div>'
+   +'<div class="acts"><button class="pri" id="acRun">Проверить заново</button></div><div class="acts card"><button id="acRes">Проверить ресурсы и текстуры</button><button id="acJpl">Загрузить эфемериды JPL</button></div>'
    +'<div class="nt" id="acJplMsg"></div>'
-   +'<div class="gh">Материалы NASA и текстуры</div><div class="acts"><button id="assetUpdate">Проверить и скачать файлы</button><button id="assetReload" hidden>Перезапустить приложение</button></div>'
+   +'<div class="gh">Материалы NASA и текстуры</div><div class="acts card"><button id="assetUpdate">Проверить и скачать файлы</button><button id="assetReload" hidden>Перезапустить приложение</button></div>'
    +'<p id="assetStatus" class="nt" role="status">Карты и модель «Вояджера-1» доступны офлайн после загрузки. Сеть нужна для восстановления или обновления файлов.</p>'
    +'<div id="acList"></div>'
-   +'<div class="gh">Модель физики</div>'
+   +'<div class="gh">Модель физики</div><div class="tgc">'
    +'<button class="tg" id="sGR"><span class="st"><b>Общая теория относительности</b><i>Поправка 1PN к притяжению Солнца: прецессия перигелия Меркурия 43″ за век</i></span></button>'
    +'<button class="tg" id="sJ2"><span class="st"><b>Сплюснутость планет (J2)</b><i>Прецессия орбит спутников из-за экваториального вздутия планеты</i></span></button>'
-   +'<button class="tg" id="sAd"><span class="st"><b>Адаптивный шаг интегратора</b><i>Шаг сам уменьшается при сближениях; ошибка оценивается удвоением шага (Йошида-4)</i></span></button>'
+   +'<button class="tg" id="sAd"><span class="st"><b>Адаптивный шаг интегратора</b><i>Шаг сам уменьшается при сближениях; ошибка оценивается удвоением шага (Йошида-4)</i></span></button></div>'
    +'<div class="gh">Сейчас в приложении</div><div class="kv" id="acLive"></div>'
    +'<div class="gh">Вращение тел</div><div class="kv" id="acSpin"></div>'
    +'<div class="nt">Допуски выбраны честно: они равны точности самих эталонных теорий, а не подогнаны под результат. «Жёлтый» пункт — не ошибка, а предупреждение или недоступная проверка; в итог он не входит.</div>';
@@ -6888,14 +7094,20 @@ html.rt #accp{transition:none}
   // ---------- вывод результатов ----------
   const G_ORDER=['Ресурсы'];ACC.T.forEach(t=>{if(!G_ORDER.includes(t.g))G_ORDER.push(t.g);});
   const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const OPEN=new Set(),XP=new Set();
   function renderList(){
     let h='';
-    for(const g of G_ORDER){h+='<div class="gh">'+esc(TR(g))+'</div>';
-      for(const t of ACC.T.filter(x=>x.g===g)){
-        const r=ACC.out.res.find(x=>x.t===t);
-        h+='<div class="row '+(r?r.st:'run')+'"><span class="dot"></span><div><b>'+esc(t.n)+'</b>'+(r?'<div class="ln">'+(r.st==='pass'?'✓ ':r.st==='fail'?'✕ ':'• ')+esc(r.line)+'</div>':'<div class="ln" style="color:var(--dim)">'+(t.res?'нажмите «Проверить ресурсы и текстуры»':'ожидание…')+'</div>')+'<p>'+esc(t.why)+'</p></div></div>';}}
+    for(const g of G_ORDER){const ts=ACC.T.filter(x=>x.g===g);
+      let p=0,f=0,rows='';
+      for(const t of ts){
+        const r=ACC.out.res.find(x=>x.t===t);if(r){if(r.st==='pass')p++;else if(r.st==='fail')f++;}
+        rows+='<div class="row '+(r?r.st:'run')+(XP.has(t.n)?' xp':'')+'" data-k="'+esc(t.n)+'"><span class="dot"></span><div><b>'+esc(t.n)+'</b>'+(r?'<div class="ln">'+(r.st==='pass'?'✓ ':r.st==='fail'?'✕ ':'• ')+esc(r.line)+'</div>':'<div class="ln" style="color:var(--dim)">'+(t.res?'нажмите «Проверить ресурсы и текстуры»':'ожидание…')+'</div>')+'<p>'+esc(t.why)+'</p></div></div>';}
+      const n=p+f;
+      h+='<details class="cg" data-g="'+esc(g)+'"'+(OPEN.has(g)||f?' open':'')+'><summary><span class="gt">'+esc(TR(g))+'</span><span class="gs'+(f?' bad':'')+'">'+(n?p+' / '+ts.length:'–')+'</span></summary><div class="cb">'+rows+'</div></details>';}
     $a('acList').innerHTML=h;
   }
+  $a('acList').addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'){const g=d.dataset.g;d.open?OPEN.add(g):OPEN.delete(g);}},true);
+  $a('acList').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const k=r.dataset.k;r.classList.toggle('xp');r.classList.contains('xp')?XP.add(k):XP.delete(k);});
   function summary(done,total){total=total||ACC.T.filter(t=>!t.res).length;
     const R=ACC.out.res.filter(r=>!r.t.res),p=R.filter(r=>r.st==='pass').length,f=R.filter(r=>r.st==='fail').length,n=p+f;
     $a('acScore').innerHTML=n?p+'<small>/'+n+'</small>':'–';
@@ -7205,6 +7417,8 @@ Object.assign(I18N.en, {
   "С лёгким дыханием": "Light and breathy",
   "Высокие, как звёздный блеск": "High notes that sparkle like stars",
   "Широкий цвет не поддерживается этим экраном": "This display does not support wide color.",
+  "Дисплей поддерживает HDR: яркие блики выходят за пределы белого": "This display supports HDR: bright highlights go beyond white.",
+  "Дисплей с широким цветом P3: насыщеннее цвета. HDR-яркости на этом экране нет": "Wide-color P3 display: richer colors. No HDR brightness on this screen.",
   "Вибрацию музыки можно выключить отдельно, не отключая отклик интерфейса. На iPhone в браузере сила имитируется числом тиков, в приложении Aphelion отклик настоящий.": "You can turn off music vibration separately from interface feedback. On iPhone, the browser simulates intensity with repeated taps. The Aphelion app uses native haptics.",
   "Все кнопки и переключатели имеют описания для VoiceOver и TalkBack, выбранный объект озвучивается. Настройки системы (тёмная тема, уменьшение движения, контрастность и прозрачности) подхватываются автоматически, пока вы не измените их здесь.": "Buttons and switches have VoiceOver and TalkBack labels. The selected object is announced. Dark mode, reduced motion, contrast and transparency follow your system settings until you change them here.",
   "ещё не было": "Never",
@@ -7295,6 +7509,8 @@ Object.assign(I18N.en,{"Вега": "Vega", "Альтаир": "Altair", "Фома
 I18N_SUB.push(['Пятая по яркости звезда неба, эталон нулевой звёздной величины. Быстро вращается и сплюснута, окружена пылевым диском. Около 13 700 года станет Полярной звездой.','The fifth-brightest star in the sky, the reference for zero magnitude. It spins fast and is flattened, with a dusty disk. Around the year 13,700 it will become the pole star.'],['Вершина Летнего треугольника. Вращается так быстро, что оборот занимает меньше 10 часов, и заметно сплюснута.','A corner of the Summer Triangle. It spins in under 10 hours and is visibly flattened.'],['Ярчайшая звезда Южной Рыбы, окружённая широким кольцом пыли. Объект рядом, когда-то принятый за планету, оказался облаком пыли.','The brightest star of the Southern Fish, ringed by a broad belt of dust. An object nearby once taken for a planet turned out to be a dust cloud.'],['Пара звёзд, похожих на Солнце, на южном небе. В фантастике часто упоминается как родина «серых» пришельцев.','A pair of Sun-like stars in the southern sky, often named in science fiction as the home of the "greys".'],['Хвост Льва. Окружена диском из пыли и молодых обломков.','The tail of Leo, surrounded by a disk of dust and debris.'],['Ближайший к Солнцу гигант. У него есть планета-гигант массой больше Юпитера.','The nearest giant star to the Sun. It has a giant planet heavier than Jupiter.'],['Ярчайшая звезда северного полушария неба. Старый гигант в 25 раз шире Солнца, быстро движущийся относительно него.','The brightest star of the northern sky: an old giant 25 times wider than the Sun, moving fast relative to it.'],['Система из четырёх звёзд: два жёлтых гиганта и пара красных карликов.','A four-star system: two yellow giants and a pair of red dwarfs.'],['Шесть звёзд в одной системе: три тесные двойные пары.','Six stars in one system: three close pairs.'],['Молодая звезда возрастом около 20 млн лет с огромным диском из пыли и газа и двумя гигантскими планетами.','A young star, about 20 million years old, with a huge disk of dust and gas and two giant planets.'],['Глаз Тельца. Оранжевый гигант в 44 раза шире Солнца; к скоплению Гиады не принадлежит, а лишь проецируется на него.','The eye of Taurus: an orange giant 44 times wider than the Sun. It is not part of the Hyades cluster, only in front of it.'],['Сердце Льва. Оборот занимает около 16 часов, поэтому звезда заметно сплюснута.','The heart of Leo. It spins once in about 16 hours and is clearly flattened.'],['«Дьявольская звезда»: затменная двойная. Каждые 2,87 суток блеск падает примерно втрое, когда тусклый спутник заслоняет яркую звезду.','The "Demon Star", an eclipsing binary. Every 2.87 days its brightness drops about threefold as a dim companion passes in front.'],['Одна из семи звёзд Большого ковша: вместе с Мерак указывает на Полярную звезду.','One of the seven stars of the Big Dipper; with Merak it points to the pole star.'],['Самая сплюснутая из ярких звёзд: из-за быстрого вращения экватор заметно шире полюсной оси.','The flattest of the bright stars: it spins so fast that its equator is clearly wider than its poles.'],['Ярчайшая звезда Дракона. Через 1,5 млн лет пройдёт вблизи Солнца, и на короткое время станет ярче Сириуса.','The brightest star of Draco. In about 1.5 million years it will pass close to the Sun, briefly outshining Sirius.'],['«Одинокая»: единственная яркая звезда в своей части неба, в созвездии Гидры.','The "solitary one": the only bright star in its part of the sky, in Hydra.'],['Тесная пара горячих голубых звёзд, вытянутых взаимным притяжением. Главная звезда в конце жизни взорвётся как сверхновая.','A tight pair of hot blue stars stretched by each other\'s gravity. The main star will end its life as a supernova.'],['Вторая по яркости звезда Южного Креста. Пульсирует, и блеск слегка меняется.','The second-brightest star of the Southern Cross. It pulsates, so its brightness varies slightly.'],['Первая открытая переменная звезда (1596). Примерно раз в 332 суток её блеск меняется в сотни раз.','The first variable star ever found (1596). About every 332 days its brightness changes hundreds of times over.'],['Вторая по яркости звезда неба после Сириуса. Сверхгигант в 70 раз шире Солнца; космические аппараты используют его как ориентир.','The second-brightest star in the sky after Sirius. A supergiant 70 times wider than the Sun, used by spacecraft as a navigation reference.'],['Нижняя звезда Южного Креста: система из нескольких горячих голубых звёзд.','The foot of the Southern Cross: a system of several hot blue stars.'],['Вместе с Альфой Центавра образует «Указатели», направляющие взгляд на Южный Крест.','With Alpha Centauri it forms the "Pointers" that lead the eye to the Southern Cross.']);
 Object.assign(I18N.en,{"Поллукс b (Фестий)": "Pollux b (Thestias)", "Бета Живописца b": "Beta Pictoris b", "Бета Живописца c": "Beta Pictoris c", "от 2,3 массы Юпитера": "from 2.3 Jupiter masses", "около 8 масс Юпитера": "about 8 Jupiter masses", "около 11 масс Юпитера": "about 11 Jupiter masses"});
 I18N_SUB.push(["Газовый гигант у ближайшего к Солнцу гиганта-звезды. Открыт в 2006 году, подтверждён в 2012-м; имя Фестий присвоено МАС.","A gas giant orbiting the nearest giant star to the Sun. Found in 2006, confirmed in 2012; the name Thestias was given by the IAU."],["Молодой горячий гигант внутри диска из пыли, найден по лучевой скорости звезды.","A young hot giant inside the dust disk, found from the star's radial velocity."],["Молодой гигант, снятый прямым изображением; обращается внутри диска из пыли и газа за 24 года.","A young giant imaged directly; it orbits inside the disk of dust and gas every 24 years."]);
+Object.assign(I18N.en,{"Нэнси Грейс Роман": "Nancy Grace Roman Space Telescope"});
+I18N_SUB.push(["Космический телескоп НАСА для обзоров неба в видимом и ближнем инфракрасном свете. Запущен 30 августа 2026 года на Falcon Heavy, работает на гало-орбите у точки L2 рядом с Уэббом и Euclid. Зеркало 2,4 м, камера WFI на 300 мегапикселей и коронограф для поиска планет у других звёзд. Назван в честь Нэнси Грейс Роман, первого главного астронома НАСА. Полная научная работа начинается с 1 января 2027 года.","NASA's space telescope for surveys of the sky in visible and near-infrared light. Launched on 30 August 2026 on a Falcon Heavy and working on a halo orbit at the L2 point next to Webb and Euclid. It has a 2.4 m mirror, a 300-megapixel WFI camera and a coronagraph for finding planets around other stars. It is named after Nancy Grace Roman, NASA's first Chief of Astronomy. Full science operations begin on 1 January 2027."]);
 I18N_SUB.push(['Экзопланета: ','Exoplanet: '],['Расстояние ','Distance ']);I18N_SUB.sort((a,b)=>b[0].length-a[0].length);
 {const _TR=TR;TR=function(s){if(LANG==='ru'||typeof s!=='string'||!s)return s;const t=s.trim(),d=I18N.en;if(t&&d[t]!==undefined)return s.replace(t,d[t]);let r=s;for(let i=0;i<I18N_SUB.length;i++){const a=I18N_SUB[i][0];if(r.indexOf(a)>=0)r=r.split(a).join(I18N_SUB[i][1]);}return _TR(r);};}
 I18N_SUB.push(['горячая каменная','hot rocky'],['комета Галлея',"Halley's Comet"],['комета Туттля',"Tuttle's comet"],['астероид 2003 EH1','asteroid 2003 EH1']);I18N_SUB.sort((a,b)=>b[0].length-a[0].length);
@@ -7360,15 +7576,30 @@ function camEye(){
   const top=document.getElementById('simtop');if(!top||document.getElementById('simtsc'))return;
   const sc=document.createElement('div');sc.id='simtsc';while(top.firstChild)sc.appendChild(top.firstChild);top.appendChild(sc);
   const orig=simSet;
+  // вкладка целиком в видимой зоне, с запасом от краёв (без центрирования и без прилипания)
+  function reveal(button,smooth){
+    if(!button)return;
+    const tab=button.getBoundingClientRect(),dock=sc.getBoundingClientRect(),m=20;
+    let d=0;
+    if(tab.left<dock.left+m)d=tab.left-dock.left-m;
+    else if(tab.right>dock.right-m)d=tab.right-dock.right+m;
+    if(d)sc.scrollTo({left:Math.max(0,sc.scrollLeft+d),behavior:smooth&&!A11Y.rm?'smooth':'auto'});
+  }
   simSet=function(id){
     const result=orig.apply(this,arguments);
-    const button=sc.querySelector('[data-s="'+id+'"]');
-    if(button){
-      const tab=button.getBoundingClientRect(),dock=sc.getBoundingClientRect();
-      sc.scrollTo({left:sc.scrollLeft+tab.left-dock.left-(sc.clientWidth-tab.width)/2,behavior:A11Y.rm?'auto':'smooth'});
-    }
+    reveal(sc.querySelector('[data-s="'+id+'"]'),true);
+    requestAnimationFrame(fade);
     return result;
   };
+  // затухание только там, где за краем есть ещё вкладки
+  function fade(){
+    sc.classList.toggle('fl',sc.scrollLeft>6);
+    sc.classList.toggle('fr',sc.scrollLeft+sc.clientWidth<sc.scrollWidth-6);
+  }
+  sc.addEventListener('scroll',fade,{passive:true});
+  addEventListener('resize',()=>{reveal(sc.querySelector('.on'),false);fade();});
+  setTimeout(()=>{reveal(sc.querySelector('.on'),false);fade();},350);
+  sc.addEventListener('click',e=>{reveal(e.target.closest('button'),true);});
 }catch(e){}})();
 
 // Английский для подписей симуляций (они собираются на лету из кусков)
@@ -7509,6 +7740,55 @@ function nbLagShoot(e,k,o,d,T){
   if(typeof BODIES!=='undefined')for(let i=BODIES.length-1;i>=0;i--)if(BODIES[i].cat==='meteor')BODIES.splice(i,1);
   if(typeof CATS!=='undefined')for(let i=CATS.length-1;i>=0;i--)if(CATS[i].id==='meteor')CATS.splice(i,1);
 })();
+
+// Страховка от чёрного экрана при запуске: сохранённый вид мог увести камеру в пустоту, а WebGL — потерять контекст в фоне
+(function(){try{
+  window.__aph={cam,HIT};
+  const t0=performance.now();let empty=0;
+  const home=()=>{try{follow=null;flight=null;goSystem(true);}catch(e){}};
+  const timer=setInterval(()=>{
+    if(!isFinite(cam.x)||!isFinite(cam.y)||!isFinite(cam.ppa)||cam.ppa<=0){home();return;}
+    if(performance.now()-t0>25000){clearInterval(timer);return;}
+    if(document.hidden||flight||document.body.classList.contains('mus')||(typeof simRun!=='undefined'&&simRun)||['mus','sim','set','model'].includes(dockMode))return;
+    empty=HIT.length===0?empty+1:0;
+    if(empty>=4){empty=0;home();}
+  },500);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)return;
+    try{if(!GLOK){GLOK=initGL();}resizeLayers();}catch(e){}
+  });
+}catch(e){}})();
+
+// Скрыть интерфейс: чистая картинка на карте («Вся система») и в симуляциях; кнопка «показать» появляется по касанию
+(function(){try{
+  const body=document.body;
+  Object.assign(I18N.en,{'Скрыть интерфейс':'Hide interface','Показать интерфейс':'Show interface'});
+  const eye='<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  const svg=(inner,n)=>'<svg viewBox="0 0 24 24" width="'+n+'" height="'+n+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
+  const show=document.createElement('button');
+  show.id='uishow';show.className='panel';show.hidden=true;show.setAttribute('aria-label','Показать интерфейс');show.innerHTML=svg(eye,22);
+  body.appendChild(show);
+  let timer=0;
+  const peek=()=>{show.classList.add('on');clearTimeout(timer);timer=setTimeout(()=>show.classList.remove('on'),3000);};
+  window.setHideUI=function(on){
+    body.classList.toggle('hideui',!!on);show.hidden=!on;
+    if(on){try{setMenu(false);}catch(e){}peek();}else{show.classList.remove('on');clearTimeout(timer);}
+  };
+  show.addEventListener('click',()=>setHideUI(false));
+  document.addEventListener('pointerdown',e=>{if(body.classList.contains('hideui')&&!e.target.closest('#uishow'))peek();},true);
+  // карта: пункт в меню «⋯»
+  const hb=$('hidebtn');if(hb){hb.hidden=false;hb.textContent='Скрыть интерфейс';hb.onclick=()=>setHideUI(true);}
+  // симуляции: кнопка в строке управления (она перерисовывается у каждой симуляции)
+  {const simp=$('simp');if(simp&&!$('simhide')){const b=document.createElement('button');b.id='simhide';b.className='panel';b.type='button';b.setAttribute('aria-label','Скрыть интерфейс');b.innerHTML=svg(eye+'<path d="M4 4l16 16"/>',22);b.addEventListener('click',()=>setHideUI(true));simp.appendChild(b);}}
+  // клавиши: H скрывает/показывает, Esc показывает
+  addEventListener('keydown',e=>{
+    const a=document.activeElement,typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
+    if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+    const k=(e.key||'').toLowerCase(),hidden=body.classList.contains('hideui');
+    if(e.key==='Escape'&&hidden){setHideUI(false);return;}
+    if((k==='h'||k==='р')&&(hidden||dockMode===null||dockMode==='sim'))setHideUI(!hidden);
+  });
+}catch(e){}})();
 }
 </script>
 <script>
@@ -7755,45 +8035,67 @@ function build(){
   const sec=document.createElement('div');sec.className='grp';prefs.append(sec);
   const kinds=Object.keys(KN).map(k=>'<button class="tg" data-k="'+k+'"><span class="st"><b>'+t(KN[k][0],KN[k][1])+'</b><i>'+t(KN[k][2],KNE[k])+'</i></span></button>').join('');
   sec.innerHTML=''
-   +'<button class="tg" id="evOn"><span class="st"><b>'+t('Напоминания','Reminders')+'</b><i id="evNote"></i></span></button>'
-   +'<div class="lbl">'+t('Когда напоминать','When to remind')+'</div><div class="seg" id="evLead"><button data-v="eve">'+t('Накануне','Day before')+'</button><button data-v="hour">'+t('За час','1 hour before')+'</button><button data-v="now">'+t('В момент','At the time')+'</button></div>'
-   +'<div class="lbl">'+t('О чём напоминать','What to remind about')+'</div>'+kinds
+   +'<div class="pcard"><button class="tg" id="evOn"><span class="st"><b>'+t('Напоминания','Reminders')+'</b><i id="evNote"></i></span></button></div>'
+   +'<div class="pwrap"><div class="lbl">'+t('Когда напоминать','When to remind')+'</div><div class="seg" id="evLead"><button data-v="eve">'+t('Накануне','Day before')+'</button><button data-v="hour">'+t('За час','1 hour before')+'</button><button data-v="now">'+t('В момент','At the time')+'</button></div>'
+   +'<div class="lbl">'+t('О чём напоминать','What to remind about')+'</div><div class="pcard" id="evKinds">'+kinds+'</div></div>'
    ;
   events.innerHTML='<div id="evList"></div><button id="evMore">'+t('Показать больше','Show more')+'</button>';
   let request=0;
+  // Новости: сначала показываем сохранённый список, параллельно обновляем; без сети остаётся сохранённое; запасной источник — Spaceflight News
+  const NK='aph_news_';let shown=10,newsList=[],newsNote='';
+  const cacheGet=lang=>{try{const v=JSON.parse(localStorage.getItem(NK+lang)||'null');return v&&Array.isArray(v.items)?v:null;}catch(_){return null;}};
+  const cacheSet=(lang,items)=>{try{localStorage.setItem(NK+lang,JSON.stringify({t:Date.now(),items:items.slice(0,40)}));}catch(_){}};
+  const ago=ms=>{const m=Math.max(0,Math.round((Date.now()-ms)/60000));
+    if(m<2)return t('только что','just now');if(m<60)return m+t(' мин назад',' min ago');
+    const h=Math.round(m/60);if(h<24)return h+t(' ч назад',' h ago');const d=Math.round(h/24);return d+t(' дн. назад',' d ago');};
+  const toMs=v=>{if(!v)return 0;const x=String(v).trim();const ms=Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(x)?x.replace(' ','T')+'Z':x);return isNaN(ms)?0:ms;};
+  const getJson=async url=>{
+    const cap=window.Capacitor,http=cap?.isNativePlatform?.()?cap.Plugins?.CapacitorHttp:null;
+    return await Promise.race([window.aphRequestRemote(url,true,http),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),12000))]);
+  };
+  const fromSpaceflight=async()=>{const d=await getJson('https://api.spaceflightnewsapi.net/v4/articles/?limit=30');
+    return (d.results||[]).map(r=>({title:r.title,url:r.url,site:r.news_site||'Spaceflight News',ts:toMs(r.published_at),img:r.image_url,en:1}));};
+  const fromHabr=async()=>{const d=await getJson('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://habr.com/ru/rss/hubs/space/news/'));
+    return (d.items||[]).map(i=>({title:i.title,url:i.link,site:'Хабр',ts:toMs(i.pubDate),
+      img:i.thumbnail||i.enclosure?.link||i.enclosure?.thumbnail||i.description?.match(/<img\b[^>]*?\bsrc=["'](https:\/\/[^"']+)["']/i)?.[1]}));};
+  const clean=list=>{const seen=new Set(),out=[];
+    for(const x of list){if(!x||!x.title||!/^https:\/\//i.test(x.url||''))continue;const k=x.url.replace(/[#?].*$/,'');if(seen.has(k))continue;seen.add(k);
+      out.push({title:String(x.title).replace(/\s+/g,' ').trim(),url:x.url,site:x.site||'',ts:x.ts||0,img:/^https:\/\//i.test(x.img||'')?x.img:'',en:x.en?1:0});}
+    return out.sort((a,b)=>b.ts-a.ts);};
+  function renderNews(){
+    news.replaceChildren();
+    if(newsNote){const n=document.createElement('p');n.className='nnote';n.textContent=newsNote;news.append(n);}
+    for(const x of newsList.slice(0,shown)){
+      const link=document.createElement('a'),meta=document.createElement('small'),title=document.createElement('strong');
+      link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';
+      if(x.img){const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';im.onerror=()=>im.remove();im.src=x.img;link.append(im);}
+      meta.textContent=x.site+(x.ts?' · '+new Date(x.ts).toLocaleDateString(en()?'en':'ru',{day:'numeric',month:'long'})+' · '+ago(x.ts):'')+(x.en&&!en()?' · EN':'');
+      title.textContent=x.title;link.append(meta,title);news.append(link);
+    }
+    if(newsList.length>shown){const more=document.createElement('button');more.className='nmore';more.textContent=t('Показать ещё','Show more');more.onclick=()=>{shown+=10;renderNews();};news.append(more);}
+  }
+  function newsSkeleton(){news.replaceChildren();for(let i=0;i<4;i++){const d=document.createElement('div');d.className='nsk';news.append(d);}}
   async function loadNews(){
-    const current=++request;
-    news.textContent=t('Загрузка новостей…','Loading news…');
+    const current=++request,lang=en()?'en':'ru',cached=cacheGet(lang);
+    shown=10;
+    if(cached&&cached.items.length){newsList=cached.items;newsNote=t('Обновляем…','Updating…');renderNews();}else newsSkeleton();
     try{
-      const english=en();
-      const url=english?'https://api.spaceflightnewsapi.net/v4/articles/?limit=20':
-        'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://habr.com/ru/rss/hubs/space/news/');
-      const cap=window.Capacitor;
-      const http=cap?.isNativePlatform?.()?cap.Plugins?.CapacitorHttp:null;
-      const data=await window.aphRequestRemote(url,true,http);
+      let items=[],fell=false;
+      if(lang==='en')items=await fromSpaceflight();
+      else{try{items=await fromHabr();}catch(_){items=[];}
+        if(!items.length){items=await fromSpaceflight();fell=true;}}
+      items=clean(items);
+      if(!items.length)throw new Error('empty');
+      cacheSet(lang,items);
       if(current!==request||news.hidden)return;
-      news.replaceChildren();
-      const articles=english?data.results:data.items.map(item=>({
-        title:item.title,url:item.link,news_site:'Хабр',published_at:item.pubDate.replace(' ','T')+'Z',
-        image_url:item.thumbnail||item.enclosure?.thumbnail||item.description?.match(/<img\b[^>]*?\bsrc=["'](https:\/\/[^"']+)["']/i)?.[1]
-      }));
-      for(const article of articles){
-        if(!/^https:\/\//i.test(article.url))continue;
-        const link=document.createElement('a'), source=document.createElement('small'), title=document.createElement('strong');
-        link.href=article.url;link.target='_blank';link.rel='noopener noreferrer';
-        source.textContent=article.news_site+' · '+new Date(article.published_at).toLocaleDateString(en()?'en':'ru');
-        if(/^https:\/\//i.test(article.image_url)){
-          const cover=document.createElement('img');
-          cover.alt='';cover.loading='lazy';cover.decoding='async';cover.referrerPolicy='no-referrer';
-          cover.onerror=()=>cover.remove();cover.src=article.image_url;link.append(cover);
-        }
-        title.textContent=article.title;link.append(source,title);news.append(link);
-      }
-      if(!news.childElementCount)news.textContent=t('Пока нет новостей.','No news yet.');
+      newsList=items;newsNote=fell?t('Русские новости сейчас недоступны — показаны английские.','Russian news is unavailable right now — showing English.'):'';
+      renderNews();
     }catch(_){
       if(current!==request||news.hidden)return;
+      if(cached&&cached.items.length){newsList=cached.items;newsNote=t('Нет связи — показаны сохранённые новости ('+ago(cached.t)+').','Offline — showing saved news ('+ago(cached.t)+').');renderNews();
+        const retry=document.createElement('button');retry.className='nmore';retry.textContent=t('Повторить','Retry');retry.onclick=loadNews;news.append(retry);return;}
       news.textContent=t('Не удалось загрузить новости. ','Could not load news. ');
-      const retry=document.createElement('button');retry.textContent=t('Повторить','Retry');retry.onclick=loadNews;news.append(retry);
+      const retry=document.createElement('button');retry.className='nmore';retry.textContent=t('Повторить','Retry');retry.onclick=loadNews;news.append(retry);
     }
   }
   document.getElementById('evPrefs').replaceChildren(document.querySelector('#dset svg').cloneNode(true));
@@ -7821,6 +8123,7 @@ function build(){
   let all=false;
   const sync=()=>{
     document.getElementById('evOn').classList.toggle('on',!!cfg.on);document.getElementById('evOn').setAttribute('role','switch');document.getElementById('evOn').setAttribute('aria-checked',String(!!cfg.on));
+    sec.classList.toggle('off',!cfg.on);
     document.querySelectorAll('#evLead button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.lead));
     sec.querySelectorAll('.tg[data-k]').forEach(b=>{b.classList.toggle('on',!!cfg.kinds[b.dataset.k]);b.setAttribute('role','switch');b.setAttribute('aria-checked',String(!!cfg.kinds[b.dataset.k]));});
     document.getElementById('evMore').textContent=all?t('Свернуть','Show less'):t('Показать больше','Show more');

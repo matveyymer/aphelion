@@ -1,0 +1,26 @@
+
+#mapModel{position:fixed;z-index:1;left:0;top:0;pointer-events:none;contain:layout paint;transform-origin:center}
+#mapModel model-viewer{width:100%;height:100%;display:block;pointer-events:none;background:transparent}
+#mapModel[hidden]{display:none!important}
+#nasaPage{position:fixed;z-index:2;inset:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);padding:calc(var(--sat) + 12px) max(16px,var(--sar)) calc(var(--sab) + 92px) max(16px,var(--sal));box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px}
+#nasaPage[hidden],#assetReload[hidden]{display:none!important}
+#nasaPage header{display:flex;align-items:center;gap:12px}
+#nasaPage h2{font-size:1.25rem;margin:0}
+#nasaBack{flex:none;width:var(--tb);height:var(--tb);color:var(--fg);display:grid;place-items:center;padding:0}
+#nasaBack:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
+#nasaContent{height:100%}
+#nasaStage{position:relative;min-height:0;touch-action:none}
+#nasaZoom{position:absolute;right:0;bottom:0;display:flex;gap:8px}
+#nasaZoom[hidden]{display:none}
+#nasaZoom button{width:var(--tb);height:var(--tb);font:600 1.2rem var(--f-body);color:var(--fg)}
+#nasaStage model-viewer,#nasaStage img{width:100%;height:100%;object-fit:contain;display:block}
+#nasaCredit,#nasaStatus{font-size:.875rem;color:var(--dim);margin:0}
+#nasaStatus:empty{margin:0}
+html.big #nasaPage h2{font-size:1.5rem}
+html.big :is(#nasaCredit,#nasaStatus){font-size:1rem}
+html.hc :is(#nasaCredit,#nasaStatus){color:var(--fg)}
+html[data-theme=light] #nasaPage{background:#dde2ec}
+body.model-view :is(#top,#info,#rail,#tools,#cmp,#cap,#sbtog-dummy){display:none!important}
+@media(min-width:701px){
+  #nasaPage{padding-bottom:calc(var(--sab) + 16px)}
+}

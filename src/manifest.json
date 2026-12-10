@@ -1,0 +1,201 @@
+[
+ {
+  "file": "html/01-head.html"
+ },
+ {
+  "file": "js/02-script1.js",
+  "pre": "<script>",
+  "post": "</script>"
+ },
+ {
+  "file": "html/03-markup.html"
+ },
+ {
+  "file": "css/04-styles1.css",
+  "pre": "<style>",
+  "post": "</style>"
+ },
+ {
+  "file": "html/05-tail.html"
+ },
+ {
+  "file": "css/06-styles2.css",
+  "pre": "<style>",
+  "post": "</style>"
+ },
+ {
+  "file": "html/07-glue.html"
+ },
+ {
+  "file": "css/08-styles3.css",
+  "pre": "<style>",
+  "post": "</style>"
+ },
+ {
+  "file": "html/09-glue.html"
+ },
+ {
+  "file": "js/10-time-scales.js",
+  "pre": "<script>"
+ },
+ {
+  "file": "js/11-orbit-elements.js"
+ },
+ {
+  "file": "js/12-sphere-textures-render.js"
+ },
+ {
+  "file": "js/13-objects-catalog.js"
+ },
+ {
+  "file": "js/14-nearest-stars.js"
+ },
+ {
+  "file": "js/15-exoplanets.js"
+ },
+ {
+  "file": "js/16-extra-moons-streams.js"
+ },
+ {
+  "file": "js/17-rotation-data.js"
+ },
+ {
+  "file": "js/18-nbody-integrator.js"
+ },
+ {
+  "file": "js/19-physics-wiring.js"
+ },
+ {
+  "file": "js/20-background-particles.js"
+ },
+ {
+  "file": "js/21-earth-continents.js"
+ },
+ {
+  "file": "js/22-positions.js"
+ },
+ {
+  "file": "js/23-surface-shader.js"
+ },
+ {
+  "file": "js/24-assets-sha256-loader.js"
+ },
+ {
+  "file": "js/25-body-rotation-camera.js"
+ },
+ {
+  "file": "js/26-map-particles-gl.js"
+ },
+ {
+  "file": "js/27-layers-orbits-trails.js"
+ },
+ {
+  "file": "js/28-ly-rings.js"
+ },
+ {
+  "file": "js/29-pulsar.js"
+ },
+ {
+  "file": "js/30-camera-flights-ui.js"
+ },
+ {
+  "file": "js/31-ruler-time-input.js"
+ },
+ {
+  "file": "js/32-main-loop-tour.js"
+ },
+ {
+  "file": "js/33-dock-menu-hotkeys.js"
+ },
+ {
+  "file": "js/34-haptics.js"
+ },
+ {
+  "file": "js/35-settings-native-shell.js"
+ },
+ {
+  "file": "js/36-theme-graphics.js"
+ },
+ {
+  "file": "js/37-save-diagnostics.js"
+ },
+ {
+  "file": "js/38-i18n-welcome.js"
+ },
+ {
+  "file": "js/39-music-generative.js"
+ },
+ {
+  "file": "js/40-track-builder.js"
+ },
+ {
+  "file": "js/41-music-player.js"
+ },
+ {
+  "file": "js/42-simulations-gl.js"
+ },
+ {
+  "file": "js/43-sim-blackhole.js"
+ },
+ {
+  "file": "js/44-sim-bigbang.js"
+ },
+ {
+  "file": "js/45-sim-galaxy-collision.js"
+ },
+ {
+  "file": "js/46-sim-milkyway.js"
+ },
+ {
+  "file": "js/47-sim-solar-birth.js"
+ },
+ {
+  "file": "js/48-sim-framework-intro.js"
+ },
+ {
+  "file": "js/49-physics-toggles-rotation.js"
+ },
+ {
+  "file": "js/50-stars-dynamics.js"
+ },
+ {
+  "file": "js/51-math-accuracy-page.js"
+ },
+ {
+  "file": "js/52-ota-autoupdate.js"
+ },
+ {
+  "file": "js/53-settings-order-about.js"
+ },
+ {
+  "file": "js/54-late-patches.js",
+  "post": "</script>"
+ },
+ {
+  "file": "html/55-glue.html"
+ },
+ {
+  "file": "js/56-script3.js",
+  "pre": "<script>",
+  "post": "</script>"
+ },
+ {
+  "file": "html/57-glue.html"
+ },
+ {
+  "file": "js/58-script4.js",
+  "pre": "<script>",
+  "post": "</script>"
+ },
+ {
+  "file": "html/59-glue.html"
+ },
+ {
+  "file": "js/60-script5.js",
+  "pre": "<script>",
+  "post": "</script>"
+ },
+ {
+  "file": "html/61-glue.html"
+ }
+]

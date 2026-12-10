@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext, Script} from 'node:vm';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 
 const html=readFileSync(new URL('../www/index.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const ephem=JSON.parse(readFileSync(new URL('../www/ephem/de.json',import.meta.url),'utf8'));
@@ -316,4 +318,9 @@ test('a steady 30 FPS limit does not trigger a resolution downgrade',()=>{
   for(let i=1;i<=30;i++)frame(3000+i*55);
   assert.ok(changes>0);
   assert.ok(GFX.simScale<1);
+});
+
+test('www/index.html собран из src/',()=>{
+  const r=spawnSync(process.execPath,[fileURLToPath(new URL('./build.mjs',import.meta.url)),'--check'],{encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr||r.stdout);
 });
