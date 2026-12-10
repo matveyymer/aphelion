@@ -176,6 +176,41 @@ html.rt #accp{transition:none}
    +'<div class="gh">Сейчас в приложении</div><div class="kv" id="acLive"></div>'
    +'<div class="gh">Вращение тел</div><div class="kv" id="acSpin"></div>'
    +'<div class="nt">Допуски выбраны честно: они равны точности самих эталонных теорий, а не подогнаны под результат. «Жёлтый» пункт — не ошибка, а предупреждение или недоступная проверка; в итог он не входит.</div>';
+  pg.insertAdjacentHTML('beforeend',`<section id="acBHModel" aria-labelledby="acBHTitle">
+    <h3 class="gh" id="acBHTitle"></h3>
+    <div class="tgc ac-bh-fields">
+      <label for="acBHSelect" id="acBHLabel"></label>
+      <select id="acBHSelect" aria-describedby="acBHNote"><option value="schwarzschild"></option><option value="kerr"></option></select>
+      <div id="acBHSpinRow" hidden>
+        <label for="acBHSpin"><span id="acBHSpinLabel"></span> <output id="acBHSpinVal" for="acBHSpin"></output></label>
+        <input id="acBHSpin" type="range" min="0" max="0.95" step="0.01">
+      </div>
+      <p id="acBHNote" class="ac-bh-note"></p>
+    </div>
+  </section>`);
+  const bhSel=pg.querySelector('#acBHSelect'),bhSpin=pg.querySelector('#acBHSpin');
+  const bhSetting=id=>pg.querySelector('#'+id);
+  function bhSyncSetting(){
+    const kerr=BH_PREF.model==='kerr';
+    bhSetting('acBHTitle').textContent=mediaText('Модель чёрной дыры','Black hole model');
+    bhSetting('acBHLabel').textContent=mediaText('Модель в разделе «Симуляция»','Model used in Simulations');
+    bhSel.options[0].textContent=mediaText('Шварцшильд (прежняя)','Schwarzschild (original)');
+    bhSel.options[1].textContent=mediaText('Керр','Kerr');
+    bhSel.value=BH_PREF.model;
+    bhSetting('acBHSpinRow').hidden=!kerr;
+    bhSpin.disabled=!kerr;
+    bhSpin.value=String(BH_PREF.spin);
+    bhSetting('acBHSpinLabel').textContent=mediaText('Спин чёрной дыры a*','Black hole spin a*');
+    bhSetting('acBHSpinVal').value=BH_PREF.spin.toFixed(2);
+    bhSetting('acBHNote').textContent=kerr
+      ?mediaText('Спин меняет изгиб света и положение внутреннего края тонкого диска. Свечение диска условное.','Spin affects light bending and the thin disk’s inner edge. Disk emission is illustrative.')
+      :mediaText('Приближённый изгиб света вокруг невращающейся чёрной дыры.','Approximate light bending around a non-rotating black hole.');
+  }
+  bhSel.onchange=()=>{BH_PREF.model=bhSel.value==='kerr'?'kerr':'schwarzschild';bhSaveModel();bhSyncSetting();};
+  bhSpin.oninput=()=>{BH_PREF.spin=bhKerrParameters(bhSpin.valueAsNumber).a;bhSyncSetting();};
+  bhSpin.onchange=bhSaveModel;
+  new MutationObserver(bhSyncSetting).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  bhSyncSetting();
   document.body.appendChild(pg);
   const $a=id=>pg.querySelector('#'+id);
   $a('assetUpdate').onclick=updateMedia;

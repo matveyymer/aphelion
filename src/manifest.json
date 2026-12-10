@@ -135,6 +135,9 @@
   "file": "js/42-simulations-gl.js"
  },
  {
+  "file": "js/kerr-geodesics.js"
+ },
+ {
   "file": "js/43-sim-blackhole.js"
  },
  {

@@ -66,7 +66,7 @@ function deleteSimTarget(target){
 }
 function glSize(){
   if(!gl||GLX.lost)return;
-  const mob=matchMedia('(pointer:coarse)').matches,cap=(simId==='bh'?1.1e6:2.6e6)*(QSAVE?.5:1)*(mob?.6:1);
+  const mob=matchMedia('(pointer:coarse)').matches,cap=(simId==='bh'?(BH_PREF.model==='kerr'?.38e6:1.1e6):2.6e6)*(QSAVE?.5:1)*(mob?.6:1);
   let d=Math.min(GFX.res||2,devicePixelRatio||1)*(GFX.simQ===1?.55:GFX.simQ===2?1:GFX.simScale);const kx=(GFX.res>2&&!mob)?2.2:1;if(SW*SH*d*d>cap*kx)d=Math.sqrt(cap*kx/(SW*SH));
   const width=Math.max(2,Math.round(SW*d)),height=Math.max(2,Math.round(SH*d));
   if(GLX.sc&&GW===width&&GH===height&&GLX.bloom===GFX.bloom&&GLX.displayHDR===GFX.hdr){

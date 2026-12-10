@@ -228,6 +228,42 @@ test('the standard map and body cards work without the three v197 extensions',()
   assert.match(html,/id="nativeIconGroup"|group\.id='nativeIconGroup'/);
 });
 
+test('Kerr uses the spin-dependent event horizon and prograde ISCO, including the Schwarzschild limit',()=>{
+  const source=section('function bhKerrParameters(', 'const BH_KERR_GEODESICS=');
+  const get=(cfg)=>runInNewContext(source+'\n({bhKerrParameters,BH_PREF})',{
+    localStorage:{getItem:()=>JSON.stringify(cfg)}
+  });
+  const {bhKerrParameters:k,BH_PREF}=get({});
+  assert.equal(BH_PREF.model,'schwarzschild');
+  assert.equal(k(0).horizon,2);assert.equal(k(0).isco,6);
+  assert.ok(Math.abs(k(.9).horizon-1.435889894)<1e-8);
+  assert.ok(Math.abs(k(.9).isco-2.32088304)<1e-8);
+  for(const a of [0,.1,.5,.8,.9,.95]){
+    const p=k(a),r=p.isco;
+    assert.ok(r>p.horizon);
+    assert.ok(Math.abs(r*r-6*r+8*a*Math.sqrt(r)-3*a*a)<1e-9);
+  }
+  assert.equal(get({model:'kerr',spin:.82}).BH_PREF.spin,.82);
+  assert.equal(get({model:'kerr',spin:.82}).BH_PREF.model,'kerr');
+  assert.equal(get({model:'unknown',spin:12}).BH_PREF.spin,.95);
+  assert.equal(get({model:'unknown',spin:12}).BH_PREF.model,'schwarzschild');
+  assert.equal(k(NaN).a,.8);
+});
+
+test('the optional Kerr renderer is separate and controlled at the bottom of Math accuracy',()=>{
+  const shader=section('const BH_KERR_FS=', 'function simBhInit');
+  assert.match(shader,/kstep\(s,uA,kstepSize\(r,uHorizon\)\)/);
+  assert.match(shader,/rr>uISCO/);
+  assert.match(shader,/p\.y-x\.y\*p\.x/);
+  const render=section('function simBhDraw(', 'const EPOCHS=');
+  assert.match(render,/wantsKerr&&!!GLX\.bhKerr/);
+  assert.match(render,/GLX\.bhKerr:GLX\.bh/);
+  const ui=section('const pg=document.createElement(\'div\');pg.id=\'accp\'', 'const $a=id=>');
+  // The model picker is appended last, after the accuracy report and physics controls.
+  assert.ok(ui.indexOf('id="acBHModel"')>ui.indexOf('id="acSpin"'));
+  assert.match(ui,/acBHSelect/);assert.match(ui,/bhSaveModel\(\)/);
+});
+
 test('OTA uses a full-screen semantic dialog with the app accessibility switches',()=>{
   const ui=section('  let promptRetry=', '  o.apply=()=>');
   assert.ok(ui.includes("document.createElement('dialog')")&&ui.includes('d.showModal()'));

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=199;
+window.__V=200;
 (function(){
   const trialKey='aph_boot_trial',goodKey='aph_ota_ok';
   try {
@@ -1045,6 +1045,19 @@ html[data-theme=light] #accp :is(.hero,.kv,.cg,.acts.card,.tgc){background:rgba(
 #setp .native-icon-choice:disabled{opacity:.65}
 html.hc #setp .native-icon-choice + .native-icon-choice{border-color:var(--fg)}
 html.hc #setp .native-icon-mark{color:var(--fg)}
+
+#accp #acBHTitle{margin:0}
+#accp .ac-bh-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:14px 18px 16px}
+#accp .ac-bh-fields label{font-size:1rem;font-weight:600;overflow-wrap:anywhere}
+#accp #acBHSelect{width:100%;min-width:0;min-height:46px;background:#1e2025;color:var(--fg);border:1px solid #616673;border-radius:12px;padding:8px 12px;font:inherit;color-scheme:dark}
+#accp #acBHSpinRow:not([hidden]){display:grid;gap:4px}
+#accp #acBHSpinVal{font-variant-numeric:tabular-nums;font-weight:600;color:var(--tint);margin-inline-start:5px}
+#accp #acBHSpin{width:100%;margin:0;min-height:44px;accent-color:var(--tint)}
+#accp .ac-bh-note{font-size:.9rem;line-height:1.4;color:var(--dim);margin:0;overflow-wrap:anywhere}
+#accp :is(#acBHSelect,#acBHSpin):focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+html.hc #accp #acBHSelect{border:2px solid #fff}
+html.hc #accp .ac-bh-note{color:#fff}
+html[data-theme=light] #accp #acBHSelect{background:#fff;color:#111;color-scheme:light}
 </style>
 <canvas id="cv" role="img" aria-label="Интерактивная карта Солнечной системы. Выберите объект через поиск или список."></canvas>
 <style>
@@ -6111,7 +6124,7 @@ function deleteSimTarget(target){
 }
 function glSize(){
   if(!gl||GLX.lost)return;
-  const mob=matchMedia('(pointer:coarse)').matches,cap=(simId==='bh'?1.1e6:2.6e6)*(QSAVE?.5:1)*(mob?.6:1);
+  const mob=matchMedia('(pointer:coarse)').matches,cap=(simId==='bh'?(BH_PREF.model==='kerr'?.38e6:1.1e6):2.6e6)*(QSAVE?.5:1)*(mob?.6:1);
   let d=Math.min(GFX.res||2,devicePixelRatio||1)*(GFX.simQ===1?.55:GFX.simQ===2?1:GFX.simScale);const kx=(GFX.res>2&&!mob)?2.2:1;if(SW*SH*d*d>cap*kx)d=Math.sqrt(cap*kx/(SW*SH));
   const width=Math.max(2,Math.round(SW*d)),height=Math.max(2,Math.round(SH*d));
   if(GLX.sc&&GW===width&&GH===height&&GLX.bloom===GFX.bloom&&GLX.displayHDR===GFX.hdr){
@@ -6218,11 +6231,79 @@ function sceneEnd(k,ex){
   gl.drawArrays(GL_TRI,0,3);
 }
 const GL_TRI=4;
+/* Kerr black hole, G=c=M=1, a≥0. Outgoing Cartesian Kerr–Schild chart.
+ * Coordinates: the scene's up (+y) is mapped to the metric's spin axis (+z).
+ * Ray propagation is numerical; the thin disk's emissivity is illustrative.
+ * Metric: https://arxiv.org/abs/1706.07062 (GRay2, Cartesian Kerr–Schild).
+ * Equatorial ISCO: https://doi.org/10.1086/151796 (Bardeen, Press & Teukolsky).
+ */
+function bhKerrParameters(spin){
+  const a=Number.isFinite(spin)?Math.min(.95,Math.max(0,spin)):.8;
+  const z1=1+Math.cbrt(1-a*a)*(Math.cbrt(1+a)+Math.cbrt(1-a));
+  const z2=Math.sqrt(3*a*a+z1*z1);
+  return {a,horizon:1+Math.sqrt(1-a*a),isco:3+z2-Math.sqrt(Math.max(0,(3-z1)*(3+z1+2*z2)))};
+}
+const BH_PREF={model:'schwarzschild',spin:.8};
+try{
+  const cfg=JSON.parse(localStorage.getItem('aph_bh_model')||'{}');
+  if(cfg&&cfg.model==='kerr')BH_PREF.model='kerr';
+  if(cfg&&typeof cfg.spin==='number')BH_PREF.spin=bhKerrParameters(cfg.spin).a;
+}catch(_){}
+function bhSaveModel(){
+  try{localStorage.setItem('aph_bh_model',JSON.stringify(BH_PREF));}catch(_){}
+}
+
+const BH_KERR_GEODESICS=`
+struct KR {vec3 x;vec3 p;};
+struct KM {float r;float f;vec3 ell;};
+float kradius(vec3 x,float a){
+  float A=.5*(dot(x,x)-a*a);
+  return sqrt(max(.0001,A+sqrt(A*A+a*a*x.z*x.z)));
+}
+KM kmetric(vec3 x,float a){
+  float r=kradius(x,a),r2=r*r,den=r2+a*a;
+  // g_ab=eta_ab+f*l_a*l_b; l_a=(-1,ell). For a>0 the spin is +z.
+  vec3 ell=vec3((r*x.x-a*x.y)/den,(r*x.y+a*x.x)/den,x.z/r);
+  return KM(r,2.*r*r2/(r2*r2+a*a*x.z*x.z),ell);
+}
+KR kray(vec3 x,vec3 dir,float a){
+  KM m=kmetric(x,a);
+  float s=sqrt(1.-m.f), z=dot(m.ell,dir);
+  // Static observer's local orthonormal frame; past-directed, p_t=+1.
+  vec3 w=dir+(s-1.)*z*m.ell;
+  return KR(x,(w+m.f*(1.+z)*m.ell/s)/s);
+}
+float khamilton(KR s,float a){
+  KM m=kmetric(s.x,a);float q=1.+dot(m.ell,s.p);
+  return .5*(dot(s.p,s.p)-1.-m.f*q*q);
+}
+KR kderiv(KR s,float a){
+  KM m=kmetric(s.x,a);
+  float r=m.r,r2=r*r,a2=a*a,den=r2+a2;
+  float D=r2*r2+a2*s.x.z*s.x.z;
+  vec3 ez=vec3(0.,0.,1.);
+  vec3 gr=(r*r2*s.x+a2*r*s.x.z*ez)/D;
+  vec3 gf=m.f*((3./r)*gr-(4.*r*r2*gr+2.*a2*s.x.z*ez)/D);
+  // Gradient of ell·p at fixed p, with the remaining r dependence via gr.
+  vec3 gp=vec3((r*s.p.x+a*s.p.y)/den,(r*s.p.y-a*s.p.x)/den,s.p.z/r);
+  float pr=(dot(s.p.xy,s.x.xy)-2.*r*dot(s.p.xy,m.ell.xy))/den-s.p.z*m.ell.z/r;
+  gp+=pr*gr;
+  float q=1.+dot(m.ell,s.p);
+  return KR(s.p-m.f*q*m.ell,.5*q*q*gf+m.f*q*gp);
+}
+KR kplus(KR s,KR d,float h){return KR(s.x+h*d.x,s.p+h*d.p);}
+KR kstep(KR s,float a,float h){
+  KR k1=kderiv(s,a),k2=kderiv(kplus(s,k1,.5*h),a);
+  KR k3=kderiv(kplus(s,k2,.5*h),a),k4=kderiv(kplus(s,k3,h),a);
+  return KR(s.x+(h/6.)*(k1.x+2.*(k2.x+k3.x)+k4.x),
+            s.p+(h/6.)*(k1.p+2.*(k2.p+k3.p)+k4.p));
+}
+float kstepSize(float r,float horizon){
+  return clamp(.10*(r-.72*horizon),.018,6.);
+}
+`;
 // ---------- Чёрная дыра: трассировка лучей в метрике Шварцшильда (rs = 1) ----------
-const BH_FS=`#version 300 es
-precision highp float;
-uniform vec2 uRes;uniform vec3 uE,uR,uU,uF;uniform float uT,uTan,uSp;out vec4 o;
-float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+const BH_ART_GLSL=`float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(17.3,9.1);a*=.5;}return s;}
@@ -6238,6 +6319,11 @@ vec3 stars(vec3 d){
   c+=vec3(.5,.55,.8)*band*.05*(.4+fbm(d.xz*5.+d.y*3.));
   return c;
 }
+`;
+const BH_FS=`#version 300 es
+precision highp float;
+uniform vec2 uRes;uniform vec3 uE,uR,uU,uF;uniform float uT,uTan,uSp;out vec4 o;
+${BH_ART_GLSL}
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
   vec3 p=uE,v=normalize(uF+uTan*2.*(uv.x*uR+uv.y*uU));
@@ -6277,20 +6363,94 @@ void main(){
   if(!cap&&tr>0.&&length(p)>10.)col+=tr*stars(normalize(v))*1.1;
   o=vec4(min(col,vec3(30.)),1.);
 }`;
+const BH_KERR_FS=`#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform vec3 uE,uR,uU,uF;
+uniform float uT,uTan,uA,uHorizon,uISCO;
+out vec4 o;
+${BH_ART_GLSL}
+${BH_KERR_GEODESICS}
+vec3 toKS(vec3 v){return vec3(v.x,-v.z,v.y);}
+vec3 fromKS(vec3 v){return vec3(v.x,v.z,-v.y);}
+vec3 kdisk(vec3 x,vec3 p,float r,float fobs){
+  float omega=1./(pow(r,1.5)+uA);
+  // Frequency ratio k·u_obs / k·u_disk for circular prograde emitters.
+  float gtt=-1.+2./r,gtphi=-2.*uA/r;
+  float gpp=r*r+uA*uA*(1.+2./r);
+  float ut=inversesqrt(max(.0001,-(gtt+2.*omega*gtphi+omega*omega*gpp)));
+  float lp=x.x*p.y-x.y*p.x;
+  float g=1./(sqrt(1.-fobs)*ut*max(.0001,1.+omega*lp));
+  float angle=atan(x.y,x.x)-omega*2.*uT;
+  vec2 tex=vec2(cos(angle),sin(angle))*r;
+  float n=.34+.75*fbm(tex*.9)+.27*fbm(vec2(angle*3.,r*1.4));
+  float edge=smoothstep(uISCO,uISCO+.65,r)*(1.-smoothstep(21.,30.,r));
+  float heat=1.38*pow(6./r,.72);
+  float brightness=1.7*pow(6./r,2.45)*edge*n;
+  return bb(heat*g)*brightness*pow(g,4.);
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+  vec3 eye=2.*toKS(uE);
+  vec3 dir=normalize(toKS(uF+2.*uTan*(uv.x*uR+uv.y*uU)));
+  KR s=kray(eye,dir,uA);
+  float fobs=kmetric(eye,uA).f,limit=max(98.,length(eye)+30.);
+  vec3 color=vec3(0.);
+  for(int i=0;i<200;i++){
+    float r=kradius(s.x,uA);
+    if(r<=uHorizon+.01)break;
+    KR n=kstep(s,uA,kstepSize(r,uHorizon));
+    if((s.x.z>0.)!=(n.x.z>0.)){
+      float w=s.x.z/(s.x.z-n.x.z);
+      vec3 hit=mix(s.x,n.x,w);
+      float rr=kradius(hit,uA);
+      if(rr>uISCO&&rr<30.){
+        color=kdisk(hit,mix(s.p,n.p,w),rr,fobs);
+        break;
+      }
+    }
+    s=n;
+    if(r>limit&&dot(s.x,s.p)>0.){
+      color=1.1*stars(normalize(fromKS(s.p)));
+      break;
+    }
+  }
+  o=vec4(min(color,vec3(30.)),1.);
+}`;
 function simBhInit(){
   Object.assign(CAM,{yaw:.9,pitch:.2,dist:26,minD:18,maxD:70,fov:.8,auto:false});SIMV.t=0;
-  ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Вращение<input id="sd" type="range" min="0.1" max="3" step="0.05" value="1"></label><button id="rs" class="panel">Заново</button>');
+  ctl('<button id="sp" class="panel">Пауза</button><label class="sl">Движение диска<input id="sd" type="range" min="0.1" max="3" step="0.05" value="1"></label><button id="rs" class="panel">Заново</button>');
   $('sd').oninput=e=>{simSpeed=+e.target.value;};
 }
 function simBhStep(dt){if(!simPaused)SIMV.t+=dt*simSpeed*2.2;}
 function simBhDraw(){
   sceneBegin();const B=camBasis();
-  gl.useProgram(GLX.bh.p);gl.bindVertexArray(GLX.empty);const u=GLX.bh.u;
+  const wantsKerr=BH_PREF.model==='kerr';
+  if(wantsKerr&&!GLX.bhKerr&&!GLX.bhKerrUnavailable){
+    const candidate=mkProg(VSQ,BH_KERR_FS);
+    if(gl.getProgramParameter(candidate.p,gl.LINK_STATUS))GLX.bhKerr=candidate;
+    else{gl.deleteProgram(candidate.p);GLX.bhKerrUnavailable=true;}
+  }
+  const kerr=wantsKerr&&!!GLX.bhKerr,program=kerr?GLX.bhKerr:GLX.bh,u=program.u;
+  gl.useProgram(program.p);gl.bindVertexArray(GLX.empty);
   gl.uniform2f(u.uRes,GW,GH);gl.uniform3fv(u.uE,B.e);gl.uniform3fv(u.uR,B.r);gl.uniform3fv(u.uU,B.u);gl.uniform3fv(u.uF,B.f);
   gl.uniform1f(u.uT,SIMV.t);gl.uniform1f(u.uTan,Math.tan(CAM.fov/2));
+  if(kerr){
+    const k=bhKerrParameters(BH_PREF.spin);
+    gl.uniform1f(u.uA,k.a);gl.uniform1f(u.uHorizon,k.horizon);gl.uniform1f(u.uISCO,k.isco);
+  }
   gl.drawArrays(GL_TRI,0,3);
   sceneEnd(.012,2.1);
-  setCap('<span class="cn">Художественная визуализация</span><b>Чёрная дыра с аккреционным диском</b>Тень и изгиб изображения диска показаны в художественной визуализации. Сторона диска, летящая к нам, ярче из-за эффекта Доплера. Тяните — вращать, колесо — масштаб.');
+  const en=document.documentElement.lang==='en';
+  if(kerr)setCap(en
+    ?'<span class="cn">Kerr metric</span><b>Rotating black hole</b>Numerical photon paths · illustrative thin disk. The spin is set in Mathematical accuracy.'
+    :'<span class="cn">Метрика Керра</span><b>Вращающаяся чёрная дыра</b>Численный расчёт лучей · условный тонкий диск. Спин меняется в «Математической точности».');
+  else if(wantsKerr)setCap(en
+    ?'<span class="cn">Schwarzschild</span><b>Kerr is unavailable on this device</b>The original renderer is shown.'
+    :'<span class="cn">Шварцшильд</span><b>Керр недоступен на этом устройстве</b>Показана прежняя модель.');
+  else setCap(en
+    ?'<span class="cn">Schwarzschild</span><b>Black hole with an accretion disk</b>Approximate light bending and an illustrative disk.'
+    :'<span class="cn">Шварцшильд</span><b>Чёрная дыра с аккреционным диском</b>Приближённый изгиб лучей и художественный диск.');
 }
 const EPOCHS=[
  {t:'10⁻⁴³ с',n:'Эпоха Планка',d:'Всё пространство, время и энергия сжаты в точку. Физика ещё неизвестна. Температура около 10³² К.'},
@@ -7298,6 +7458,41 @@ html.rt #accp{transition:none}
    +'<div class="gh">Сейчас в приложении</div><div class="kv" id="acLive"></div>'
    +'<div class="gh">Вращение тел</div><div class="kv" id="acSpin"></div>'
    +'<div class="nt">Допуски выбраны честно: они равны точности самих эталонных теорий, а не подогнаны под результат. «Жёлтый» пункт — не ошибка, а предупреждение или недоступная проверка; в итог он не входит.</div>';
+  pg.insertAdjacentHTML('beforeend',`<section id="acBHModel" aria-labelledby="acBHTitle">
+    <h3 class="gh" id="acBHTitle"></h3>
+    <div class="tgc ac-bh-fields">
+      <label for="acBHSelect" id="acBHLabel"></label>
+      <select id="acBHSelect" aria-describedby="acBHNote"><option value="schwarzschild"></option><option value="kerr"></option></select>
+      <div id="acBHSpinRow" hidden>
+        <label for="acBHSpin"><span id="acBHSpinLabel"></span> <output id="acBHSpinVal" for="acBHSpin"></output></label>
+        <input id="acBHSpin" type="range" min="0" max="0.95" step="0.01">
+      </div>
+      <p id="acBHNote" class="ac-bh-note"></p>
+    </div>
+  </section>`);
+  const bhSel=pg.querySelector('#acBHSelect'),bhSpin=pg.querySelector('#acBHSpin');
+  const bhSetting=id=>pg.querySelector('#'+id);
+  function bhSyncSetting(){
+    const kerr=BH_PREF.model==='kerr';
+    bhSetting('acBHTitle').textContent=mediaText('Модель чёрной дыры','Black hole model');
+    bhSetting('acBHLabel').textContent=mediaText('Модель в разделе «Симуляция»','Model used in Simulations');
+    bhSel.options[0].textContent=mediaText('Шварцшильд (прежняя)','Schwarzschild (original)');
+    bhSel.options[1].textContent=mediaText('Керр','Kerr');
+    bhSel.value=BH_PREF.model;
+    bhSetting('acBHSpinRow').hidden=!kerr;
+    bhSpin.disabled=!kerr;
+    bhSpin.value=String(BH_PREF.spin);
+    bhSetting('acBHSpinLabel').textContent=mediaText('Спин чёрной дыры a*','Black hole spin a*');
+    bhSetting('acBHSpinVal').value=BH_PREF.spin.toFixed(2);
+    bhSetting('acBHNote').textContent=kerr
+      ?mediaText('Спин меняет изгиб света и положение внутреннего края тонкого диска. Свечение диска условное.','Spin affects light bending and the thin disk’s inner edge. Disk emission is illustrative.')
+      :mediaText('Приближённый изгиб света вокруг невращающейся чёрной дыры.','Approximate light bending around a non-rotating black hole.');
+  }
+  bhSel.onchange=()=>{BH_PREF.model=bhSel.value==='kerr'?'kerr':'schwarzschild';bhSaveModel();bhSyncSetting();};
+  bhSpin.oninput=()=>{BH_PREF.spin=bhKerrParameters(bhSpin.valueAsNumber).a;bhSyncSetting();};
+  bhSpin.onchange=bhSaveModel;
+  new MutationObserver(bhSyncSetting).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  bhSyncSetting();
   document.body.appendChild(pg);
   const $a=id=>pg.querySelector('#'+id);
   $a('assetUpdate').onclick=updateMedia;
