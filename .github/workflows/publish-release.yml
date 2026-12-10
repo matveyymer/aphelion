@@ -1,0 +1,124 @@
+name: Публикация релиза
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_commit:
+        description: Полный SHA коммита в main с готовыми сборками
+        type: string
+        required: true
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-release.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aphelion-github-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # The push condition only bootstraps the first, already built release.
+    # Later releases require Run workflow and an explicit commit SHA.
+    if: ${{ github.repository == 'matveyymer/aphelion' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '1d6c5eb5b990e24687959bd6b59090142a07cb00') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_SHA: ${{ inputs.build_commit || '1d6c5eb5b990e24687959bd6b59090142a07cb00' }}
+    steps:
+      - name: Проверить сборки и опубликовать релиз
+        shell: bash
+        run: |
+          set -euo pipefail
+          die() { printf '%s\n' "$*" >&2; exit 1; }
+          [[ "$BUILD_SHA" =~ ^[a-f0-9]{40}$ ]] || die "Нужен полный SHA коммита."
+          case "$(gh api "repos/$GH_REPO/compare/$BUILD_SHA...main" --jq '.status')" in
+            ahead|identical) ;;
+            *) die "Коммит не входит в main." ;;
+          esac
+
+          read_file() {
+            gh api "repos/$GH_REPO/contents/$1?ref=$2" --jq '.content' | base64 -d
+          }
+          version="$(read_file www/version.json "$BUILD_SHA" | jq -er '.v | select(type == "number" and . >= 1 and floor == .)')"
+          [[ "$version" =~ ^[1-9][0-9]*$ ]] || die "Некорректный номер версии."
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            die "Релиз $tag уже существует. Проверьте Releases, включая черновики."
+          fi
+          if tagged="$(gh api "repos/$GH_REPO/commits/$tag" --jq '.sha' 2>/dev/null)"; then
+            [[ "$tagged" == "$BUILD_SHA" ]] || die "Тег $tag указывает на другой коммит."
+          fi
+
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir "$work/release"
+          fetch_build() {
+            local workflow="$1" artifact="$2" dest="$3" run
+            run="$(gh api --method GET "repos/$GH_REPO/actions/workflows/$workflow/runs" \
+              -f branch=main -f event=push -f status=success -f head_sha="$BUILD_SHA" -f per_page=20 \
+              --jq ".workflow_runs | map(select(.head_sha == \"$BUILD_SHA\" and .event == \"push\" and .head_branch == \"main\" and .conclusion == \"success\")) | .[0].id // empty")"
+            [[ "$run" =~ ^[0-9]+$ ]] || die "Нет успешной сборки $workflow для $BUILD_SHA."
+            echo "$artifact: run $run"
+            gh run download "$run" --name "$artifact" --dir "$dest"
+          }
+          fetch_build build-android.yml Aphelion-android-debug "$work/android"
+          fetch_build build-ios.yml Aphelion-ios-unsigned "$work/ios"
+          fetch_build build-windows.yml Aphelion-windows "$work/windows"
+
+          mapfile -d '' apk < <(find "$work/android" -type f -name app-debug.apk -print0)
+          mapfile -d '' ipa < <(find "$work/ios" -type f -name Aphelion-unsigned.ipa -print0)
+          mapfile -d '' installer < <(find "$work/windows" -type f -iname '*.exe' ! -iname aphelion.exe -print0)
+          mapfile -d '' portable < <(find "$work/windows" -type f -iname aphelion.exe -print0)
+          for n in "${#apk[@]}" "${#ipa[@]}" "${#installer[@]}" "${#portable[@]}"; do
+            [[ "$n" == 1 ]] || die "Неполный или неоднозначный набор файлов сборки."
+          done
+          unzip -tq "${apk[0]}"
+          unzip -tq "${ipa[0]}"
+          unzip -Z1 "${apk[0]}" > "$work/apk-files"
+          unzip -Z1 "${ipa[0]}" > "$work/ipa-files"
+          grep -qx 'AndroidManifest.xml' "$work/apk-files" || die "В APK нет манифеста."
+          grep -qx 'Payload/App.app/Info.plist' "$work/ipa-files" || die "В IPA нет приложения."
+          for exe in "${installer[0]}" "${portable[0]}"; do
+            [[ "$(head -c 2 "$exe")" == MZ ]] || die "Некорректный файл .exe."
+          done
+
+          out="$work/release"
+          cp "${apk[0]}" "$out/Aphelion-android-debug.apk"
+          cp "${ipa[0]}" "$out/Aphelion-ios-unsigned.ipa"
+          cp "${installer[0]}" "$out/Aphelion-windows-installer.exe"
+          cp "${portable[0]}" "$out/Aphelion-windows-portable.exe"
+          (cd "$out" && sha256sum -- Aphelion-* > SHA256SUMS.txt)
+
+          {
+            echo '## Что нового'
+            echo
+            read_file www/changelog.json "$BUILD_SHA" | jq -er --arg v "$version" \
+              '.[$v].ru | select(type == "array" and length > 0) | .[] | "- " + .'
+            printf '\n%s\n\n' '## Установка'
+            echo '- **Android:** тестовый APK (debug).'
+            echo '- **iPhone:** IPA без подписи. Перед установкой её нужно подписать.'
+            echo '- **Windows:** установщик и портативный EXE.'
+            echo
+            echo 'Контрольные суммы файлов: `SHA256SUMS.txt`.'
+          } > "$work/notes.md"
+
+          latest=false
+          main_version="$(read_file www/version.json main | jq -er '.v')"
+          if [[ "$version" == "$main_version" ]]; then latest=true; fi
+
+          # Upload to a draft, then publish only after checking every asset.
+          gh release create "$tag" --target "$BUILD_SHA" --draft --title "Aphelion $tag" \
+            --notes-file "$work/notes.md" "$out"/*
+          (cd "$out" && printf '%s\n' * | LC_ALL=C sort) > "$work/expected-assets"
+          gh release view "$tag" --json assets --jq '.assets[].name' | LC_ALL=C sort > "$work/actual-assets"
+          diff -u "$work/expected-assets" "$work/actual-assets"
+          gh release edit "$tag" --draft=false --latest="$latest"
+          gh release view "$tag" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"
