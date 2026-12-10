@@ -106,14 +106,29 @@ function renderInfo(b){
   if(b.gallery){h+='<div class="rgal"><div class="rgh">'+mediaText('Первые снимки телескопа','First images from the telescope')+'</div><div class="rgs">';
     for(const g of b.gallery)h+='<figure><img src="'+g.u+'" alt="'+mediaText(g.ru,g.en)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest(\'figure\').classList.add(\'bad\')"><figcaption><b>'+mediaText(g.ru,g.en)+'</b><span>'+mediaText(g.dr,g.de)+'</span></figcaption></figure>';
     h+='</div><div class="rgc">NASA, STScI, Caltech/IPAC · '+mediaText('снимки загружаются из интернета','images load from the internet')+'</div></div>';}
+  if(b.psrRadio)h+='<p id="psrModeNote" style="font-size:12px;opacity:.78"></p>';
   h+='<div class="object-actions"><button id="bmbtn" data-bm="'+b.id+'">'+(isBM(b.id)?'★ В закладках':'☆ В закладки')+'</button>';
+  if(b.psrRadio)h+='<button id="psrModeBtn" type="button" aria-describedby="psrModeNote"></button>';
   if(MODEL_IDS.has(b.id))h+='<button id="nasaOpen" aria-label="'+mediaText('Рассмотреть 3D-модель NASA','Explore NASA 3D model')+'">'+mediaText('3D-модель','3D model')+'</button>';
   h+='</div>';
   info.innerHTML=h;
+  const psrModeBtn=info.querySelector('#psrModeBtn');
+  if(psrModeBtn){
+    const sync=()=>{
+      const art=pulsarDisplayMode(b)==='art';
+      psrModeBtn.textContent=art?mediaText('Показать радиосхему','Show radio-beam diagram'):mediaText('Показать плазменный образ','Show plasma artwork');
+      info.querySelector('#psrModeNote').textContent=art
+        ?mediaText('Плазменный образ: кольцо и вихри на фиксированной оси — художественная визуализация.','Plasma artwork: an illustrative ring and vortices on a fixed axis.')
+        :mediaText('Радиосхема: условный цвет показывает, куда направлены лучи.','Radio-beam diagram: false colour shows the beam directions.');
+    };
+    psrModeBtn.onclick=()=>{setPulsarDisplayMode(pulsarDisplayMode(b)==='art'?'radio':'art');sync();};
+    sync();
+  }
   const nasaOpen=info.querySelector('#nasaOpen');if(nasaOpen){nasaOpen.hidden=!GFX.models;nasaOpen.onclick=()=>showNasaModel(b);}
   setInfoOpen(false);infoAvail(true);
 }
 function focusPpa(b){
+  if(b.psrRadio&&pulsarDisplayMode(b)==='art')return Math.min(W*.161,H*.126)/b.r;
   if(GFX.models&&b.id==='voyager1')return KM_AU*1000*Math.min(W,H)*.032;
   if(!b.isCraft){const px=b.fixed?120:(b.rings?Math.min(78,H*.12):Math.min(110,Math.max(70,H*.16)));return px/b.r;}
   if(b.mode==='moon'||b.mode==='lag')return Math.min(W,H)*.28/(b.aAU||b.off);

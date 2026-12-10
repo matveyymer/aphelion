@@ -164,6 +164,28 @@ test('neutron-star visuals use measured periods without assigning radio cones to
   assert.ok(pulsarZoom(7)<pulsarZoom(12));
 });
 
+test('pulsar plasma artwork has a fixed axis and an independent rotating flow',()=>{
+  const storage=new Map();
+  const {pulsarDisplayMode,setPulsarDisplayMode,pulsarArtFrame}=runInNewContext(
+    section("let PSR_DISPLAY=", "const PSR_ART_CACHE=")+'\n({pulsarDisplayMode,setPulsarDisplayMode,pulsarArtFrame})',
+    {localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}}
+  );
+  const star={psrRadio:true},quiet={psrRadio:false},p=.808;
+  assert.equal(pulsarDisplayMode(star),'art');
+  assert.equal(pulsarDisplayMode(quiet),'radio');
+  const a=pulsarArtFrame(0,p),b=pulsarArtFrame(p/3,p),c=pulsarArtFrame(p,p),d=pulsarArtFrame(p*5,p);
+  assert.equal(a.tilt,b.tilt);assert.equal(a.tilt,c.tilt);
+  assert.notEqual(a.turn,b.turn);assert.equal(a.turn,c.turn);
+  assert.notEqual(c.flow,a.flow);assert.equal(c.swirl,2*c.flow);
+  assert.deepEqual(d,a);
+  setPulsarDisplayMode('radio');
+  assert.equal(pulsarDisplayMode(star),'radio');
+  assert.equal(storage.get('aph_psr_display'),'radio');
+  setPulsarDisplayMode('art');
+  assert.equal(pulsarDisplayMode(star),'art');
+  assert.equal(pulsarDisplayMode(quiet),'radio');
+});
+
 test('inline scripts parse',()=>{
   for(const [i,part] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
     new Script(part[1],{filename:'index.html inline script '+i});
