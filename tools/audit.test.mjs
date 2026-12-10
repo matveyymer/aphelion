@@ -200,6 +200,71 @@ test('the artistic cloud does not replace the lighthouse or appear on RX J1856',
   assert.deepEqual(calls,['radio']);
 });
 
+test('3D orbit camera is orthonormal through the poles and hits only its visible sphere',()=>{
+  const {orbit3dBasis,orbit3dNearHit,canOrbit3D}=runInNewContext(
+    section('function canOrbit3D(', 'let orbit3dDialog=')+'\n({orbit3dBasis,orbit3dNearHit,canOrbit3D})');
+  const dot=(a,b)=>a.reduce((z,x,i)=>z+x*b[i],0);
+  for(const [yaw,pitch] of [[0,0],[.6,Math.PI/2],[1.4,1.7],[-.8,-Math.PI/2]]){
+    const {view,right,up}=orbit3dBasis(yaw,pitch);
+    for(const a of [view,right,up])assert.ok(Math.abs(Math.hypot(...a)-1)<1e-12);
+    assert.ok(Math.max(Math.abs(dot(right,view)),Math.abs(dot(up,view)),Math.abs(dot(right,up)))<1e-12);
+  }
+  assert.deepEqual(Array.from(orbit3dNearHit(0,0,3)),[0,0,1]);
+  assert.equal(orbit3dNearHit(2,0,3),null);
+  assert.equal(canOrbit3D({cat:'moon',rkm:1500}),true);
+  assert.equal(canOrbit3D({cat:'star',rkm:12,ns:true}),false);
+  assert.equal(canOrbit3D({cat:'craft',isCraft:true,rkm:1}),false);
+});
+
+test('the nearby galaxy layer separates catalogue stars from non-stars and preserves distance',()=>{
+  const {galaxy197EclToGal,galaxy197Catalogue}=runInNewContext(
+    section('const MW197_ROT=', 'function openGalaxyMap(')+'\n({galaxy197EclToGal,galaxy197Catalogue})',
+    {OBL:23.439291*Math.PI/180,LY_AU:63241.077});
+  const p=[.5,-3.5,2.25],v=galaxy197EclToGal(p);
+  assert.ok(Math.abs(Math.hypot(...p)-Math.hypot(...v))<1e-8);
+  const list=galaxy197Catalogue([
+    {cat:'star',mode:'static',P3:[0,0,4*63241.077],id:'star-a'},
+    {cat:'star',mode:'static',P3:[NaN,0,0],id:'missing'},
+    {cat:'moon',mode:'static',P3:[0,0,1],id:'moon'},
+    {cat:'star',mode:'static',P3:[0,0,0],id:'origin'},
+  ]);
+  assert.equal(list.length,1);
+  assert.equal(list[0].o.id,'star-a');
+  assert.ok(Math.abs(list[0].d-4)<1e-8);
+});
+
+test('Canvas shadow direction for a textured exoplanet follows its host, not the Sun',()=>{
+  const src=section('function canvasSphereLight(', 'function drawSphere(')
+    +section('function hostStar(', '// Поддержание гало-орбиты')
+    +'\n({canvasSphereLight,hostStar})';
+  const {canvasSphereLight,hostStar}=runInNewContext(src);
+  const star={cat:'star',pos:[10,6],z:0};
+  const planet={cat:'planet',parent:star,pos:[10,7],z:0};
+  const moon={cat:'moon',parent:planet,pos:[10,8],z:0};
+  assert.equal(hostStar(planet),star);
+  assert.equal(hostStar(moon),star);
+  assert.ok(Math.abs(canvasSphereLight(planet).dx)<1e-12);
+  assert.equal(canvasSphereLight(planet).dy,1);
+  assert.equal(canvasSphereLight({pos:[10,7],z:0}).dx<0,true);
+});
+
+test('accuracy passport follows active overrides and distinguishes massive and test bodies',()=>{
+  const orbit=runInNewContext(section('function apPassportOrbit(', 'const AP_PASSPORT_MODE_TEXT=')+'\napPassportOrbit');
+  const delta=runInNewContext(section('function apPassportDelta(', 'function apPassportAxis(')+'\napPassportDelta');
+  const body={id:'voyager1',mode:'craft'}, engine={gm:[0,1e-12]},index={voyager1:0,earth:1};
+  const tracks={voyager1:{first:20,step:1,states:[[],[]],solution:'Horizons'}};
+  assert.equal(orbit(body,20,{tracks,index,engine}).kind,'track');
+  assert.equal(orbit(body,25,{tracks,index,engine}).kind,'blend');
+  assert.equal(orbit(body,40,{tracks,index,engine}).kind,'mainTest');
+  assert.equal(orbit({id:'earth'},20,{index,engine,ephemerisUsed:true,ephemeris:{source:'DE440',bodies:{earth:[1]}}}).init,'DE440');
+  const subs=[{sats:[{id:'europa'},{id:'proxb'}],e:{gm:[1,2e-12,0]},host:{name:'Jupiter'}}];
+  assert.equal(orbit({id:'europa'},20,{subs}).kind,'satMass');
+  assert.equal(orbit({id:'proxb'},20,{subs}).kind,'satTest');
+  assert.equal(orbit({id:'rxj1856',mode:'static'},20,{}).kind,'static');
+  assert.equal(delta([0,0,0],[1,0,0]),149597870.7);
+  assert.equal(delta([0,0,0],[NaN,0,0]),null);
+});
+
 test('inline scripts parse',()=>{
   for(const [i,part] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
     new Script(part[1],{filename:'index.html inline script '+i});

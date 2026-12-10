@@ -89,7 +89,8 @@ body.mus #menubtn,body.mus #tools,body.mus #title,body.mus #clock,body.mus #info
 #cmp canvas{width:100%;height:240px;display:block}
 #cmp .res{font-size:14px;margin-top:10px;line-height:1.45;opacity:.9}
 #cmp .x{position:absolute;top:12px;right:14px}
-#info .object-actions{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+#info .object-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;margin-top:12px}
+#info .v197-object-actions{padding-top:8px;border-top:1px solid rgba(128,153,184,.20)}
 #info .object-actions button{min-width:0;padding:6px clamp(8px,3vw,18px);min-height:40px;border-radius:999px;font:500 15px var(--f-body);background:rgba(255,255,255,.12);color:inherit;border:0;cursor:pointer}
 #bmbtn.on{background:var(--tint);color:#111}
 #nasaOpen{margin-left:auto}

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=196;
+window.__V=197;
 (function(){
   const trialKey='aph_boot_trial',goodKey='aph_ota_ok';
   try {
@@ -144,7 +144,8 @@ body.mus #menubtn,body.mus #tools,body.mus #title,body.mus #clock,body.mus #info
 #cmp canvas{width:100%;height:240px;display:block}
 #cmp .res{font-size:14px;margin-top:10px;line-height:1.45;opacity:.9}
 #cmp .x{position:absolute;top:12px;right:14px}
-#info .object-actions{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+#info .object-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;margin-top:12px}
+#info .v197-object-actions{padding-top:8px;border-top:1px solid rgba(128,153,184,.20)}
 #info .object-actions button{min-width:0;padding:6px clamp(8px,3vw,18px);min-height:40px;border-radius:999px;font:500 15px var(--f-body);background:rgba(255,255,255,.12);color:inherit;border:0;cursor:pointer}
 #bmbtn.on{background:var(--tint);color:#111}
 #nasaOpen{margin-left:auto}
@@ -1097,7 +1098,7 @@ body.model-view :is(#top,#info,#rail,#tools,#cmp,#cap,#sbtog-dummy){display:none
   <div id="title" class="panel"><h1>Солнечная система</h1><div class="sub" id="viewsub">Вид сверху. Колесо — масштаб, перетаскивание — сдвиг.</div></div>
   <div id="clock" class="panel"><span id="date"></span></div>
   <div id="topr"><button id="infobtn" class="panel" hidden>ⓘ О планете</button><button id="evOpen" class="panel" aria-haspopup="dialog" aria-label="Космические события"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v5m10-5v5M3 11h18m-13 5h4"/></svg></button><button id="topsea" class="panel" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button><button id="menubtn" class="panel" aria-label="Меню" aria-expanded="false">⋯</button></div>
-  <div id="tools" class="panel" hidden><button id="tourbtn">Экскурсия</button><label id="tiltl" class="tl">Наклон<input id="tiltr" type="range" min="0" max="90" value="0"></label><button id="sidebtn">Вид сбоку</button><button id="trbtn" class="on">Следы</button><button id="cmpbtn">Сравнение размеров</button><button id="hidebtn" hidden>Скрыть интерфейс</button></div>
+  <div id="tools" class="panel" hidden><button id="tourbtn">Экскурсия</button><label id="tiltl" class="tl">Наклон<input id="tiltr" type="range" min="0" max="90" value="0"></label><button id="sidebtn">Вид сбоку</button><button id="trbtn" class="on">Следы</button><button id="cmpbtn">Сравнение размеров</button><button id="galaxyMapBtn" type="button" aria-haspopup="dialog">Млечный Путь</button><button id="hidebtn" hidden>Скрыть интерфейс</button></div>
 </div>
 <div id="cap" class="panel" hidden></div>
 <div id="cmp" class="panel" hidden></div>
@@ -1278,6 +1279,10 @@ function buildTex(b){
 (function next(i){if(GL||i>=BODIES.length)return;buildTex(BODIES[i]);setTimeout(()=>next(i+1),0);})(0);
 
 // ---- Рисование сферы с вращением, затенением и атмосферой ----
+function canvasSphereLight(b){
+  const v=lightView(b),plane=Math.hypot(v[0],v[1]);
+  return plane>1e-7?{dx:v[0]/plane,dy:-v[1]/plane,front:v[2]}:{dx:0,dy:0,front:v[2]};
+}
 function drawSphere(b,x,y,R){
   const tex=b.tex;
   if(b.glow&&R>8){
@@ -1293,12 +1298,16 @@ function drawSphere(b,x,y,R){
   const lg=ctx.createRadialGradient(x,y,R*.5,x,y,R);
   lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(1,b.fixed?'rgba(120,30,0,.35)':'rgba(0,0,0,.5)');
   ctx.fillStyle=lg;ctx.fillRect(x-R,y-R,2*R,2*R);
-  if(!b.fixed){
-    // тень: ночная сторона обращена от Солнца
-    const L=Math.hypot(b.pos[0],b.pos[1])||1,dx=-b.pos[0]/L,dy=b.pos[1]/L;
-    const sg=ctx.createLinearGradient(x+dx*R,y+dy*R,x-dx*R,y-dy*R);
-    sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(.45,'rgba(0,0,0,0)');sg.addColorStop(.72,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,.93)');
-    ctx.fillStyle=sg;ctx.fillRect(x-R,y-R,2*R,2*R);
+  if(!b.fixed&&b.cat!=='star'){
+    // Canvas approximation: projected star direction matches the WebGL renderer.
+    const l=canvasSphereLight(b);
+    if(l.dx||l.dy){
+      const sg=ctx.createLinearGradient(x+l.dx*R,y+l.dy*R,x-l.dx*R,y-l.dy*R);
+      sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(.45,'rgba(0,0,0,0)');sg.addColorStop(.72,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,.93)');
+      ctx.fillStyle=sg;ctx.fillRect(x-R,y-R,2*R,2*R);
+    }else if(l.front<-.5){
+      ctx.fillStyle='rgba(0,0,0,.86)';ctx.fillRect(x-R,y-R,2*R,2*R);
+    }
   }
   ctx.restore();
 }
@@ -4113,8 +4122,15 @@ function renderInfo(b){
   h+='<div class="object-actions"><button id="bmbtn" data-bm="'+b.id+'">'+(isBM(b.id)?'★ В закладках':'☆ В закладки')+'</button>';
   if(b.psrRadio)h+='<button id="psrModeBtn" type="button" aria-describedby="psrModeNote"></button>';
   if(MODEL_IDS.has(b.id))h+='<button id="nasaOpen" aria-label="'+mediaText('Рассмотреть 3D-модель NASA','Explore NASA 3D model')+'">'+mediaText('3D-модель','3D model')+'</button>';
+  h+='</div><div class="object-actions v197-object-actions">';
+  h+='<button id="accuracyPassportBtn" type="button" aria-haspopup="dialog">'+mediaText('Паспорт точности','Accuracy passport')+'</button>';
+  if(canOrbit3D(b))
+    h+='<button id="orbit3DBtn" type="button" aria-haspopup="dialog">'+mediaText('3D-облёт','Orbit in 3D')+'</button>';
   h+='</div>';
   info.innerHTML=h;
+  info.querySelector('#accuracyPassportBtn').onclick=e=>{e.currentTarget.focus({preventScroll:true});openAccuracyPassport(b);};
+  const orbit3DBtn=info.querySelector('#orbit3DBtn');
+  if(orbit3DBtn)orbit3DBtn.onclick=e=>{e.currentTarget.focus({preventScroll:true});openOrbit3D(b);};
   const psrModeBtn=info.querySelector('#psrModeBtn');
   if(psrModeBtn){
     const sync=()=>{
@@ -4457,6 +4473,7 @@ function setMenu(o){vis(toolsEl,o);menuBtn.setAttribute('aria-expanded',o?'true'
 menuBtn.onclick=()=>setMenu(toolsEl.hidden);
 document.addEventListener('pointerdown',e=>{if(!toolsEl.hidden&&!e.target.closest('#tools,#menubtn'))setMenu(false);});
 for(const id of ['tourbtn','sidebtn','hidebtn'])$(id).addEventListener('click',()=>setMenu(false));
+$('galaxyMapBtn').onclick=()=>{setMenu(false);menuBtn.focus({preventScroll:true});openGalaxyMap();};
 
 // Горячие клавиши (компьютер): / или Ctrl+K — поиск, M — музыка, Home — вся система, Esc — закрыть, T — экскурсия, S — вид сбоку
 addEventListener('keydown',e=>{
@@ -5086,6 +5103,8 @@ html.rm #welcome .whero .o,html.rm #welcome .wbody>*{animation:none}
   window.showWelcome=()=>{step=0;ov.hidden=false;render();};
   if(seen!=='1')setTimeout(()=>window.showWelcome(),350);
 })();
+
+Object.assign(I18N.en,{'Млечный Путь':'Milky Way','Паспорт точности':'Accuracy passport','3D-облёт':'Orbit in 3D'});
 // ===== Фоновая музыка: 6 генеративных космических треков (Web Audio), запускается кнопкой =====
 const MUS={ctx:null,master:null,fx:null,cur:null,idx:0,on:false,paused:false,auto:null};
 const mtof=m=>440*Math.pow(2,(m-69)/12);
@@ -7687,6 +7706,681 @@ I18N_SUB.push(['Экзопланета: ','Exoplanet: '],['Расстояние 
 {const _TR=TR;TR=function(s){if(LANG==='ru'||typeof s!=='string'||!s)return s;const t=s.trim(),d=I18N.en;if(t&&d[t]!==undefined)return s.replace(t,d[t]);let r=s;for(let i=0;i<I18N_SUB.length;i++){const a=I18N_SUB[i][0];if(r.indexOf(a)>=0)r=r.split(a).join(I18N_SUB[i][1]);}return _TR(r);};}
 I18N_SUB.push(['горячая каменная','hot rocky'],['комета Галлея',"Halley's Comet"],['комета Туттля',"Tuttle's comet"],['астероид 2003 EH1','asteroid 2003 EH1']);I18N_SUB.sort((a,b)=>b[0].length-a[0].length);
 Object.assign(I18N.en,{'Белый карлик':'White dwarf','Спутник Эриды':'Moon of Eris','Спутник Хаумеа':'Moon of Haumea'});
+// ---- v197: per-body accuracy passport ----
+// Classification follows placeAll(): spacecraft track or edge blend is the last
+// position override, then local systems / main N-body, then catalogue models.
+function apPassportOrbit(b,d,s){
+  const id=b.id,track=s.tracks?.[id];
+  const out=(kind,detail='',init='')=>({kind,detail,init});
+  if(track&&Array.isArray(track.states)&&track.states.length>=2&&Number.isFinite(track.first)&&track.step>0){
+    const last=track.first+track.step*(track.states.length-1);
+    if(d>=track.first&&d<=last)return out('track',track.solution||'JPL Horizons');
+    if(d>track.first-7&&d<last+7)return out('blend',track.solution||'JPL Horizons');
+  }
+  if(id==='sun'||b.fixed)return out('origin');
+  if(s.binary&&(s.binary.A?.id===id||s.binary.B?.id===id))return out('binary');
+  for(const q of s.subs||[]){
+    const k=q.sats.findIndex(o=>o.id===id);
+    if(k>=0){
+      const gm=q.e?.gm?.[k+1],init=id==='moon'&&s.lunar?'DE440s':'';
+      return out(gm>0?'satMass':gm===0?'satTest':'satUnknown',q.host?.name||'',init);
+    }
+  }
+  const k=s.index?.[id],gm=k===undefined?undefined:s.engine?.gm?.[k];
+  if(k!==undefined&&Number.isFinite(gm)){
+    const init=s.ephemerisUsed&&s.ephemeris?.bodies?.[id]?(s.ephemeris.solutions?.[id]||s.ephemeris.source||'JPL'):'';
+    const hosts=(s.subs||[]).some(q=>q.helio&&q.host?.id===id);
+    if(b.mode==='lag')return out('lagNbody','',init);
+    return out(gm>0?'mainMass':'mainTest',hosts?'centreCorrection':'',init);
+  }
+  if((s.starIds||[]).includes(id))return out('star');
+  if(b.mode==='kep'||b.Lr!==undefined)return out('kepler');
+  if(b.mode==='moon')return out('moonElements',b.parent?.name||'');
+  if(b.mode==='lag')return out('lagApprox');
+  if(b.mode==='bin')return out('binaryElements');
+  if(b.mode==='fixed')return out('radial');
+  if(b.mode==='static')return out('static');
+  return out('unknown');
+}
+const AP_PASSPORT_MODE_TEXT={
+  track:['JPL Horizons: интерполяция траектории','JPL Horizons: interpolated trajectory'],
+  blend:['Переход от трека Horizons к расчётной модели','Blend between the Horizons track and the calculated model'],
+  origin:['Начало гелиоцентрической системы координат','Origin of the heliocentric coordinate system'],
+  binary:['Отдельная двухтельная подсистема Альфы Центавра','Separate Alpha Centauri two-body subsystem'],
+  satMass:['Локальная N-body: массивное тело','Local N-body: massive body'],
+  satTest:['Локальная N-body: пробное тело (GM = 0)','Local N-body: test body (GM = 0)'],
+  satUnknown:['Локальная N-body: масса не определена','Local N-body: mass undetermined'],
+  mainMass:['N-body Солнечной системы: массивное тело','Solar System N-body: massive body'],
+  mainTest:['N-body Солнечной системы: пробное тело (GM = 0)','Solar System N-body: test body (GM = 0)'],
+  lagNbody:['Пробное тело в N-body; модель коррекций у L1/L2','N-body test body; modelled station-keeping near L1/L2'],
+  star:['Отдельная N-body модель окрестных звёзд','Separate nearby-star N-body model'],
+  kepler:['Приближённая орбита по элементам','Approximate orbit from elements'],
+  moonElements:['Аналитическая орбита относительно родителя','Analytic orbit relative to parent'],
+  lagApprox:['Приближённая траектория у точки Лагранжа','Approximate path near a Lagrange point'],
+  binaryElements:['Аналитическая орбита двойной звезды','Analytic binary orbit'],
+  radial:['Радиальное приближение','Radial approximation'],
+  static:['Неподвижная точка каталога в этой модели','Fixed catalogue point in this model'],
+  unknown:['Источник не определён','Source not determined']
+};
+// Horizons jup365_merged; geometric, Jupiter center 500@599, ECLIPJ2000,
+// ICRF; AU, 2026-Jan-01 and 02 00:00 TDB. Used only for validation,
+// never as inputs to placeObj or the live solver.
+const AP_JUPITER_DATES=[2461041.5,2461042.5];
+const AP_JUPITER_CHECK={
+  io:[[.002481204857655842,-.001345564381596492,-.00001316300073474396],[-.002797235129007528,.0002846570091410227,-.00002933154677459559]],
+  europa:[[.0005518136355495705,-.004475513211863257,-.0001276109045920362],[.004208761435952551,.001430573569080878,.0001330005194254134]],
+  ganymede:[[.006763975676560433,-.002298529012984709,.00001018737015835592],[.006086325259602214,.003749859381194295,.0002313746572098249]],
+  callisto:[[.00006945938950932687,.01256119740932390,.0003940643301920179],[-.004568385020347098,.01174098292790093,.0003058874599665301]]
+};
+const AP_MOON_CHECK=[.0009647578994045626,.002201875129333777,.0002122555367574619];
+function apPassportDelta(a,b){
+  if(!a||!b||a.length<3||b.length<3||![...a.slice(0,3),...b.slice(0,3)].every(Number.isFinite))return null;
+  return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])*149597870.7;
+}
+function apPassportAxis(b,tr){
+  const id=b.id;
+  if(b.isCraft)return tr('Измеренная ориентация аппарата в карте не моделируется.','Measured spacecraft attitude is not modelled in the map.');
+  if(b.ns)return tr('Период взят из наблюдений; наклон и направление лучей иллюстративные.','Observed spin period; the tilt and beam geometry are illustrative.');
+  if(id==='mercury'&&SPC.m)return tr('Ось приближена сглаженной нормалью его рассчитанной орбиты.','The axis is approximated by the smoothed normal of its calculated orbit.');
+  if(id==='moon')return tr('Приближение состояния Кассини; синхронное вращение.','Cassini-state approximation; synchronous spin.');
+  if(SPS.ax[id])return tr('Полюс J2000 и расчётная прецессия; не полная модель ориентации.','J2000 pole with modelled precession, not a full orientation solution.');
+  if(PB[id]||['sun','venus','ceres'].includes(id))return tr('Направление полюса задано для J2000.','The pole direction is defined for J2000.');
+  if(AXN[id]&&b.parent&&b.mode==='moon')return tr('Ось взята от родительского тела, а не измерена отдельно.','The parent body’s pole is used, not a separately measured pole.');
+  if(AXN[id])return tr('Ось приближена нормалью орбиты.','The axis is approximated by the orbital normal.');
+  return tr('В отрисовке используется условная ось.','Rendering uses an illustrative axis.');
+}
+function apPassportLighting(b,tr){
+  if(b.cat==='star')return tr('Собственное свечение звезды.','Self-emitting star.');
+  if(b.isCraft||!b.rkm)return tr('Показана модель или метка, а не проверенная карта света на поверхности.','Displays a model or marker, not a validated surface-light map.');
+  const s=hostStar(b),host=s?TR(s.name):tr('Солнце','Sun');
+  const notes=[];
+  if(!GLOK)notes.push(tr('Без WebGL текстурный режим использует приближённую 2D-тень; однотонный круг не рассчитывает свет.','Without WebGL the textured renderer uses an approximate 2D shadow; a flat marker has no directional lighting.'));
+  if(b.exo)notes.push(tr('Учитывается один источник, без полной модели освещения системы.','One light source is used, not a full multiple-star lighting model.'));
+  return tr('Источник направленного света: ','Directional light source: ')+host+'. '+notes.join(' ');
+}
+let apReferenceTracks=null;
+function apPackagedHorizons(){
+  // Same-origin, bundled asset only, not a live request to Horizons.
+  if(!apReferenceTracks)apReferenceTracks=fetch('ephem/horizons.json').then(r=>r.ok?r.json():null).then(j=>ephValid(j)&&j.source==='JPL Horizons'?j:null).catch(()=>null);
+  return apReferenceTracks;
+}
+async function apPassportChecks(b,d,tr){
+  const make=(title,detail,rows)=>({title,detail,rows});
+  const id=b.id;
+  const date=(jd)=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10);
+  if(AP_JUPITER_CHECK[id]&&b.parent?.id==='jupiter'){
+    const rows=AP_JUPITER_DATES.map((jd,i)=>{
+      // Run the same analytic seed function on a detached body. The displayed
+      // N-body state has a history that this snapshot does not reconstruct.
+      const copy={...b,parent:{id:'jupiter',pos:[0,0],z:0}};
+      placeObj(copy,jd-2451545);
+      return [date(jd),apPassportDelta([...copy.pos,copy.z||0],AP_JUPITER_CHECK[id][i])];
+    });
+    return make(tr('Стартовая орбита ↔ JPL Horizons','Seed orbit vs JPL Horizons'),tr('JUP365, относительно центра Юпитера. Это расхождение начальной аналитической орбиты на двух датах, не ошибка текущего N-body кадра.','JUP365, relative to Jupiter’s centre. This is the analytic seed’s difference at two epochs, not an error for the current N-body frame.'),rows);
+  }
+  if(id==='moon'){
+    // The separate DE440s file covers the same state and frame as this DE441 fixture.
+    const p=lunarState(LUNAR,AP_JUPITER_DATES[0]-2451545)?.[0],km=apPassportDelta(p,AP_MOON_CHECK);
+    if(km!==null)return make(tr('Положение в эфемеридах: DE440s ↔ Horizons DE441','Ephemeris position: DE440s vs Horizons DE441'),tr('Относительно центра Земли. Сравнение двух решений JPL, не ошибка текущего кадра.','Relative to Earth’s centre. A comparison of two JPL solutions, not a current-frame error.'),[[date(AP_JUPITER_DATES[0]),km]]);
+  }
+  if(b.Lr!==undefined&&!b.fixed){
+    const data=await apPackagedHorizons(),ref=data?.bodies?.[id];
+    if(ref){
+      const target=Number.isFinite(d)?d:0;
+      const indices=data.epochs.map((t,i)=>[Math.abs(t-target),i]).sort((a,b)=>a[0]-b[0]).slice(0,2).sort((a,b)=>a[1]-b[1]);
+      const rows=indices.map((pair)=>{
+        const i=pair[1],epoch=data.epochs[i],copy={...b};
+        place(copy,epoch);
+        return [date(epoch+2451545),apPassportDelta([...copy.pos,copy.z||0],ref[i])];
+      });
+      return make(tr('Элементы Стэндиша ↔ JPL Horizons','Standish elements vs JPL Horizons'),tr('Гелиоцентрические векторы, эклиптика J2000. Проверяется запасная стартовая модель относительно соответствующей точки JPL (для Земли — барицентр Земля–Луна), не текущий N-body кадр.','Heliocentric vectors, J2000 ecliptic. The fallback seed is compared to the matching JPL point (the Earth–Moon barycentre for Earth), not to the current N-body frame.'),rows);
+    }
+  }
+  if(CRAFT_EPH?.[id])return make(tr('Независимого эталона нет','No independent reference'),tr('В пределах трека приложение использует сами данные Horizons; совпадение с ними не было бы независимой проверкой.','Within coverage the app uses Horizons data itself; matching those input points is not an independent check.'),[]);
+  return make(tr('Эталонные векторы не включены','Reference vectors are not bundled'),tr('Для этого объекта нет контрольных дат с независимым эталоном. Число в километрах не выводится.','No independent reference epochs are bundled for this object. No kilometre error is reported.'),[]);
+}
+let apPassportDialog=null;
+function openAccuracyPassport(body){
+  if(!body||apPassportDialog?.isConnected)return;
+  const tr=(ru,en)=>document.documentElement.lang==='en'?en:ru,lang=tr('ru','en');
+  const prior=document.activeElement,d=typeof tsim==='number'?tsim:dayNow();
+  if(!document.getElementById('apAccuracyPassportStyle')){
+    const style=document.createElement('style');style.id='apAccuracyPassportStyle';
+    style.textContent=`
+#apAccuracyPassport{box-sizing:border-box;width:min(92vw,38rem);max-height:85vh;max-height:85dvh;padding:0;overflow:auto;color:#eef3ff;background:#111824;border:1px solid #637fa366;border-radius:1.15rem;box-shadow:0 18px 80px #0009;font:inherit}
+#apAccuracyPassport::backdrop{background:#030711b8;backdrop-filter:blur(5px)}
+#apAccuracyPassport header{display:flex;align-items:flex-start;justify-content:space-between;gap:.9rem;padding:1.06rem 1rem .3rem}
+#apAccuracyPassport h2,#apAccuracyPassport h3,#apAccuracyPassport p{margin:0}
+#apAccuracyPassport h2{font-size:1.08rem}
+#apAccuracyPassport h3{font-size:.91rem}
+#apAccuracyPassport .ap-ident{color:#91b9e8;margin-top:.22rem;font-size:.84rem}
+#apAccuracyPassport .ap-close{flex:none;min-width:44px;min-height:44px;padding:.45rem .6rem;border:1px solid #91b9e850;background:#1c2940;color:#eef3ff;border-radius:.65rem;font:inherit;cursor:pointer}
+#apAccuracyPassport .ap-list{display:grid;gap:.6rem;margin:0;padding:.55rem 1rem 1rem}
+#apAccuracyPassport .ap-section{background:#1d2940;border-radius:.65rem;padding:.67rem .74rem;min-width:0;overflow-wrap:anywhere}
+#apAccuracyPassport .ap-section p{font-size:.85rem;line-height:1.45;margin-top:.26rem;color:#d0dcf2}
+#apAccuracyPassport table{width:100%;border-collapse:collapse;margin:.5rem 0 0;font-size:.84rem} #apAccuracyPassport td,#apAccuracyPassport th{text-align:left;padding:.35rem .25rem;border-top:1px solid #91b9e850} #apAccuracyPassport th{color:#a4c9f3} #apAccuracyPassport td:last-child{font-variant-numeric:tabular-nums}
+#apAccuracyPassport a{color:#a4c9ff;display:inline-block;margin-top:.5rem} #apAccuracyPassport :focus-visible{outline:2px solid #a4c9ff;outline-offset:2px}
+`;
+    document.head.appendChild(style);
+  }
+  const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+  const modal=node('dialog');modal.id='apAccuracyPassport';modal.setAttribute('aria-labelledby','apAccuracyPassportTitle');apPassportDialog=modal;
+  const header=node('header'),titles=node('div'),title=node('h2',tr('Паспорт точности','Accuracy passport'));
+  title.id='apAccuracyPassportTitle';titles.append(title,node('p',TR(body.name),'ap-ident'));
+  const close=node('button',tr('Закрыть','Close'),'ap-close');close.type='button';header.append(titles,close);
+  const list=node('div',undefined,'ap-list');
+  const section=(heading,copy)=>{const box=node('section',undefined,'ap-section');box.append(node('h3',heading));if(copy)box.append(node('p',copy));list.append(box);return box;};
+  const orbit=apPassportOrbit(body,d,{tracks:CRAFT_EPH,binary:NBS.bin,subs:NBS.subs,index:NBS.idx,engine:NBS.eng,ephemerisUsed:NBS.eph,ephemeris:EPH,starIds:STD.e?STD.ids:[],lunar:Boolean(lunarState(LUNAR,d))});
+  const label=tr(...AP_PASSPORT_MODE_TEXT[orbit.kind]);
+  const txt=orbit.detail==='centreCorrection'?tr('Положение центра уточняется относительно барицентра подсистемы спутников.','The centre is corrected relative to its satellite subsystem barycentre.'):orbit.detail;
+  let extra=orbit.init?' '+tr('Эфемериды задают начальное состояние: ','Ephemerides seed the initial state: ')+orbit.init+'.':'';
+  if(!extra&&['mainMass','mainTest','satMass','satTest'].includes(orbit.kind))extra=' '+tr('Начальные условия взяты из орбитальной модели, а не из готового трека.','Initial conditions come from an orbital model, not a ready-made track.');
+  section(tr('Движение сейчас','Current motion'),label+'.'+(txt?' '+txt:'')+extra);
+  section(tr('Ось вращения','Spin axis'),apPassportAxis(body,tr));
+  section(tr('Освещение','Lighting'),apPassportLighting(body,tr));
+  const refs=section(tr('Контрольные даты','Reference epochs'),tr('Подготавливаю сравнение…','Preparing comparison…'));refs.setAttribute('aria-live','polite');
+  modal.append(header,list);document.body.append(modal);
+  const finish=()=>{window.removeEventListener('keydown',esc,true);if(apPassportDialog===modal)apPassportDialog=null;modal.remove();if(prior?.isConnected)prior.focus({preventScroll:true});};
+  const dismiss=()=>{if(modal.open&&typeof modal.close==='function')modal.close();else finish();};
+  const esc=e=>{if(e.key==='Escape'&&modal.isConnected){e.preventDefault();e.stopImmediatePropagation();dismiss();}};
+  close.addEventListener('click',dismiss);modal.addEventListener('close',finish,{once:true});
+  modal.addEventListener('cancel',e=>{e.preventDefault();dismiss();});window.addEventListener('keydown',esc,true);
+  if(typeof modal.showModal==='function')modal.showModal();else{modal.setAttribute('open','');modal.setAttribute('role','dialog');modal.style.position='fixed';modal.style.zIndex='99999';modal.style.inset='0';}
+  close.focus({preventScroll:true});
+  apPassportChecks(body,d,tr).then(({title,detail,rows})=>{
+    if(!modal.isConnected)return;
+    refs.replaceChildren(node('h3',title),node('p',detail));
+    const counted=rows.filter(([,km])=>Number.isFinite(km));
+    if(!counted.length)return;
+    const table=node('table'),head=node('thead'),h=node('tr'),bd=node('tbody');
+    for(const text of [tr('Дата (TDB)','Date (TDB)'),tr('Расхождение','Difference')]){const th=node('th',text);th.scope='col';h.append(th);}
+    head.append(h);table.append(head,bd);
+    for(const [date,km] of counted){
+      const row=node('tr'),display=km===0?'0':km<.001?'< 0.001':new Intl.NumberFormat(lang,{maximumFractionDigits:km<1?3:1}).format(km);
+      row.append(node('td',date),node('td',display+' '+tr('км','km')));bd.append(row);
+    }
+    const a=node('a',tr('Источник: JPL Horizons','Source: JPL Horizons'));a.href='https://ssd.jpl.nasa.gov/horizons/';a.target='_blank';a.rel='noopener';
+    refs.append(table,a);
+  }).catch(()=>{if(modal.isConnected)refs.replaceChildren(node('h3',tr('Контрольные даты','Reference epochs')),node('p',tr('Эталон недоступен.','Reference unavailable.')));});
+}
+// Body-centred perspective camera. Does not write to the map camera or simulation clock.
+function canOrbit3D(b){
+  return !!(b&&!b.isCraft&&!b.ns&&Number.isFinite(b.rkm)&&b.rkm>0
+    &&['planet','moon','dwarf','exo','star'].includes(b.cat));
+}
+const orbit3dDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const orbit3dCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const orbit3dNorm=(a,f=[0,0,1])=>{const n=Math.hypot(...a);return n>1e-16?a.map(v=>v/n):f;};
+const orbit3dWrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function orbit3dBasis(yaw,pitch){
+  const c=Math.cos(pitch),s=Math.sin(pitch),a=Math.cos(yaw),b=Math.sin(yaw);
+  const view=[c*a,c*b,s],right=[-b,a,0];
+  return {view,right,up:orbit3dCross(view,right)};
+}
+function orbit3dNearHit(x,y,d){
+  // Ray from (0,0,d) in camera coordinates; x,y are slopes relative to the focal length.
+  const r=1/Math.hypot(x,y,1),z=-r,proj=d*z,det=proj*proj+1-d*d;
+  if(det<0)return null;
+  const k=(-proj-Math.sqrt(det))*r;
+  return [k*x,k*y,d-k];
+}
+let orbit3dDialog=null;
+function openOrbit3D(body){
+  if(!canOrbit3D(body))return false;
+  if(orbit3dDialog){orbit3dDialog.close();return false;}
+  const L=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+  const host=hostStar(body)||byId.sun;
+  const own=body.id in POLE||['sun','venus','moon','ceres'].includes(body.id);
+  const modeled=!!AXN[body.id];
+  const pole=orbit3dNorm(AXN[body.id]||[0,0,1]);
+  const e1=orbit3dNorm(orbit3dCross(pole,Math.abs(pole[2])>.9998?[0,1,0]:[0,0,1]),[1,0,0]);
+  const e2=orbit3dCross(pole,e1);
+  const star=body.cat==='star',hasFile=TEXFILES.includes(body.id);
+  function light(){
+    if(star)return [0,0,1];
+    const a=host?.P3||host?.p3,b=body.P3||body.p3;
+    return a?.length===3&&b?.length===3?orbit3dNorm(a.map((v,i)=>v-b[i])):[1,0,0];
+  }
+
+  const dl=document.createElement('dialog');
+  dl.className='aphelion-orbit3d';dl.setAttribute('aria-labelledby','orbit3d-title');
+  const style=document.createElement('style');
+  style.textContent=`
+.aphelion-orbit3d{position:fixed;inset:0;margin:auto;box-sizing:border-box;border:1px solid #3e557188;border-radius:18px;width:min(100%,1060px);height:min(100dvh,870px);max-width:100vw;max-height:100dvh;background:#090e18;color:#eef4ff;padding:0;overflow:hidden;color-scheme:dark;box-shadow:0 18px 75px #0009}
+.aphelion-orbit3d[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.aphelion-orbit3d::backdrop{background:#02050ae6}
+.aphelion-orbit3d :is(header,footer){background:#0d1625;padding:12px 15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.aphelion-orbit3d header{justify-content:space-between;padding-top:max(12px,env(safe-area-inset-top))}
+.aphelion-orbit3d footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.aphelion-orbit3d h2{font-size:clamp(16px,3.6vw,22px);line-height:1.15;margin:0 0 2px}
+.aphelion-orbit3d p{margin:0;color:#aabbd1;font-size:12px;line-height:1.35}
+.aphelion-orbit3d button{background:#172845;color:#eef4ff;border:1px solid #3d5983;border-radius:10px;min-width:42px;min-height:42px;padding:5px 10px;cursor:pointer;touch-action:manipulation;font:inherit;font-size:13px}
+.aphelion-orbit3d button:focus-visible,.aphelion-orbit3d-stage:focus-visible{outline:2px solid #91d6ff;outline-offset:-2px}
+.aphelion-orbit3d-stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#111f37,#050910 65%,#04070d);min-height:0;touch-action:none;cursor:grab}
+.aphelion-orbit3d-stage:active{cursor:grabbing}
+.aphelion-orbit3d-stage canvas{width:100%;height:100%;display:block}
+.aphelion-orbit3d-mark{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #8bccff;border-radius:50%;width:23px;height:23px;display:grid;place-items:center;background:#031017e6;color:#b8e6ff;font:600 12px system-ui}
+.aphelion-orbit3d-mark[hidden]{display:none}
+.aphelion-orbit3d-help{flex:1 0 min(100%,260px)}
+@media(max-width:650px){.aphelion-orbit3d{border-radius:0;border:0}.aphelion-orbit3d :is(header,footer){padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}}
+`;
+  const header=document.createElement('header'),titleBlock=document.createElement('div');
+  const title=document.createElement('h2');title.id='orbit3d-title';title.textContent=L('3D-облёт · ','3D orbit · ')+TR(body.name);
+  const source=document.createElement('p');
+  source.textContent=(star?L('Собственное свечение','Self-luminous surface'):
+    L('Источник света: ','Light source: ')+TR(host?.name||L('Солнце','Sun')))+' · '+
+    (own?L('ось из модели Aphelion','axis from Aphelion model'):modeled?L('приближённая ось родительского тела','approximate parent-body axis'):L('ось неизвестна','axis unavailable'));
+  titleBlock.append(title,source);
+  function button(text,label,act){
+    const x=document.createElement('button');x.type='button';x.textContent=text;
+    if(label)x.setAttribute('aria-label',label);x.onclick=act;return x;
+  }
+  const closeBtn=button(L('К карте','Back'),L('Вернуться к карте','Return to map'),close);
+  closeBtn.id='orbit3d-close';
+  header.append(titleBlock,closeBtn);
+  const stage=document.createElement('div');stage.className='aphelion-orbit3d-stage';
+  stage.id='orbit3d-stage';stage.tabIndex=0;stage.setAttribute('aria-label',L('Область 3D-камеры','3D camera viewport'));
+  let canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');stage.append(canvas);
+  const north=document.createElement('span'),south=document.createElement('span');
+  for(const [p,t] of [[north,L('С','N')],[south,L('Ю','S')]]){
+    p.className='aphelion-orbit3d-mark';p.textContent=t;p.hidden=true;p.setAttribute('aria-hidden','true');stage.append(p);
+  }
+  const footer=document.createElement('footer'),notes=document.createElement('p');notes.className='aphelion-orbit3d-help';
+  const hint=L('Потяните для облёта · щипок или +/− для зума. Сферическая модель, без рельефа и колец.',
+    'Drag to orbit · pinch or +/− to zoom. Spherical model, no terrain or rings.');
+  let fallback=false,photo=false;
+  notes.textContent=hint;
+  footer.append(button('−',L('Отдалить','Zoom out'),()=>zoom(1.18)),button('+',L('Приблизить','Zoom in'),()=>zoom(1/1.18)),
+    button(L('Сброс','Reset'),null,reset));
+  if(modeled)footer.append(button(L('Север','North'),L('Вид над северным полюсом','View above north pole'),()=>overPole(1)),
+    button(L('Юг','South'),L('Вид над южным полюсом','View above south pole'),()=>overPole(-1)));
+  footer.append(notes);
+  dl.append(style,header,stage,footer);
+  const restore=document.activeElement;
+  document.body.append(dl);
+  orbit3dDialog=dl;
+  let closed=false,raf=0,busy=false,changed=true,lastDraw=-Infinity;
+  let yaw=0,pitch=0,distance=3.55;
+  const pointers=new Map();
+  let renderer=orbit3dGPU(canvas);
+  if(!renderer){fallback=true;canvas.remove();canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');stage.prepend(canvas);renderer=orbit3dCPU(canvas);}
+  if(!renderer){notes.textContent=L('Не удалось запустить рендерер.','The renderer could not start.');}
+  function updateNote(){
+    notes.textContent=(fallback?L('Лёгкий режим · ','Lightweight mode · '):'')+
+      (photo?L('Карта поверхности из приложения. ','Uses the app’s surface map. '):L('Условная поверхность. ','Illustrative surface. '))+hint;
+  }
+  function dirty(){changed=true;}
+  function zoom(f){distance=Math.min(19,Math.max(1.28,distance*f));dirty();}
+  function turn(dx,dy){yaw=orbit3dWrap(yaw-dx*.010);pitch=orbit3dWrap(pitch+dy*.010);dirty();}
+  function reset(){const q=light();yaw=(star?0:Math.atan2(q[1],q[0]))+.73;pitch=.29;distance=3.55;dirty();}
+  function overPole(sign){
+    yaw=Math.atan2(pole[1]*sign,pole[0]*sign);pitch=Math.asin(Math.max(-1,Math.min(1,pole[2]*sign)));dirty();
+  }
+  function orbitPoint(p,b,w,h,f){
+    const depth=orbit3dDot(p,b.view),persp=distance-depth;
+    return {x:w/2+f*orbit3dDot(p,b.right)/persp,y:h/2-f*orbit3dDot(p,b.up)/persp,visible:distance*depth>1.01};
+  }
+  function paint(now){
+    if(closed)return;
+    raf=requestAnimationFrame(paint);
+    if(!renderer||now-lastDraw<24||!changed&&now-lastDraw<550)return;
+    changed=false;lastDraw=now;
+    const w=stage.clientWidth,h=stage.clientHeight;if(w<2||h<2){changed=true;return;}
+    const scl=Math.min(window.devicePixelRatio||1,fallback?1:1.7,(fallback?365:1120)/Math.max(w,h));
+    const sw=Math.max(2,Math.round(w*scl)),sh=Math.max(2,Math.round(h*scl)),f=Math.min(w,h)*.94;
+    if(canvas.width!==sw||canvas.height!==sh){canvas.width=sw;canvas.height=sh;}
+    const b=orbit3dBasis(yaw,pitch);
+    renderer.draw({sw,sh,f:f*scl,dist:distance,b,pole,e1,e2,light:light(),spin:spinOf(body),
+      star,color:body.gp?.c2||[.58,.67,.8],base:body.gp?.c1||[.21,.29,.42],
+      atm:atmOf(body,body.gp)});
+    for(const [mark,axis] of [[north,pole],[south,pole.map(x=>-x)]]){
+      const p=orbitPoint(axis,b,w,h,f);
+      mark.hidden=!modeled||!p.visible||p.x<14||p.y<14||p.x>w-14||p.y>h-14;
+      if(!mark.hidden){mark.style.left=p.x+'px';mark.style.top=p.y+'px';}
+    }
+  }
+  function eventKey(ev){
+    if(closed)return;
+    if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();close();return;}
+    if(ev.altKey||ev.metaKey||ev.ctrlKey)return;
+    const actions={ArrowLeft:()=>turn(-18,0),ArrowRight:()=>turn(18,0),ArrowUp:()=>turn(0,-18),ArrowDown:()=>turn(0,18),
+      '+':()=>zoom(1/1.18),'=':()=>zoom(1/1.18),'-':()=>zoom(1.18),'0':reset};
+    if(actions[ev.key]){ev.preventDefault();ev.stopImmediatePropagation();actions[ev.key]();}
+    else if(ev.key!=='Tab')ev.stopImmediatePropagation(); // no map fly shortcuts while orbiting
+  }
+  function pointerDown(ev){
+    if(ev.pointerType==='mouse'&&ev.button!==0)return;
+    ev.preventDefault();stage.focus({preventScroll:true});
+    try{stage.setPointerCapture(ev.pointerId);}catch(_){}
+    pointers.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  }
+  function pointerMove(ev){
+    const prev=pointers.get(ev.pointerId);if(!prev)return;
+    const q=[ev.clientX,ev.clientY];pointers.set(ev.pointerId,q);
+    if(pointers.size===1){turn(q[0]-prev[0],q[1]-prev[1]);return;}
+    const other=[...pointers].find(([id])=>id!==ev.pointerId)?.[1];if(!other)return;
+    const a=Math.hypot(prev[0]-other[0],prev[1]-other[1]),b=Math.hypot(q[0]-other[0],q[1]-other[1]);
+    if(a>8&&b>8)zoom(a/b);
+  }
+  const pointerEnd=ev=>pointers.delete(ev.pointerId);
+  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(ev,pointerEnd);
+  stage.addEventListener('wheel',ev=>{ev.preventDefault();zoom(Math.exp(Math.max(-.28,Math.min(.28,ev.deltaY*.0018))));},{passive:false});
+  window.addEventListener('keydown',eventKey,true);
+  window.addEventListener('resize',dirty);
+  dl.addEventListener('cancel',ev=>{ev.preventDefault();close();});
+  dl.addEventListener('close',close);
+  canvas.addEventListener('webglcontextlost',ev=>{ev.preventDefault();close();},{once:true});
+  try{dl.showModal();}catch(_){dl.setAttribute('open','');}
+  closeBtn.focus({preventScroll:true});reset();updateNote();raf=requestAnimationFrame(paint);
+  if(hasFile&&renderer){
+    busy=true;
+    // mediaImage validates and loads bundled/cached assets only; no new external downloads.
+    mediaImage('tex/'+body.id+'.jpg').then(im=>{
+      if(closed||!busy)return;
+      photo=renderer.texture(im);updateNote();dirty();
+    }).catch(()=>{});
+  }
+  function close(){
+    if(closed)return;closed=true;busy=false;cancelAnimationFrame(raf);
+    window.removeEventListener('keydown',eventKey,true);window.removeEventListener('resize',dirty);
+    if(dl.open&&typeof dl.close==='function')dl.close();dl.remove();
+    renderer?.dispose();orbit3dDialog=null;
+    if(restore?.isConnected&&restore.getClientRects().length)restore.focus({preventScroll:true});
+    else if(typeof infobtn!=='undefined'&&!infobtn.hidden)infobtn.focus({preventScroll:true});
+  }
+  return true;
+}
+
+function orbit3dGPU(canvas){
+  let gl,program,buffer,tex;
+  try{
+    gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:false});
+    if(!gl)return null;
+    const compile=(kind,code)=>{
+      const shader=gl.createShader(kind);gl.shaderSource(shader,code);gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){gl.deleteShader(shader);throw Error('orbit shader');}
+      return shader;
+    };
+    const v=compile(gl.VERTEX_SHADER,`#version 300 es
+    in vec2 px; void main(){gl_Position=vec4(px,0.,1.);}`);
+    const f=compile(gl.FRAGMENT_SHADER,`#version 300 es
+    precision highp float;
+    out vec4 color;
+    uniform vec2 uSize;
+    uniform float uF,uD,uSpin;
+    uniform vec3 uRight,uUp,uView,uPole,uE1,uE2,uLight,uC,uDark;
+    uniform vec4 uAtmos;
+    uniform int uStar,uPhoto;
+    uniform sampler2D uMap;
+    const float PI=3.14159265;
+    void main(){
+      vec2 p=(gl_FragCoord.xy-uSize*.5)/uF;
+      vec3 ray=normalize(vec3(p,-1.));
+      float a=ray.z*uD,det=a*a+1.-uD*uD;
+      if(det<=0.){
+        float impact=uD*length(ray.xy);
+        float t=1.-smoothstep(1.,1.+max(.001,uAtmos.a),impact);
+        float side=clamp(.4+dot(normalize(ray.x*uRight+ray.y*uUp+vec3(.0001)),uLight),.07,1.);
+        color=vec4(uAtmos.rgb*t*side,t*.5);return;
+      }
+      float k=-a-sqrt(det);
+      vec3 near=vec3(0.,0.,uD)+ray*k;
+      vec3 n=normalize(uRight*near.x+uUp*near.y+uView*near.z);
+      float lat=clamp(dot(n,uPole),-1.,1.);
+      float lon=atan(dot(n,uE2),dot(n,uE1))-uSpin;
+      float latA=asin(lat),br=.46+.2*sin(latA*23.+1.4*sin(lon*5.))+.16*sin(lon*9.+latA*12.)+.08*cos(lon*23.-latA*9.);
+      vec2 uv=vec2(fract(lon/(PI*2.)+.5),.5-latA/PI);
+      vec3 base=uPhoto==1?texture(uMap,uv).rgb:mix(uDark,uC,clamp(br,0.,1.));
+      float shade=.024+.975*pow(max(0.,dot(n,uLight)),.67);
+      if(uStar==1){shade=.56+.44*pow(max(0.,dot(n,-(ray.x*uRight+ray.y*uUp+ray.z*uView))),.53);base=mix(base,vec3(1.,.91,.78),.36);}
+      vec3 lit=base*shade;
+      float x=clamp(det/max(fwidth(det),.00001),0.,1.);
+      color=vec4(clamp(lit,0.,1.),x);
+    }`);
+    program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);gl.deleteShader(v);gl.deleteShader(f);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('orbit link');
+    buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const px=gl.getAttribLocation(program,'px');
+    gl.enableVertexAttribArray(px);gl.vertexAttribPointer(px,2,gl.FLOAT,false,0,0);
+    const U={};for(const key of ['uSize','uF','uD','uSpin','uRight','uUp','uView','uPole','uE1','uE2','uLight','uC','uDark','uAtmos','uStar','uPhoto','uMap'])U[key]=gl.getUniformLocation(program,key);
+    tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([120,140,162,255]));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    let photo=false;
+    return {
+      texture(im){try{
+        gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+        photo=gl.getError()===gl.NO_ERROR;return photo;
+      }catch(_){photo=false;return false;}},
+      draw(o){
+        gl.viewport(0,0,o.sw,o.sh);gl.useProgram(program);
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.uniform1i(U.uMap,0);gl.uniform1i(U.uPhoto,photo?1:0);gl.uniform1i(U.uStar,o.star?1:0);
+        gl.uniform2f(U.uSize,o.sw,o.sh);gl.uniform1f(U.uF,o.f);gl.uniform1f(U.uD,o.dist);gl.uniform1f(U.uSpin,o.spin);
+        gl.uniform3fv(U.uRight,o.b.right);gl.uniform3fv(U.uUp,o.b.up);gl.uniform3fv(U.uView,o.b.view);
+        gl.uniform3fv(U.uPole,o.pole);gl.uniform3fv(U.uE1,o.e1);gl.uniform3fv(U.uE2,o.e2);gl.uniform3fv(U.uLight,o.light);
+        gl.uniform3fv(U.uC,o.color);gl.uniform3fv(U.uDark,o.base);gl.uniform4fv(U.uAtmos,o.atm);
+        gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      },
+      dispose(){gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();}
+    };
+  }catch(_){
+    if(gl){if(tex)gl.deleteTexture(tex);if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);}
+    return null;
+  }
+}
+function orbit3dCPU(canvas){
+  const c=canvas.getContext('2d');if(!c)return null;
+  let atlas=null,buf=null;
+  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  return{
+    texture(im){try{
+      const tile=document.createElement('canvas');tile.width=512;tile.height=256;
+      const a=tile.getContext('2d',{willReadFrequently:true});a.drawImage(im,0,0,512,256);
+      atlas=a.getImageData(0,0,512,256).data;return true;
+    }catch(_){return false;}},
+    draw(o){
+      if(!buf||buf.width!==o.sw||buf.height!==o.sh)buf=c.createImageData(o.sw,o.sh);
+      const dst=buf.data;dst.fill(0);
+      const nx=o.sw/2,ny=o.sh/2,r=o.f/Math.sqrt(o.dist*o.dist-1)+1;
+      const x0=Math.max(0,Math.floor(nx-r)),x1=Math.min(o.sw,Math.ceil(nx+r)),y0=Math.max(0,Math.floor(ny-r)),y1=Math.min(o.sh,Math.ceil(ny+r));
+      const B=o.b;
+      // Work in camera coordinates and rotate the few fixed vectors rather than every ray.
+      const project=a=>[orbit3dDot(a,B.right),orbit3dDot(a,B.up),orbit3dDot(a,B.view)];
+      const N=project(o.pole),E=project(o.e1),F=project(o.e2),L=project(o.light);
+      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+        const p=orbit3dNearHit((x+.5-nx)/o.f,(ny-y-.5)/o.f,o.dist);
+        if(!p)continue;
+        const lat=clamp(orbit3dDot(p,N),-1,1),lng=Math.atan2(orbit3dDot(p,F),orbit3dDot(p,E))-o.spin;
+        const ul=lng/(Math.PI*2)+.5,u=ul-Math.floor(ul),v=.5-Math.asin(lat)/Math.PI,ix=(y*o.sw+x)*4;
+        const near=o.star?(.55+.45*Math.sqrt(Math.max(0,p[2]))):.024+.975*Math.pow(Math.max(0,orbit3dDot(p,L)),.67);
+        if(atlas){
+          const i=(clamp(Math.floor(v*256),0,255)*512+Math.floor(u*512))*4;
+          for(let k=0;k<3;k++)dst[ix+k]=atlas[i+k]*near;
+        }else{
+          const d=clamp(.46+.20*Math.sin(Math.asin(lat)*23+1.4*Math.sin(lng*5))+.15*Math.sin(lng*9+lat*12),0,1);
+          for(let k=0;k<3;k++)dst[ix+k]=(o.base[k]*(1-d)+o.color[k]*d)*near*255;
+        }
+        dst[ix+3]=255;
+      }
+      c.putImageData(buf,0,0);
+    },
+    dispose(){atlas=null;buf=null;}
+  };
+}
+// Galaxy overview, not a dynamics model. ESA Hipparcos Vol. 1 §1.5.3 gives
+// the J2000 equatorial → Galactic rotation. Invert the app's obliquity first.
+// https://www.cosmos.esa.int/documents/532822/552851/vol1_all.pdf#page=136
+const MW197_ROT=[
+  [-.0548755604,-.8734370902,-.4838350155],
+  [ .4941094279,-.4448296300, .7469822445],
+  [-.8676661490,-.1980763734, .4559837762]
+];
+const MW197_RADIUS=50e3,MW197_SUN=26e3;
+// Rounded orientation distances: NASA (the apparent disk edge is not sharp).
+// https://science.nasa.gov/asset/hubble/milky-way-compared-to-galaxy-leda-1313424-artists-concept/
+// https://science.nasa.gov/asset/hubble/compassscale-annotated-image-of-the-center-of-the-milky-way/
+// https://science.nasa.gov/asset/webb/milky-way-center-meerkat-and-webb-labeled/
+function galaxy197EclToGal(position,obliquity=OBL){
+  const [x,y,z]=position,c=Math.cos(obliquity),s=Math.sin(obliquity);
+  const j=y*c-z*s,k=y*s+z*c;
+  return MW197_ROT.map(r=>r[0]*x+r[1]*j+r[2]*k);
+}
+function galaxy197Catalogue(objects){
+  return objects.filter(o=>o.cat==='star'&&['static','bin'].includes(o.mode)&&!o.parent&&!o.isCraft)
+    .map(o=>{
+      const p=Array.isArray(o.P3)&&o.P3.length===3&&o.P3.every(Number.isFinite)&&Math.hypot(...o.P3)>0?o.P3:o.p3;
+      if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||Math.hypot(...p)===0)return null;
+      const [x,y,z]=galaxy197EclToGal(p.map(n=>n/LY_AU));
+      return {o,x,y,z,d:Math.hypot(x,y,z)};
+    }).filter(Boolean).sort((a,b)=>a.d-b.d);
+}
+function openGalaxyMap(){
+  if(document.getElementById('mw197'))return;
+  const tr=(ru,en)=>typeof mediaText==='function'?mediaText(ru,en):ru;
+  const lang=document.documentElement.lang==='en'?'en':'ru';
+  const fmt=(n,m=0)=>Number(n).toLocaleString(lang==='en'?'en-US':'ru-RU',{maximumFractionDigits:m});
+  const ly=tr('св. лет','ly'), signed=n=>(n>0?'+':'')+fmt(n,2);
+  const catalogue=galaxy197Catalogue(OBJS),previous=document.activeElement;
+  const d=document.createElement('dialog');
+  d.id='mw197';d.setAttribute('aria-labelledby','mw197title');d.setAttribute('aria-describedby','mw197desc');
+  d.style.cssText='width:min(94vw,760px);max-width:94vw;max-height:92dvh;box-sizing:border-box;margin:auto;padding:0;border:1px solid #344b69;border-radius:18px;background:#0c1421;color:#eef5ff;overflow:auto;color-scheme:dark;';
+  d.innerHTML='<style>#mw197::backdrop{background:rgba(2,5,11,.82)}#mw197 .mw-pad{padding:clamp(12px,3vw,20px)}#mw197 .mw-title,#mw197 .mw-controls,#mw197 .mw-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#mw197 .mw-title{justify-content:space-between}#mw197 h2{font-size:clamp(20px,4vw,25px);margin:0}#mw197 p{margin:8px 0;line-height:1.35;color:#bdcce1;font-size:13px}#mw197 button,#mw197 select{min-height:38px;max-width:100%;color:#e6f0ff;background:#172638;border:1px solid #405a7a;border-radius:9px;padding:5px 9px;font:inherit;font-size:13px}#mw197 button[aria-pressed=true]{background:#213f65;border-color:#8cbbff}#mw197 button:focus-visible,#mw197 select:focus-visible{outline:2px solid #9fe2ff;outline-offset:2px}#mw197 button:disabled{opacity:.45}#mw197 .mw-controls{margin:9px 0}#mw197 canvas{display:block;width:100%;height:clamp(220px,49dvh,475px);border-radius:12px;background:#050a13;box-shadow:0 0 0 1px #273951}#mw197 .mw-row{margin-top:10px}#mw197 .mw-row select{min-width:0;flex:1 1 180px}#mw197 .mw-info{min-height:1.35em}#mw197 [hidden]{display:none!important}#mw197 a{color:#9dccff}</style><div class="mw-pad"><div class="mw-title"><h2 id="mw197title"></h2><button type="button" data-mw="close" autofocus></button></div><p id="mw197desc"></p><div class="mw-controls" role="group" data-mw="layers"><button type="button" data-mw="solar"></button><button type="button" data-mw="near" aria-pressed="true"></button><button type="button" data-mw="galaxy" aria-pressed="false"></button><select data-mw="range"></select></div><canvas role="img"></canvas><div class="mw-row" data-mw="starrow"><select data-mw="star"></select><button type="button" data-mw="goto" disabled></button></div><p class="mw-info" data-mw="info" aria-live="polite"></p><p data-mw="legend"></p><p data-mw="source" hidden><a href="https://science.nasa.gov/svs/milky-way-anatomy/" target="_blank" rel="noopener noreferrer">NASA</a> · <a href="https://science.nasa.gov/asset/hubble/compassscale-annotated-image-of-the-center-of-the-milky-way/" target="_blank" rel="noopener noreferrer">Hubble</a></p></div>';
+  const el=k=>d.querySelector('[data-mw="'+k+'"]');
+  d.querySelector('h2').textContent=tr('Карта Млечного Пути','Milky Way map');
+  el('close').textContent=tr('Закрыть','Close');
+  el('solar').textContent=tr('Солнечная система','Solar System');
+  el('near').textContent=tr('Соседние звёзды','Nearby stars');
+  el('galaxy').textContent=tr('Галактика','Galaxy');
+  el('goto').textContent=tr('К звезде на карте','Show star on map');
+  el('layers').setAttribute('aria-label',tr('Слой карты','Map layer'));
+  el('range').setAttribute('aria-label',tr('Расстояние от Солнца','Distance from the Sun'));
+  el('star').setAttribute('aria-label',tr('Выбрать звезду на слое','Select a star in this layer'));
+  const option=(sel,value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;sel.append(o);};
+  for(const n of [15,50,150,500])option(el('range'),n,fmt(n)+' '+ly);
+  const canvas=d.querySelector('canvas'),cx=canvas.getContext('2d');
+  let layer='near',radius=15,selected='',shown=[],size=null,markers=[],obs;
+  const name=s=>typeof TR==='function'?TR(s):s;
+  const starInfo=s=>name(s.o.name)+' · ≈ '+fmt(s.d,2)+' '+ly+' · '+tr('Δz от Солнца','Δz from Sun')+' '+signed(s.z)+' '+ly;
+  function select(id,drawNow=true){
+    selected=shown.some(s=>s.o.id===id)?id:'';
+    el('star').value=selected;
+    el('goto').disabled=!selected;
+    el('info').textContent=selected?starInfo(shown.find(s=>s.o.id===selected)):
+      tr('Выбери звезду на карте или в списке.','Pick a star on the map or from the list.');
+    if(drawNow)draw();
+  }
+  function update(){
+    const local=layer==='near';
+    el('near').setAttribute('aria-pressed',String(local));el('galaxy').setAttribute('aria-pressed',String(!local));
+    el('range').hidden=el('starrow').hidden=!local;el('source').hidden=local;
+    d.querySelector('#mw197desc').textContent=local
+      ?tr('Соседи Солнца в проекции на плоскость Галактики.','The Sun’s neighbors projected onto the Galactic plane.')
+      :tr('Схема Галактики сверху: от нашего Солнца до её центра ≈ 26 000 световых лет.','Face-on galaxy sketch: about 26,000 light-years from our Sun to the center.');
+    canvas.setAttribute('aria-label',local
+      ?tr('Карта звёзд из каталога приложения в пределах '+fmt(radius)+' световых лет. Список под картой содержит все доступные точки.','App catalog stars within '+fmt(radius)+' light-years. The list below contains all points.')
+      :tr('Схематичный диск Млечного Пути с отметками Солнца и Стрельца A*.','Schematic Milky Way disk with markers for the Sun and Sagittarius A*.'));
+    el('legend').textContent=local
+      ?tr('Точки: звёзды из каталога Aphelion. Координаты приблизительные, это не полный каталог. Смещение по вертикали от Солнца указано отдельно; масштаб линейный.','Dots: stars from the Aphelion catalog. Approximate positions; this is not a complete census. Vertical offset from the Sun is listed separately; scale is linear.')
+      :tr('Диск, перемычка и рукава нарисованы условно. Отметка Стрелец A* указывает на центр, не запускает перелёт и не добавляет чёрную дыру в расчёт орбит.','Disk, bar and arms are illustrative. The Sagittarius A* marker locates the center; it does not launch a flight or add a black hole to the orbit solver.');
+    if(local){
+      shown=catalogue.filter(s=>s.d<=radius);
+      el('star').replaceChildren();option(el('star'),'',tr('Звезда · расстояние от Солнца','Star · distance from the Sun'));
+      for(const s of shown)option(el('star'),s.o.id,name(s.o.name)+' · '+fmt(s.d,2)+' '+ly);
+      select(selected,false);
+    }else el('info').textContent=tr('Диаметр условного диска ≈ 100 000 св. лет.','Illustrative disk diameter ≈ 100,000 light-years.');
+    draw();
+  }
+  function draw(){
+    if(!cx||!d.open)return;
+    const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;
+    if(w<4||h<4)return;
+    const dpr=Math.min(window.devicePixelRatio||1,2),dw=Math.round(w*dpr),dh=Math.round(h*dpr);
+    if(canvas.width!==dw||canvas.height!==dh){canvas.width=dw;canvas.height=dh;}
+    cx.setTransform(dw/w,0,0,dh/h,0,0);cx.clearRect(0,0,w,h);
+    const ox=w/2,oy=h/2,rr=Math.min(w,h)*.39,local=layer==='near',k=rr/(local?radius:MW197_RADIUS);
+    size={w,h};markers=[];
+    const point=(x,y,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,2*Math.PI);cx.fill();};
+    const line=(x,y,ex,ey,color)=>{cx.strokeStyle=color;cx.beginPath();cx.moveTo(x,y);cx.lineTo(ex,ey);cx.stroke();};
+    const label=(str,x,y,color='#c3d6ee',left=true)=>{
+      cx.font='11px system-ui,sans-serif';cx.textAlign=left?'left':'right';
+      cx.lineWidth=3;cx.strokeStyle='#050a13';cx.strokeText(str,x,y);
+      cx.fillStyle=color;cx.fillText(str,x,y);
+    };
+    cx.lineWidth=1;
+    if(local){
+      cx.lineWidth=1;cx.setLineDash([3,5]);
+      for(const f of [.25,.5,.75,1]){
+        cx.strokeStyle='#253952';cx.beginPath();cx.arc(ox,oy,rr*f,0,2*Math.PI);cx.stroke();
+      }
+      cx.setLineDash([]);
+      line(ox-rr,oy,ox+rr,oy,'#344a67');line(ox,oy-rr,ox,oy+rr,'#344a67');
+      label('ℓ = 0°',ox+rr-2,oy-6,'#98adc8',false);
+      label('ℓ = 90°',ox+7,oy-rr+10,'#98adc8');
+      for(const s of shown){
+        const x=ox+s.x*k,y=oy-s.y*k,active=s.o.id===selected;
+        markers.push({id:s.o.id,x,y});
+        const color=typeof s.o.color==='string'?s.o.color:'#9cc8fc';
+        if(active)point(x,y,7,'rgba(108,188,255,.30)');
+        point(x,y,active?4.2:2.9,color);
+      }
+      point(ox,oy,4,'#ffde90');label(tr('Солнце','Sun'),ox+7,oy+12,'#ffe6a9');
+      const active=shown.find(s=>s.o.id===selected);
+      if(active){
+        const x=ox+active.x*k,y=oy-active.y*k,raw=name(active.o.name);
+        const short=raw.length>23?raw.slice(0,22)+'…':raw;
+        label(short,x+(x>ox?-7:7),Math.max(15,y-8),'#d6efff',x<=ox);
+      }
+    }else{
+      const disk=cx.createRadialGradient(ox,oy,0,ox,oy,rr*1.05);
+      for(const [f,c] of [[0,'#dcc8a2'],[.08,'#6d5770'],[.19,'#2c3157'],[.54,'#172a4c'],[.80,'#101b33'],[1,'#050a13']])disk.addColorStop(f,c);
+      cx.fillStyle=disk;cx.fillRect(ox-rr*1.05,oy-rr*1.05,rr*2.1,rr*2.1);
+      // Deterministic sampled density for an illustrative barred disk, never catalog points.
+      let seed=87143;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      for(let i=0;i<2200;i++){
+        const a=rnd()*2*Math.PI,f=Math.sqrt(rnd()),b=f*f;
+        const angle=i%3?a:a*.12+(i%2)*Math.PI+1.38+Math.log(.18+b)*3.25;
+        const distance=rr*(i%3?f:.11+.86*b);
+        const alpha=(i%3?.13:.27)*(1-f*.66);
+        point(ox+Math.cos(angle)*distance,oy+Math.sin(angle)*distance,.35+rnd()*.68,'rgba(143,177,245,'+alpha+')');
+      }
+      cx.save();cx.translate(ox,oy);cx.rotate(-.42);
+      cx.fillStyle='rgba(255,218,172,.25)';cx.beginPath();cx.ellipse(0,0,rr*.18,rr*.045,0,0,2*Math.PI);cx.fill();cx.restore();
+      const sx=ox-MW197_SUN*k;
+      cx.setLineDash([3,4]);line(sx,oy,ox,oy,'rgba(199,190,164,.67)');cx.setLineDash([]);
+      point(sx,oy,4,'#ffda82');point(ox,oy,4,'#fff0da');
+      label(tr('Солнце','Sun'),Math.max(3,sx-8),oy-12,'#ffe6a9',sx<64);
+      label(tr('Стрелец A*','Sagittarius A*'),ox+7,oy+15,'#fff0da');
+    }
+    const scale=local?({15:5,50:10,150:50,500:100})[radius]:1e4;
+    const x0=13,y0=h-15,x1=x0+scale*k;
+    cx.lineWidth=1;line(x0,y0,x1,y0,'#c4d3e7');line(x0,y0-3,x0,y0+3,'#c4d3e7');line(x1,y0-3,x1,y0+3,'#c4d3e7');
+    label(fmt(scale)+' '+ly,x0,y0-6);
+  }
+  el('close').onclick=()=>d.close();
+  el('solar').onclick=()=>{d.close();if(typeof showDock==='function')showDock(null);goSystem(true);};
+  el('near').onclick=()=>{layer='near';update();};el('galaxy').onclick=()=>{layer='galaxy';update();};
+  el('range').onchange=()=>{radius=Number(el('range').value);update();};
+  el('star').onchange=()=>select(el('star').value);
+  el('goto').onclick=()=>{const s=shown.find(p=>p.o.id===selected);if(s){d.close();if(typeof showDock==='function')showDock(null);focusBody(s.o);}};
+  canvas.addEventListener('click',e=>{
+    if(layer!=='near'||!size)return;
+    const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    let best=null,min=13;
+    for(const p of markers){const dist=Math.hypot(p.x-x,p.y-y);if(dist<min){min=dist;best=p;}}
+    if(best)select(best.id);
+  });
+  // Keep the underlying map shortcuts from reacting to dialog controls.
+  d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();d.close();}});
+  d.addEventListener('close',()=>{if(obs)obs.disconnect();else window.removeEventListener('resize',draw);d.remove();if(previous?.isConnected)previous.focus();},{once:true});
+  document.body.append(d);d.showModal();
+  if(typeof ResizeObserver==='function'){obs=new ResizeObserver(draw);obs.observe(canvas);}else window.addEventListener('resize',draw);
+  update();
+}
 // Настоящие гало-орбиты вокруг L1/L2 (численное решение ограниченной задачи трёх тел, метод Ньютона по периодической орбите): таблицы состояния за период, интерполяция Эрмита.
 function HALOT(){return HALO_C||(HALO_C={"L2a":{"T":3.0900702778397995,"N":96,"d":[0.011125605,0.0,0.0035,0.0,-0.010503256,0.0,0.01112079,-0.000337868,0.003494772,-0.000299024,-0.010483378,-0.00032474,0.011106374,-0.000674457,0.003479103,-0.000596247,-0.010423819,-0.000648654,0.011082444,-0.001008493,0.003453032,-0.000889878,-0.010324808,-0.000970916,0.011049144,-0.001338712,0.003416626,-0.001178156,-0.01018672,-0.001290707,0.011006675,-0.001663864,0.003369976,-0.001459354,-0.010010074,-0.001607213,0.01095529,-0.001982719,0.003313203,-0.001731799,-0.009795531,-0.001919626,0.010895299,-0.002294068,0.00324645,-0.001993875,-0.009543879,-0.002227148,0.010827059,-0.002596732,0.003169888,-0.002244042,-0.009256035,-0.002528993,0.010750979,-0.002889561,0.003083712,-0.002480839,-0.008933027,-0.002824379,0.01066751,-0.003171443,0.002988142,-0.002702896,-0.008575988,-0.003112539,0.010577148,-0.003441301,0.002883423,-0.002908941,-0.008186148,-0.003392712,0.010480427,-0.003698101,0.002769825,-0.003097807,-0.007764816,-0.003664144,0.010377918,-0.00394085,0.00264764,-0.003268441,-0.007313379,-0.003926086,0.010270222,-0.004168602,0.002517187,-0.003419904,-0.006833281,-0.004177792,0.010157971,-0.004380461,0.002378807,-0.003551381,-0.006326021,-0.004418513,0.010041819,-0.004575574,0.002232865,-0.003662186,-0.005793141,-0.004647498,0.00992244,-0.004753144,0.002079751,-0.003751764,-0.005236213,-0.004863983,0.009800526,-0.004912422,0.001919881,-0.003819694,-0.004656838,-0.00506719,0.009676777,-0.005052712,0.001753695,-0.003865699,-0.004056634,-0.00525632,0.009551902,-0.005173368,0.001581658,-0.003889648,-0.003437234,-0.005430547,0.009426612,-0.0052738,0.001404264,-0.003891558,-0.002800284,-0.005589011,0.009301612,-0.00535347,0.001222036,-0.003871606,-0.002147436,-0.005730809,0.009177602,-0.005411892,0.001035524,-0.003830129,-0.001480358,-0.005854994,0.009055268,-0.005448636,0.000845312,-0.003767637,-0.000800731,-0.005960559,0.008935273,-0.005463324,0.000652016,-0.003684813,-0.000110262,-0.006046435,0.008818261,-0.005455636,0.000456287,-0.003582528,0.00058931,-0.006111484,0.00870484,-0.005425308,0.000258816,-0.003461844,0.00129619,-0.006154494,0.008595584,-0.005372134,6.0333e-05,-0.003324019,0.002008513,-0.006174173,0.00849102,-0.00529597,-0.00013839,-0.00317052,0.002724313,-0.006169148,0.008391627,-0.005196737,-0.000336534,-0.003003019,0.003441493,-0.006137971,0.008297826,-0.005074428,-0.000533234,-0.002823397,0.004157782,-0.006079125,0.008209975,-0.00492911,-0.000727573,-0.002633735,0.004870691,-0.005991037,0.008128359,-0.004760936,-0.000918585,-0.002436304,0.005577461,-0.005872106,0.008053191,-0.004570152,-0.001105251,-0.002233538,0.006275009,-0.005720735,0.007984602,-0.004357109,-0.001286501,-0.002028003,0.006959866,-0.005535384,0.007922637,-0.004122278,-0.001461219,-0.001822338,0.00762813,-0.005314629,0.007867259,-0.003866262,-0.001628245,-0.001619192,0.008275415,-0.005057253,0.007818345,-0.003589813,-0.001786384,-0.001421134,0.008896823,-0.00476234,0.007775691,-0.003293851,-0.001934419,-0.001230542,0.009486946,-0.004429395,0.007739024,-0.002979476,-0.002071125,-0.001049488,0.010039899,-0.004058477,0.007708009,-0.002647984,-0.00219529,-0.000879599,0.010549409,-0.003650326,0.007682267,-0.002300878,-0.002305737,-0.000721934,0.011008953,-0.003206499,0.007661398,-0.001939873,-0.002401356,-0.000576864,0.011411968,-0.002729468,0.007645,-0.001566891,-0.002481131,-0.000443996,0.011752105,-0.002222689,0.007632697,-0.001184052,-0.002544173,-0.00032214,0.012023543,-0.001690607,0.007624164,-0.000793649,-0.002589753,-0.000209343,0.012221305,-0.001138596,0.007619151,-0.000398119,-0.002617324,-0.000102995,0.012341571,-0.000572816,0.007617497,0.0,-0.002626553,-0.0,0.012381933,-0.0,0.007619151,0.000398119,-0.002617324,0.000102995,0.012341571,0.000572816,0.007624164,0.000793649,-0.002589753,0.000209343,0.012221305,0.001138596,0.007632697,0.001184052,-0.002544173,0.00032214,0.012023543,0.001690607,0.007645,0.001566891,-0.002481131,0.000443996,0.011752105,0.002222689,0.007661398,0.001939873,-0.002401356,0.000576864,0.011411968,0.002729468,0.007682267,0.002300878,-0.002305737,0.000721934,0.011008953,0.003206499,0.007708009,0.002647984,-0.00219529,0.000879599,0.010549409,0.003650326,0.007739024,0.002979476,-0.002071125,0.001049488,0.010039899,0.004058477,0.007775691,0.003293851,-0.001934419,0.001230542,0.009486946,0.004429395,0.007818345,0.003589813,-0.001786384,0.001421134,0.008896823,0.00476234,0.007867259,0.003866262,-0.001628245,0.001619192,0.008275415,0.005057253,0.007922637,0.004122278,-0.001461219,0.001822338,0.00762813,0.005314629,0.007984602,0.004357109,-0.001286501,0.002028003,0.006959866,0.005535384,0.008053191,0.004570152,-0.001105251,0.002233538,0.006275009,0.005720735,0.008128359,0.004760936,-0.000918585,0.002436304,0.005577461,0.005872106,0.008209975,0.00492911,-0.000727573,0.002633735,0.004870691,0.005991037,0.008297826,0.005074428,-0.000533234,0.002823397,0.004157782,0.006079125,0.008391627,0.005196737,-0.000336534,0.003003019,0.003441493,0.006137971,0.00849102,0.00529597,-0.00013839,0.00317052,0.002724313,0.006169148,0.008595584,0.005372134,6.0333e-05,0.003324019,0.002008513,0.006174173,0.00870484,0.005425308,0.000258816,0.003461844,0.00129619,0.006154494,0.008818261,0.005455636,0.000456287,0.003582528,0.00058931,0.006111484,0.008935273,0.005463324,0.000652016,0.003684813,-0.000110262,0.006046435,0.009055268,0.005448636,0.000845312,0.003767637,-0.000800731,0.005960559,0.009177602,0.005411892,0.001035524,0.003830129,-0.001480358,0.005854994,0.009301612,0.00535347,0.001222036,0.003871606,-0.002147436,0.005730809,0.009426612,0.0052738,0.001404264,0.003891558,-0.002800284,0.005589011,0.009551902,0.005173368,0.001581658,0.003889648,-0.003437234,0.005430547,0.009676777,0.005052712,0.001753695,0.003865699,-0.004056634,0.00525632,0.009800526,0.004912422,0.001919881,0.003819694,-0.004656838,0.00506719,0.00992244,0.004753144,0.002079751,0.003751764,-0.005236213,0.004863983,0.010041819,0.004575574,0.002232865,0.003662186,-0.005793141,0.004647498,0.010157971,0.004380461,0.002378807,0.003551381,-0.006326021,0.004418513,0.010270222,0.004168602,0.002517187,0.003419904,-0.006833281,0.004177792,0.010377918,0.00394085,0.00264764,0.003268441,-0.007313379,0.003926086,0.010480427,0.003698101,0.002769825,0.003097807,-0.007764816,0.003664144,0.010577148,0.003441301,0.002883423,0.002908941,-0.008186148,0.003392712,0.01066751,0.003171443,0.002988142,0.002702896,-0.008575988,0.003112539,0.010750979,0.002889561,0.003083712,0.002480839,-0.008933027,0.002824379,0.010827059,0.002596732,0.003169888,0.002244042,-0.009256035,0.002528993,0.010895299,0.002294068,0.00324645,0.001993875,-0.009543879,0.002227148,0.01095529,0.001982719,0.003313203,0.001731799,-0.009795531,0.001919626,0.011006675,0.001663864,0.003369976,0.001459354,-0.010010074,0.001607213,0.011049144,0.001338712,0.003416626,0.001178156,-0.01018672,0.001290707,0.011082444,0.001008493,0.003453032,0.000889878,-0.010324808,0.000970916,0.011106374,0.000674457,0.003479103,0.000596247,-0.010423819,0.000648654,0.01112079,0.000337868,0.003494772,0.000299024,-0.010483378,0.00032474]},"L2b":{"T":3.080896669371258,"N":96,"d":[0.011000875,0.0,0.0045,0.0,-0.01128207,0.0,0.010995825,-0.000361853,0.004493563,-0.000314548,-0.011261639,-0.000401099,0.010980704,-0.000722396,0.004474265,-0.00062735,-0.011200414,-0.000801266,0.010955596,-0.001080321,0.004442153,-0.000936668,-0.011098595,-0.00119957,0.01092064,-0.001434332,0.0043973,-0.001240788,-0.010956518,-0.001595082,0.010876029,-0.001783143,0.004339812,-0.001538027,-0.010774644,-0.001986879,0.010822012,-0.002125487,0.004269821,-0.001826741,-0.010553561,-0.002374046,0.010758887,-0.002460116,0.004187492,-0.002105341,-0.010293974,-0.00275567,0.010687005,-0.002785806,0.004093017,-0.002372295,-0.0099967,-0.003130848,0.010606761,-0.003101364,0.003986616,-0.00262614,-0.009662658,-0.003498681,0.0105186,-0.003405625,0.003868541,-0.002865489,-0.009292865,-0.003858278,0.010423008,-0.003697459,0.003739069,-0.003089036,-0.008888423,-0.004208752,0.010320511,-0.003975773,0.003598508,-0.003295569,-0.008450512,-0.004549215,0.010211674,-0.004239513,0.003447193,-0.003483967,-0.007980379,-0.004878781,0.010097096,-0.004487666,0.003285488,-0.003653214,-0.007479332,-0.005196558,0.009977406,-0.004719261,0.003113785,-0.003802397,-0.006948727,-0.005501646,0.009853261,-0.004933371,0.002932508,-0.003930717,-0.006389963,-0.00579313,0.009725342,-0.005129117,0.002742107,-0.004037492,-0.00580447,-0.006070075,0.00959435,-0.005305663,0.002543064,-0.00412216,-0.005193707,-0.006331517,0.009461001,-0.005462222,0.002335893,-0.004184288,-0.004559154,-0.00657646,0.009326025,-0.005598055,0.002121139,-0.004223576,-0.003902308,-0.006803862,0.009190156,-0.005712471,0.001899384,-0.004239863,-0.00322468,-0.007012627,0.009054134,-0.005804826,0.001671243,-0.004233138,-0.002527796,-0.007201599,0.008918695,-0.005874529,0.001437372,-0.004203543,-0.001813197,-0.007369544,0.008784569,-0.005921034,0.001198465,-0.004151384,-0.00108245,-0.007515145,0.008652473,-0.00594385,0.000955264,-0.004077144,-0.000337151,-0.007636985,0.008523105,-0.005942536,0.000708553,-0.00398149,0.000421055,-0.00773354,0.00839714,-0.005916705,0.000459172,-0.003865286,0.001190461,-0.007803166,0.008275219,-0.005866026,0.000208011,-0.003729606,0.001969263,-0.00784409,0.008157948,-0.005790227,-4.3977e-05,-0.003575741,0.002755535,-0.007854403,0.008045887,-0.005689103,-0.000295777,-0.003405217,0.003547183,-0.007832059,0.007939543,-0.005562517,-0.000546307,-0.003219794,0.004341893,-0.00777488,0.007839362,-0.005410412,-0.000794413,-0.003021471,0.005137074,-0.007680567,0.007745723,-0.005232818,-0.001038865,-0.002812486,0.005929784,-0.007546727,0.007658929,-0.005029869,-0.001278354,-0.002595294,0.006716654,-0.007370915,0.007579202,-0.004801811,-0.001511494,-0.002372545,0.007493803,-0.007150694,0.007506676,-0.004549028,-0.001736823,-0.002147037,0.008256753,-0.006883726,0.007441393,-0.004272056,-0.001952806,-0.001921649,0.009000354,-0.006567883,0.007383302,-0.003971607,-0.002157843,-0.00169925,0.009718723,-0.006201397,0.007332264,-0.003648597,-0.002350289,-0.001482589,0.01040522,-0.005783037,0.007288054,-0.003304164,-0.002528469,-0.001274147,0.011052469,-0.005312315,0.007250373,-0.002939696,-0.002690706,-0.001075991,0.01165245,-0.004789709,0.007218865,-0.002556844,-0.00283536,-0.000889604,0.012196676,-0.004216876,0.007193139,-0.002157537,-0.002960863,-0.000715737,0.012676458,-0.003596853,0.007172792,-0.001743982,-0.003065769,-0.000554294,0.013083271,-0.002934187,0.007157439,-0.001318649,-0.003148803,-0.000404268,0.013409195,-0.002234979,0.007146742,-0.000884247,-0.003208911,-0.000263761,0.013647383,-0.001506816,0.007140436,-0.000443682,-0.003245303,-0.000130093,0.01379254,-0.000758556,0.007138353,0.0,-0.003257489,0.0,0.013841309,0.0,0.007140436,0.000443682,-0.003245303,0.000130093,0.01379254,0.000758556,0.007146742,0.000884247,-0.003208911,0.000263761,0.013647383,0.001506816,0.007157439,0.001318649,-0.003148803,0.000404268,0.013409195,0.002234979,0.007172792,0.001743982,-0.003065769,0.000554294,0.013083271,0.002934187,0.007193139,0.002157537,-0.002960863,0.000715737,0.012676458,0.003596853,0.007218865,0.002556844,-0.00283536,0.000889604,0.012196676,0.004216876,0.007250373,0.002939696,-0.002690706,0.001075991,0.01165245,0.004789709,0.007288054,0.003304164,-0.002528469,0.001274147,0.011052469,0.005312315,0.007332264,0.003648597,-0.002350289,0.001482589,0.01040522,0.005783037,0.007383302,0.003971607,-0.002157843,0.00169925,0.009718723,0.006201397,0.007441393,0.004272056,-0.001952806,0.001921649,0.009000354,0.006567883,0.007506676,0.004549028,-0.001736823,0.002147037,0.008256753,0.006883726,0.007579202,0.004801811,-0.001511494,0.002372545,0.007493803,0.007150694,0.007658929,0.005029869,-0.001278354,0.002595294,0.006716654,0.007370915,0.007745723,0.005232818,-0.001038865,0.002812486,0.005929784,0.007546727,0.007839362,0.005410412,-0.000794413,0.003021471,0.005137074,0.007680567,0.007939543,0.005562517,-0.000546307,0.003219794,0.004341893,0.00777488,0.008045887,0.005689103,-0.000295777,0.003405217,0.003547183,0.007832059,0.008157948,0.005790227,-4.3977e-05,0.003575741,0.002755535,0.007854403,0.008275219,0.005866026,0.000208011,0.003729606,0.001969263,0.00784409,0.00839714,0.005916705,0.000459172,0.003865286,0.001190461,0.007803166,0.008523105,0.005942536,0.000708553,0.00398149,0.000421055,0.00773354,0.008652473,0.00594385,0.000955264,0.004077144,-0.000337151,0.007636985,0.008784569,0.005921034,0.001198465,0.004151384,-0.00108245,0.007515145,0.008918695,0.005874529,0.001437372,0.004203543,-0.001813197,0.007369544,0.009054134,0.005804826,0.001671243,0.004233138,-0.002527796,0.007201599,0.009190156,0.005712471,0.001899384,0.004239863,-0.00322468,0.007012627,0.009326025,0.005598055,0.002121139,0.004223576,-0.003902308,0.006803862,0.009461001,0.005462222,0.002335893,0.004184288,-0.004559154,0.00657646,0.00959435,0.005305663,0.002543064,0.00412216,-0.005193707,0.006331517,0.009725342,0.005129117,0.002742107,0.004037492,-0.00580447,0.006070075,0.009853261,0.004933371,0.002932508,0.003930717,-0.006389963,0.00579313,0.009977406,0.004719261,0.003113785,0.003802397,-0.006948727,0.005501646,0.010097096,0.004487666,0.003285488,0.003653214,-0.007479332,0.005196558,0.010211674,0.004239513,0.003447193,0.003483967,-0.007980379,0.004878781,0.010320511,0.003975773,0.003598508,0.003295569,-0.008450512,0.004549215,0.010423008,0.003697459,0.003739069,0.003089036,-0.008888423,0.004208752,0.0105186,0.003405625,0.003868541,0.002865489,-0.009292865,0.003858278,0.010606761,0.003101364,0.003986616,0.00262614,-0.009662658,0.003498681,0.010687005,0.002785806,0.004093017,0.002372295,-0.0099967,0.003130848,0.010758887,0.002460116,0.004187492,0.002105341,-0.010293974,0.00275567,0.010822012,0.002125487,0.004269821,0.001826741,-0.010553561,0.002374046,0.010876029,0.001783143,0.004339812,0.001538027,-0.010774644,0.001986879,0.01092064,0.001434332,0.0043973,0.001240788,-0.010956518,0.001595082,0.010955596,0.001080321,0.004442153,0.000936668,-0.011098595,0.00119957,0.010980704,0.000722396,0.004474265,0.00062735,-0.011200414,0.000801266,0.010995825,0.000361853,0.004493563,0.000314548,-0.011261639,0.000401099]},"L1":{"T":3.0594176518440013,"N":96,"d":[-0.011156704,0.0,0.001,0.0,0.008993489,0.0,-0.011152504,0.000286417,0.000998377,0.000263398,0.008975056,-0.00010185,-0.011139935,0.00057166,0.000993512,0.000524972,0.008919847,-0.000203393,-0.011119082,0.000854561,0.000985419,0.000782918,0.008828129,-0.000304324,-0.011090091,0.001133963,0.000974124,0.001035463,0.008700339,-0.000404339,-0.01105316,0.001408725,0.000959661,0.001280883,0.008537086,-0.000503138,-0.011008543,0.00167773,0.000942071,0.001517519,0.008339137,-0.000600428,-0.010956547,0.001939885,0.00092141,0.001743792,0.008107411,-0.00069592,-0.010897524,0.002194132,0.000897737,0.001958211,0.007842966,-0.00078933,-0.010831875,0.002439444,0.000871124,0.002159391,0.007546989,-0.000880383,-0.010760043,0.002674839,0.000841651,0.002346058,0.007220783,-0.000968809,-0.010682509,0.002899375,0.000809405,0.00251706,0.006865751,-0.001054346,-0.010599788,0.003112157,0.000774483,0.002671373,0.006483384,-0.001136739,-0.010512428,0.003312339,0.000736988,0.002808109,0.00607525,-0.001215738,-0.010421,0.003499124,0.000697033,0.002926517,0.005642975,-0.001291098,-0.010326099,0.003671771,0.000654737,0.003025993,0.005188235,-0.001362579,-0.010228336,0.003829591,0.000610229,0.003106077,0.004712743,-0.001429945,-0.010128334,0.003971949,0.000563642,0.003166461,0.004218237,-0.001492961,-0.010026723,0.004098269,0.000515119,0.003206984,0.003706473,-0.001551391,-0.009924138,0.004208027,0.000464811,0.003227644,0.003179214,-0.001605001,-0.00982121,0.004300759,0.000412874,0.003228589,0.002638225,-0.001653551,-0.009718561,0.004376055,0.000359473,0.003210128,0.002085271,-0.001696799,-0.009616804,0.004433562,0.000304782,0.003172724,0.001522108,-0.001734496,-0.009516533,0.004472981,0.000248982,0.003117005,0.00095049,-0.001766385,-0.009418319,0.004494073,0.000192261,0.003043757,0.000372165,-0.0017922,-0.009322707,0.00449665,0.000134818,0.002953932,-0.00021112,-0.001811666,-0.009230206,0.004480582,7.686e-05,0.002848646,-0.000797606,-0.001824496,-0.009141291,0.004445797,1.8603e-05,0.002729176,-0.001385523,-0.001830391,-0.00905639,0.004392276,-3.9728e-05,0.002596966,-0.001973065,-0.001829042,-0.008975884,0.004320061,-9.7896e-05,0.002453615,-0.002558384,-0.001820131,-0.008900101,0.004229254,-0.000155656,0.002300877,-0.003139564,-0.001803332,-0.008829311,0.004120017,-0.00021275,0.002140643,-0.003714602,-0.001778316,-0.00876372,0.003992581,-0.000268911,0.001974928,-0.004281384,-0.001744756,-0.008703469,0.003847243,-0.000323863,0.001805849,-0.004837655,-0.001702337,-0.008648631,0.003684376,-0.000377317,0.001635586,-0.005380998,-0.001650762,-0.008599209,0.003504434,-0.000428979,0.001466347,-0.005908806,-0.00158977,-0.008555135,0.003307956,-0.000478543,0.001300314,-0.006418263,-0.001519149,-0.008516274,0.003095575,-0.000525702,0.001139574,-0.006906332,-0.001438756,-0.008482425,0.002868023,-0.000570142,0.000986053,-0.007369754,-0.001348535,-0.00845333,0.002626141,-0.000611551,0.000841431,-0.007805062,-0.001248548,-0.008428685,0.002370883,-0.00064962,0.000707053,-0.008208619,-0.00113899,-0.008408145,0.002103318,-0.00068405,0.000583848,-0.008576677,-0.001020219,-0.008391348,0.001824641,-0.000714555,0.00047225,-0.008905457,-0.00089277,-0.008377923,0.00153616,-0.000740869,0.000372138,-0.009191264,-0.000757373,-0.008367514,0.001239303,-0.000762753,0.000282808,-0.009430616,-0.000614957,-0.008359796,0.0009356,-0.000780002,0.00020297,-0.009620384,-0.000466645,-0.008354495,0.000626675,-0.000792447,0.000130797,-0.009757943,-0.000313734,-0.008351402,0.000314225,-0.000799965,6.4009e-05,-0.009841308,-0.000157669,-0.008350386,-0.0,-0.00080248,0.0,-0.009869237,-0.0,-0.008351402,-0.000314225,-0.000799965,-6.4009e-05,-0.009841308,0.000157669,-0.008354495,-0.000626675,-0.000792447,-0.000130797,-0.009757943,0.000313734,-0.008359796,-0.0009356,-0.000780002,-0.00020297,-0.009620384,0.000466645,-0.008367514,-0.001239303,-0.000762753,-0.000282808,-0.009430616,0.000614957,-0.008377923,-0.00153616,-0.000740869,-0.000372138,-0.009191264,0.000757373,-0.008391348,-0.001824641,-0.000714555,-0.00047225,-0.008905457,0.00089277,-0.008408145,-0.002103318,-0.00068405,-0.000583848,-0.008576677,0.001020219,-0.008428685,-0.002370883,-0.00064962,-0.000707053,-0.008208619,0.00113899,-0.00845333,-0.002626141,-0.000611551,-0.000841431,-0.007805062,0.001248548,-0.008482425,-0.002868023,-0.000570142,-0.000986053,-0.007369754,0.001348535,-0.008516274,-0.003095575,-0.000525702,-0.001139574,-0.006906332,0.001438756,-0.008555135,-0.003307956,-0.000478543,-0.001300314,-0.006418263,0.001519149,-0.008599209,-0.003504434,-0.000428979,-0.001466347,-0.005908806,0.00158977,-0.008648631,-0.003684376,-0.000377317,-0.001635586,-0.005380998,0.001650762,-0.008703469,-0.003847243,-0.000323863,-0.001805849,-0.004837655,0.001702337,-0.00876372,-0.003992581,-0.000268911,-0.001974928,-0.004281384,0.001744756,-0.008829311,-0.004120017,-0.00021275,-0.002140643,-0.003714602,0.001778316,-0.008900101,-0.004229254,-0.000155656,-0.002300877,-0.003139564,0.001803332,-0.008975884,-0.004320061,-9.7896e-05,-0.002453615,-0.002558384,0.001820131,-0.00905639,-0.004392276,-3.9728e-05,-0.002596966,-0.001973065,0.001829042,-0.009141291,-0.004445797,1.8603e-05,-0.002729176,-0.001385523,0.001830391,-0.009230206,-0.004480582,7.686e-05,-0.002848646,-0.000797606,0.001824496,-0.009322707,-0.00449665,0.000134818,-0.002953932,-0.00021112,0.001811666,-0.009418319,-0.004494073,0.000192261,-0.003043757,0.000372165,0.0017922,-0.009516533,-0.004472981,0.000248982,-0.003117005,0.00095049,0.001766385,-0.009616804,-0.004433562,0.000304782,-0.003172724,0.001522108,0.001734496,-0.009718561,-0.004376055,0.000359473,-0.003210128,0.002085271,0.001696799,-0.00982121,-0.004300759,0.000412874,-0.003228589,0.002638225,0.001653551,-0.009924138,-0.004208027,0.000464811,-0.003227644,0.003179214,0.001605001,-0.010026723,-0.004098269,0.000515119,-0.003206984,0.003706473,0.001551391,-0.010128334,-0.003971949,0.000563642,-0.003166461,0.004218237,0.001492961,-0.010228336,-0.003829591,0.000610229,-0.003106077,0.004712743,0.001429945,-0.010326099,-0.003671771,0.000654737,-0.003025993,0.005188235,0.001362579,-0.010421,-0.003499124,0.000697033,-0.002926517,0.005642975,0.001291098,-0.010512428,-0.003312339,0.000736988,-0.002808109,0.00607525,0.001215738,-0.010599788,-0.003112157,0.000774483,-0.002671373,0.006483384,0.001136739,-0.010682509,-0.002899375,0.000809405,-0.00251706,0.006865751,0.001054346,-0.010760043,-0.002674839,0.000841651,-0.002346058,0.007220783,0.000968809,-0.010831875,-0.002439444,0.000871124,-0.002159391,0.007546989,0.000880383,-0.010897524,-0.002194132,0.000897737,-0.001958211,0.007842966,0.00078933,-0.010956547,-0.001939885,0.00092141,-0.001743792,0.008107411,0.00069592,-0.011008543,-0.00167773,0.000942071,-0.001517519,0.008339137,0.000600428,-0.01105316,-0.001408725,0.000959661,-0.001280883,0.008537086,0.000503138,-0.011090091,-0.001133963,0.000974124,-0.001035463,0.008700339,0.000404339,-0.011119082,-0.000854561,0.000985419,-0.000782918,0.008828129,0.000304324,-0.011139935,-0.00057166,0.000993512,-0.000524972,0.008919847,0.000203393,-0.011152504,-0.000286417,0.000998377,-0.000263398,0.008975056,0.00010185]}});}
 var HALO_C=null;

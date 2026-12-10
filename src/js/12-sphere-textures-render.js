@@ -73,6 +73,10 @@ function buildTex(b){
 (function next(i){if(GL||i>=BODIES.length)return;buildTex(BODIES[i]);setTimeout(()=>next(i+1),0);})(0);
 
 // ---- Рисование сферы с вращением, затенением и атмосферой ----
+function canvasSphereLight(b){
+  const v=lightView(b),plane=Math.hypot(v[0],v[1]);
+  return plane>1e-7?{dx:v[0]/plane,dy:-v[1]/plane,front:v[2]}:{dx:0,dy:0,front:v[2]};
+}
 function drawSphere(b,x,y,R){
   const tex=b.tex;
   if(b.glow&&R>8){
@@ -88,12 +92,16 @@ function drawSphere(b,x,y,R){
   const lg=ctx.createRadialGradient(x,y,R*.5,x,y,R);
   lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(1,b.fixed?'rgba(120,30,0,.35)':'rgba(0,0,0,.5)');
   ctx.fillStyle=lg;ctx.fillRect(x-R,y-R,2*R,2*R);
-  if(!b.fixed){
-    // тень: ночная сторона обращена от Солнца
-    const L=Math.hypot(b.pos[0],b.pos[1])||1,dx=-b.pos[0]/L,dy=b.pos[1]/L;
-    const sg=ctx.createLinearGradient(x+dx*R,y+dy*R,x-dx*R,y-dy*R);
-    sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(.45,'rgba(0,0,0,0)');sg.addColorStop(.72,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,.93)');
-    ctx.fillStyle=sg;ctx.fillRect(x-R,y-R,2*R,2*R);
+  if(!b.fixed&&b.cat!=='star'){
+    // Canvas approximation: projected star direction matches the WebGL renderer.
+    const l=canvasSphereLight(b);
+    if(l.dx||l.dy){
+      const sg=ctx.createLinearGradient(x+l.dx*R,y+l.dy*R,x-l.dx*R,y-l.dy*R);
+      sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(.45,'rgba(0,0,0,0)');sg.addColorStop(.72,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,.93)');
+      ctx.fillStyle=sg;ctx.fillRect(x-R,y-R,2*R,2*R);
+    }else if(l.front<-.5){
+      ctx.fillStyle='rgba(0,0,0,.86)';ctx.fillRect(x-R,y-R,2*R,2*R);
+    }
   }
   ctx.restore();
 }

@@ -168,6 +168,15 @@
   "file": "js/53-settings-order-about.js"
  },
  {
+  "file": "js/v197-accuracy-passport.js"
+ },
+ {
+  "file": "js/v197-orbit3d.js"
+ },
+ {
+  "file": "js/v197-galaxy-map.js"
+ },
+ {
   "file": "js/54-late-patches.js",
   "post": "</script>"
  },

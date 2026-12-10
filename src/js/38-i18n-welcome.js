@@ -200,3 +200,5 @@ html.rm #welcome .whero .o,html.rm #welcome .wbody>*{animation:none}
   window.showWelcome=()=>{step=0;ov.hidden=false;render();};
   if(seen!=='1')setTimeout(()=>window.showWelcome(),350);
 })();
+
+Object.assign(I18N.en,{'Млечный Путь':'Milky Way','Паспорт точности':'Accuracy passport','3D-облёт':'Orbit in 3D'});
