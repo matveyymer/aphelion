@@ -28,6 +28,8 @@ function loop(now){
       if(zz)zz.textContent=fmtLen(Math.abs(z))+(z>=0?' севернее':' южнее');
     }
   }
+  // The updated page confirms its first fully processed map frame.
+  window.__OTA_CONFIRM?.();
   requestAnimationFrame(loop);
 }
 placeAll(tsim);

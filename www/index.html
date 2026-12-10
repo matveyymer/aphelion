@@ -3,17 +3,43 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aphelion</title>
 <script>
-window.__V=192;
+window.__V=193;
 (function(){
+  const trialKey='aph_boot_trial',goodKey='aph_ota_ok';
   try {
     const update=JSON.parse(localStorage.getItem('aph_ota')||'null');
-    if(!Number.isSafeInteger(update?.v)||update.v<=window.__V||typeof update.html!=='string')return;
-    if(localStorage.getItem('aph_boot')===String(update.v)){
-      localStorage.removeItem('aph_ota');localStorage.removeItem('aph_boot');return;
+    if(window.__OTA_USED===1){
+      if(update?.v===window.__V)window.__OTA_CONFIRM=()=>{
+        window.__OTA_CONFIRM=null;
+        try{
+          // Don't clear a newer download's markers if it replaced this one.
+          const current=JSON.parse(localStorage.getItem('aph_ota')||'null');
+          if(current?.v!==window.__V)return;
+          localStorage.setItem(goodKey,String(window.__V));
+          localStorage.removeItem(trialKey);
+          localStorage.removeItem('aph_boot'); // Bundles before v193 still use this.
+        }catch(e){}
+      };
+      return;
     }
-    localStorage.setItem('aph_boot',String(update.v));
+    if(!Number.isSafeInteger(update?.v)||update.v<=window.__V||typeof update.html!=='string')return;
+    const confirmed=localStorage.getItem(goodKey)===String(update.v);
+    let attempts=0;
+    if(!confirmed){
+      let trial=null;
+      try{trial=JSON.parse(localStorage.getItem(trialKey)||'null');}catch(e){}
+      if(trial?.v===update.v&&Number.isSafeInteger(trial.attempts)&&trial.attempts>0)attempts=trial.attempts;
+      if(attempts>=2){
+        localStorage.removeItem('aph_ota');
+        localStorage.removeItem(trialKey);
+        localStorage.removeItem('aph_boot');
+        return;
+      }
+    }
     window.__OTA_PENDING=true;
     document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
+      // Count only an attempt that actually starts loading the update.
+      if(!confirmed)try{localStorage.setItem(trialKey,JSON.stringify({v:update.v,attempts:attempts+1}));}catch(e){}
       window.__OTA_PENDING=false;
       window.__OTA_USED=1;
       document.open();document.write(update.html);document.close();
@@ -4181,6 +4207,8 @@ function loop(now){
       if(zz)zz.textContent=fmtLen(Math.abs(z))+(z>=0?' севернее':' южнее');
     }
   }
+  // The updated page confirms its first fully processed map frame.
+  window.__OTA_CONFIRM?.();
   requestAnimationFrame(loop);
 }
 placeAll(tsim);
@@ -7265,8 +7293,6 @@ const OTA=(function(){
     go.focus();
   };
   o.apply=()=>{location.reload();};
-  // защита от сбоя: если обновлённая версия успешно проработала 6 секунд, снимаем флаг
-  setTimeout(()=>{try{sessionStorage.removeItem('aph_boot');localStorage.removeItem('aph_boot');}catch(e){}},6000);
   function checkWhenDue(){
     if(o.auto&&!document.hidden&&!o.pending&&Date.now()-o.last>6*3600e3)o.check(false);
   }

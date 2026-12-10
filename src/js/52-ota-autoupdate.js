@@ -95,8 +95,6 @@ const OTA=(function(){
     go.focus();
   };
   o.apply=()=>{location.reload();};
-  // защита от сбоя: если обновлённая версия успешно проработала 6 секунд, снимаем флаг
-  setTimeout(()=>{try{sessionStorage.removeItem('aph_boot');localStorage.removeItem('aph_boot');}catch(e){}},6000);
   function checkWhenDue(){
     if(o.auto&&!document.hidden&&!o.pending&&Date.now()-o.last>6*3600e3)o.check(false);
   }

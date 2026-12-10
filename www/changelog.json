@@ -340,5 +340,6 @@
   "en": [
    "Mathematical accuracy reworked: settings-style cards, checks grouped and collapsed with a summary, details on tap"
   ]
- }
+ },
+  "193": {"ru": ["Скачанное обновление больше не удаляется после одного прерванного запуска; исправно запущенная версия сохраняется."], "en": ["A single interrupted launch no longer discards a downloaded update; a version that started successfully is retained."]}
 }

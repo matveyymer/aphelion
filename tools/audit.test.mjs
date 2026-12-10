@@ -19,35 +19,95 @@ const tsScales=runInNewContext(section('const TS_J2000_MS=', 'let DT_TDB=')+'\nt
 const ephValid=runInNewContext(section('const EPH_IDS=', 'const nbGM=')+
   section('function ephValid(', 'function ephUse(')+'\nephValid');
 
-test('OTA bootstrap defers replacement until parsing finishes and rolls back an interrupted start',()=>{
-  const manifest=JSON.parse(readFileSync(new URL('../www/version.json',import.meta.url),'utf8'));
-  const bootstrap=section('window.__V=', '</script>');
-  assert.equal(Number(bootstrap.match(/window\.__V=(\d+)/)[1]),manifest.v);
-  const version=manifest.v+1;
-  const cached={v:version,html:'<!doctype html><html></html>'};
-  const storage=new Map([['aph_ota',JSON.stringify(cached)]]);
-  const window={},pending=[],written=[];
+const otaBootstrap=section('window.__V=', '</script>');
+const otaBundled=Number(otaBootstrap.match(/window\.__V=(\d+)/)[1]);
+
+function runOtaBootstrap(storage,{version=otaBundled,used=false}={}){
+  const window=used?{__OTA_USED:1}:{},written=[],pending=[];
   let parsed;
-  const ctx={
-    window, setTimeout:fn=>pending.push(fn),
-    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+  runInNewContext(otaBootstrap.replace(/window\.__V=\d+;/,'window.__V='+version+';'),{
+    window,setTimeout:fn=>pending.push(fn),
+    localStorage:{
+      getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
+    },
     document:{
       addEventListener:(name,fn)=>{assert.equal(name,'DOMContentLoaded');parsed=fn;},
       open:()=>written.push('open'),write:value=>written.push(value),close:()=>written.push('close')
     }
-  };
-  runInNewContext(bootstrap,ctx);
-  assert.equal(window.__OTA_PENDING,true);
-  assert.deepEqual(written,[]);
-  parsed();
-  assert.deepEqual(written,[]);
-  pending.pop()();
-  assert.equal(window.__OTA_USED,1);
-  assert.equal(window.__OTA_PENDING,false);
-  assert.deepEqual(written,['open',cached.html,'close']);
-  runInNewContext(bootstrap,{...ctx,window:{}});
+  });
+  return {window,written,parsed:()=>parsed?.(),flush:()=>pending.shift()?.()};
+}
+
+function cachedOta(){
+  const update={v:otaBundled+1,html:'<!doctype html><html></html>'};
+  return {update,storage:new Map([['aph_ota',JSON.stringify(update)]])};
+}
+
+test('OTA retries an interrupted launch and real rollback still occurs after two failed attempts',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../www/version.json',import.meta.url),'utf8'));
+  assert.equal(otaBundled,manifest.v);
+  const {update,storage}=cachedOta();
+  const first=runOtaBootstrap(storage);
+  assert.equal(first.window.__OTA_PENDING,true);
+  assert.deepEqual(first.written,[]);
+  assert.equal(storage.has('aph_boot_trial'),false);
+  first.parsed();
+  assert.deepEqual(first.written,[]);
+  assert.equal(storage.has('aph_boot_trial'),false);
+  first.flush();
+  assert.equal(first.window.__OTA_USED,1);
+  assert.equal(first.window.__OTA_PENDING,false);
+  assert.deepEqual(first.written,['open',update.html,'close']);
+  assert.deepEqual(JSON.parse(storage.get('aph_boot_trial')),{v:update.v,attempts:1});
+  const retry=runOtaBootstrap(storage);
+  assert.equal(storage.has('aph_ota'),true);
+  retry.parsed();
+  retry.flush();
+  assert.deepEqual(retry.written,first.written);
+  assert.deepEqual(JSON.parse(storage.get('aph_boot_trial')),{v:update.v,attempts:2});
+  const rollback=runOtaBootstrap(storage);
+  assert.deepEqual(rollback.written,[]);
+  assert.equal(rollback.window.__OTA_PENDING,undefined);
   assert.equal(storage.has('aph_ota'),false);
+  assert.equal(storage.has('aph_boot_trial'),false);
+});
+
+test('OTA confirmation preserves the version across short sessions and clears older shell markers',()=>{
+  const {update,storage}=cachedOta();
+  const first=runOtaBootstrap(storage);
+  first.parsed();
+  first.flush();
+  storage.set('aph_boot',String(update.v));
+  const loaded=runOtaBootstrap(storage,{version:update.v,used:true});
+  assert.equal(storage.has('aph_ota_ok'),false);
+  assert.ok(section('function loop(now){','// ---- вид сбоку').includes('window.__OTA_CONFIRM?.();'));
+  loaded.window.__OTA_CONFIRM();
+  assert.equal(storage.get('aph_ota_ok'),String(update.v));
   assert.equal(storage.has('aph_boot'),false);
+  assert.equal(storage.has('aph_boot_trial'),false);
+  for(let i=0;i<4;i++){
+    const restart=runOtaBootstrap(storage);
+    restart.parsed();
+    restart.flush();
+    assert.deepEqual(restart.written,first.written);
+    assert.equal(storage.has('aph_boot_trial'),false);
+  }
+});
+
+test('OTA crash counters are isolated between versions and confirmation cannot clear a newer trial',()=>{
+  const {update,storage}=cachedOta();
+  storage.set('aph_boot_trial',JSON.stringify({v:update.v-1,attempts:2}));
+  const next=runOtaBootstrap(storage);
+  next.parsed();
+  next.flush();
+  assert.deepEqual(JSON.parse(storage.get('aph_boot_trial')),{v:update.v,attempts:1});
+  const loaded=runOtaBootstrap(storage,{version:update.v,used:true});
+  const newer={...update,v:update.v+1};
+  storage.set('aph_ota',JSON.stringify(newer));
+  storage.set('aph_boot_trial',JSON.stringify({v:newer.v,attempts:1}));
+  loaded.window.__OTA_CONFIRM();
+  assert.equal(storage.has('aph_ota_ok'),false);
+  assert.deepEqual(JSON.parse(storage.get('aph_boot_trial')),{v:newer.v,attempts:1});
 });
 
 test('iOS OTA bypasses a recursive fetch wrapper and accepts GitHub text responses',async()=>{
