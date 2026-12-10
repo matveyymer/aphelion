@@ -35,7 +35,6 @@ function setMenu(o){vis(toolsEl,o);menuBtn.setAttribute('aria-expanded',o?'true'
 menuBtn.onclick=()=>setMenu(toolsEl.hidden);
 document.addEventListener('pointerdown',e=>{if(!toolsEl.hidden&&!e.target.closest('#tools,#menubtn'))setMenu(false);});
 for(const id of ['tourbtn','sidebtn','hidebtn'])$(id).addEventListener('click',()=>setMenu(false));
-$('galaxyMapBtn').onclick=()=>{setMenu(false);menuBtn.focus({preventScroll:true});openGalaxyMap();};
 
 // Горячие клавиши (компьютер): / или Ctrl+K — поиск, M — музыка, Home — вся система, Esc — закрыть, T — экскурсия, S — вид сбоку
 addEventListener('keydown',e=>{

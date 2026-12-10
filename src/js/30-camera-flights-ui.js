@@ -110,15 +110,8 @@ function renderInfo(b){
   h+='<div class="object-actions"><button id="bmbtn" data-bm="'+b.id+'">'+(isBM(b.id)?'★ В закладках':'☆ В закладки')+'</button>';
   if(b.psrRadio)h+='<button id="psrModeBtn" type="button" aria-describedby="psrModeNote"></button>';
   if(MODEL_IDS.has(b.id))h+='<button id="nasaOpen" aria-label="'+mediaText('Рассмотреть 3D-модель NASA','Explore NASA 3D model')+'">'+mediaText('3D-модель','3D model')+'</button>';
-  h+='</div><div class="object-actions v197-object-actions">';
-  h+='<button id="accuracyPassportBtn" type="button" aria-haspopup="dialog">'+mediaText('Паспорт точности','Accuracy passport')+'</button>';
-  if(canOrbit3D(b))
-    h+='<button id="orbit3DBtn" type="button" aria-haspopup="dialog">'+mediaText('3D-облёт','Orbit in 3D')+'</button>';
   h+='</div>';
   info.innerHTML=h;
-  info.querySelector('#accuracyPassportBtn').onclick=e=>{e.currentTarget.focus({preventScroll:true});openAccuracyPassport(b);};
-  const orbit3DBtn=info.querySelector('#orbit3DBtn');
-  if(orbit3DBtn)orbit3DBtn.onclick=e=>{e.currentTarget.focus({preventScroll:true});openOrbit3D(b);};
   const psrModeBtn=info.querySelector('#psrModeBtn');
   if(psrModeBtn){
     const sync=()=>{
