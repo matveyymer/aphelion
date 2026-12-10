@@ -131,6 +131,39 @@ test('iOS OTA bypasses a recursive fetch wrapper and accepts GitHub text respons
   assert.equal(calls[0].responseType,'text');
 });
 
+test('neutron-star catalogue distinguishes the radio pulsar from RX J1856',()=>{
+  const byId={};
+  runInNewContext('const NEAR=[\n'+section("['rxj1856'",'byId.proxima.dly'),{
+    byId,SC:{N:{}},LY_AU:1,eclFromEq:()=>[0,0,0],STARGP:()=>null,
+    add:o=>{byId[o.id]=o;}
+  });
+  const radio=byId.psrj0108,quiet=byId.rxj1856;
+  assert.equal(radio.psrP,.808);assert.equal(radio.psrRadio,true);
+  assert.equal(quiet.psrP,7.055);assert.equal(quiet.psrRadio,false);
+  assert.match(quiet.text,/Рентгеновский сигнал/);
+  assert.match(radio.text,/условно.*радиоизлучения/);
+});
+
+test('neutron-star visuals use measured periods without assigning radio cones to RX J1856',()=>{
+  const {pulsarVisual,pulsarRadius,pulsarZoom}=runInNewContext(
+    section('const PSR_VIS=','const PSR_2D=')+'\n({pulsarVisual,pulsarRadius,pulsarZoom})');
+  const radio={psrRadio:true,psrP:.808},quiet={psrRadio:false,psrP:7.055};
+  for(const star of [radio,quiet]){
+    const a=pulsarVisual(star,.14),b=pulsarVisual(star,.14+star.psrP),q=pulsarVisual(star,.14+star.psrP/4);
+    const d=(x,y)=>Math.hypot(...x.map((v,i)=>v-y[i]));
+    assert.ok(Math.abs(Math.hypot(...a.axis)-1)<1e-12);
+    assert.ok(d(a.axis,b.axis)<1e-12);
+    assert.ok(d(a.axis,q.axis)>.2);
+    assert.ok(Math.abs(pulsarRadius(star,100)-100/Math.sqrt(1-a.p.u))<1e-12);
+    assert.ok(a.p.u>0&&a.p.u<.5);
+  }
+  assert.ok(pulsarVisual(radio,0).p.beam>0);
+  assert.equal(pulsarVisual(quiet,0).p.beam,0);
+  assert.ok(pulsarVisual(radio,0).p.hot>pulsarVisual(quiet,0).p.hot);
+  assert.equal(pulsarZoom(3.5),0);assert.equal(pulsarZoom(16),1);
+  assert.ok(pulsarZoom(7)<pulsarZoom(12));
+});
+
 test('inline scripts parse',()=>{
   for(const [i,part] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
     new Script(part[1],{filename:'index.html inline script '+i});

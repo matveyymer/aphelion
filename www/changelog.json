@@ -341,5 +341,6 @@
    "Mathematical accuracy reworked: settings-style cards, checks grouped and collapsed with a summary, details on tap"
   ]
  },
-  "193": {"ru": ["Скачанное обновление больше не удаляется после одного прерванного запуска; исправно запущенная версия сохраняется."], "en": ["A single interrupted launch no longer discards a downloaded update; a version that started successfully is retained."]}
+  "193": {"ru": ["Скачанное обновление больше не удаляется после одного прерванного запуска; исправно запущенная версия сохраняется."], "en": ["A single interrupted launch no longer discards a downloaded update; a version that started successfully is retained."]},
+  "194": {"ru": ["PSR J0108−1431 и RX J1856.5−3754 теперь выглядят по-разному: у первого условные радиоконусы и горячие полюса, у второго — мягкое тепловое свечение без радиолучей.", "Обновлены карточки нейтронных звёзд и отрисовка их дисков и колец выбора."], "en": ["PSR J0108−1431 and RX J1856.5−3754 now look distinct: the first has false-colour radio cones and hot poles; the second has a soft thermal surface with no radio cones.", "Updated neutron-star information cards, apparent discs, and selection rings."]}
 }
