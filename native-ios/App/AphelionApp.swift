@@ -151,7 +151,7 @@ struct SolarMap: View {
             }
         }
         .sheet(isPresented:$showDetails) {
-            if let current { BodyDetails(body:current,model:model) }
+            if let current { BodyDetails(object:current,model:model) }
         }
         .task {
             let day = AstronomicalTime.tdbDays(Date())
@@ -259,33 +259,33 @@ struct ObjectCatalog: View {
 }
 
 struct BodyDetails: View {
-    let body: Catalog.Body
+    let object: Catalog.Body
     @ObservedObject var model: SolarModel
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
             List {
                 Section("Объект") {
-                    Text(body.type ?? body.category)
-                    Text(body.description ?? "")
-                    Text(model.label(body.id))
+                    Text(object.type ?? object.category)
+                    Text(object.description ?? "")
+                    Text(model.label(object.id))
                 }
                 Section("Параметры") {
-                    if let r = body.radius { LabeledContent("Радиус",value:"\(r) км") }
-                    if let p = body.period { LabeledContent("Орбита",value:"\(p) сут.") }
-                    if let r = body.rotation { LabeledContent("Вращение",value:"\(r) сут.") }
-                    if let p = body.pulsarPeriod { LabeledContent("Период",value:"\(p) с") }
-                    if let m = body.massText { LabeledContent("Масса",value:m) }
-                    if let t = body.temperature { LabeledContent("Оценка температуры",value:"\(t) K") }
+                    if let r = object.radius { LabeledContent("Радиус",value:"\(r) км") }
+                    if let p = object.period { LabeledContent("Орбита",value:"\(p) сут.") }
+                    if let r = object.rotation { LabeledContent("Вращение",value:"\(r) сут.") }
+                    if let p = object.pulsarPeriod { LabeledContent("Период",value:"\(p) с") }
+                    if let m = object.massText { LabeledContent("Масса",value:m) }
+                    if let t = object.temperature { LabeledContent("Оценка температуры",value:"\(t) K") }
                 }
-                if let p = model.positions[body.id] {
+                if let p = model.positions[object.id] {
                     Section("ECLIPJ2000 · а.е.") {
                         Text("X: \(p.x,format:.number.precision(.significantDigits(12)))")
                         Text("Y: \(p.y,format:.number.precision(.significantDigits(12)))")
                         Text("Z: \(p.z,format:.number.precision(.significantDigits(12)))")
                     }.font(.caption.monospacedDigit())
                 }
-            }.navigationTitle(body.name).navigationBarTitleDisplayMode(.inline)
+            }.navigationTitle(object.name).navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Готово") { dismiss() } }
         }
     }
