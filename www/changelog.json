@@ -460,5 +460,15 @@
    "Simulations: the tab strip is replaced by a title button and a list of simulations with descriptions",
    "Black hole model (Schwarzschild / Kerr) and spin are chosen right in the simulation list"
   ]
+ },
+ "205": {
+  "ru": [
+   "Симуляции: снова лента вкладок сверху",
+   "Кнопка «Модель» в симуляции чёрной дыры: Шварцшильд / Керр и спин выбираются прямо там"
+  ],
+  "en": [
+   "Simulations: the tab strip is back at the top",
+   "“Model” button in the black hole simulation: Schwarzschild / Kerr and spin are chosen right there"
+  ]
  }
 }
