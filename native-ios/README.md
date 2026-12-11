@@ -13,12 +13,13 @@ J2 and external tidal acceleration functions, UTC/TAI/TT/TDB conversion.
 The J2 and tide functions are not yet wired to satellite subsystems.
 Map uses actual simulated positions at current time, symbol sizes are illustrative.
 
-Not yet ported: Standish fallback, satellites and local subsystem wiring,
+Added Standish fallback, approximate orbit paths, pan/zoom, and the numerical Kerr ray core (not yet connected to a renderer).
+
+Not yet ported: satellites and local subsystem wiring,
 spacecraft, dwarf planets other than Pluto, nearby stars/exoplanets,
-rotation/orientation, textures and Metal rendering, Kerr ray tracing,
+rotation/orientation, textures and Metal rendering, Kerr rendering,
 pulsars, simulation screens, accuracy UI, audio, OTA and accessibility parity.
-The prototype refuses missing/out-of-range ephemerides rather than silently
-showing invented positions. Numerical parity with the web implementation
+Missing/out-of-range ephemerides use the v205 Standish approximation, explicitly identified in the UI. Numerical parity with the web implementation
 still requires cross-language regression tests.
 
 macOS: run xcodegen generate --spec native-ios/project.yml, open the

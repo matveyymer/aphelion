@@ -22,6 +22,23 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(a[0],.zero)
         XCTAssertEqual(a[1].x,-Gravity.sun,accuracy:1e-15)
     }
+    func testStandishFallback() throws {
+        let n = try OrbitalElements.fallback(at: 0, relativistic: false)
+        XCTAssertEqual(n.positions.count, 10)
+        XCTAssertLessThan(norm(n.momentum()), 1e-12)
+        for (i,body) in OrbitalElements.planets.enumerated() {
+            XCTAssertLessThan(norm(n.positions[i+1]-n.positions[0]-body.position(at:0)),1e-12)
+        }
+    }
+    func testKerrSchwarzschildLimit() throws {
+        let p = Kerr.Parameters(spin:0)
+        XCTAssertEqual(p.horizon,2,accuracy:1e-12)
+        XCTAssertEqual(p.isco,6,accuracy:1e-12)
+        let initial = try Kerr.ray(x:Vector(20,0,0),direction:Vector(-1,0,0),spin:0)
+        XCTAssertEqual(Kerr.hamiltonian(initial,0),0,accuracy:1e-12)
+        let next = Kerr.step(initial,spin:0,h:0.01)
+        XCTAssertEqual(Kerr.hamiltonian(next,0),0,accuracy:1e-8)
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)

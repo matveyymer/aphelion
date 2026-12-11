@@ -16,14 +16,15 @@ struct AphelionNativeApp: App {
 
     func start() async {
         guard engine == nil else { return }
-        guard let url = Bundle.main.url(forResource:"de",withExtension:"json") else {
-            status = "Эфемериды отсутствуют"; return
-        }
+        let url = Bundle.main.url(forResource:"de",withExtension:"json")
         do {
             let target = AstronomicalTime.tdbDays(Date())
             let result = try await Task.detached(priority:.userInitiated) {
-                let ephemeris = try Ephemeris.load(url)
-                return (try ephemeris.system(at:target),ephemeris.source)
+                if let url, let ephemeris = try? Ephemeris.load(url) {
+                    do { return (try ephemeris.system(at:target),ephemeris.source) }
+                    catch PhysicsError.outsideEphemeris { /* same fallback as v205 */ }
+                }
+                return (try OrbitalElements.fallback(at:target),"Standish · приближённые начальные условия")
             }.value
             engine = result.0
             status = result.1 + " · N-body + 1PN"
@@ -47,6 +48,11 @@ struct SolarMap: View {
     @State private var scale = 20.0
     @State private var side = false
     @State private var selected: Int?
+    @State private var pan: CGSize = .zero
+    @GestureState private var drag: CGSize = .zero
+    @GestureState private var pinch: CGFloat = 1
+    @State private var showOrbits = true
+    @State private var orbitPaths: [[Vector]] = []
     private let names = ["Солнце","Меркурий","Венера","Земля","Марс","Юпитер","Сатурн","Уран","Нептун","Плутон"]
     private let colors: [Color] = [.yellow,.gray,.orange,.blue,.red,.brown,.yellow,.cyan,.indigo,.gray]
     private let ticker = Timer.publish(every:1,on:.main,in:.common).autoconnect()
@@ -64,13 +70,27 @@ struct SolarMap: View {
                 Text("Сверху").tag(false)
                 Text("Сбоку").tag(true)
             }.pickerStyle(.segmented).padding(.horizontal)
+            Toggle("Орбиты (элементы Стэндиша)",isOn:$showOrbits).font(.caption).padding(.horizontal)
             GeometryReader { proxy in
-                let center = CGPoint(x:proxy.size.width/2,y:proxy.size.height/2)
+                let center = CGPoint(x:proxy.size.width/2+pan.width+drag.width,y:proxy.size.height/2+pan.height+drag.height)
+                let zoom = scale*Double(pinch)
                 ZStack {
                     Color.black
+                    if showOrbits {
+                        Canvas { context,_ in
+                            for (i,points) in orbitPaths.enumerated() {
+                                var path = Path()
+                                for (j,p) in points.enumerated() {
+                                    let pt = CGPoint(x:center.x+CGFloat(p.x*zoom),y:center.y-CGFloat((side ? p.z : p.y)*zoom))
+                                    if j == 0 { path.move(to:pt) } else { path.addLine(to:pt) }
+                                }
+                                context.stroke(path,with:.color(colors[i+1].opacity(0.35)),lineWidth:0.6)
+                            }
+                        }.allowsHitTesting(false)
+                    }
                     ForEach(Array(model.bodies.enumerated()),id:\.offset) { i,p in
-                        let px = center.x+CGFloat(p.x*scale)
-                        let py = center.y-CGFloat((side ? p.z : p.y)*scale)
+                        let px = center.x+CGFloat(p.x*zoom)
+                        let py = center.y-CGFloat((side ? p.z : p.y)*zoom)
                         Button { selected = i } label: {
                             VStack(spacing:2) {
                                 Circle().fill(colors[i]).frame(width:i == 0 ? 16 : 8,height:i == 0 ? 16 : 8)
@@ -79,6 +99,10 @@ struct SolarMap: View {
                         }.buttonStyle(.plain).position(x:px,y:py)
                     }
                 }.clipped()
+                    .gesture(DragGesture().updating($drag) { value,state,_ in state = value.translation }
+                        .onEnded { value in pan.width += value.translation.width; pan.height += value.translation.height })
+                    .simultaneousGesture(MagnifyGesture().updating($pinch) { value,state,_ in state = value.magnification }
+                        .onEnded { value in scale = min(20000,max(0.1,scale*Double(value.magnification))) })
             }
             if let i = selected, model.bodies.indices.contains(i) {
                 let p = model.bodies[i]
@@ -87,13 +111,17 @@ struct SolarMap: View {
             }
             HStack {
                 Image(systemName:"minus.magnifyingglass")
-                Slider(value:$scale,in:5...280)
+                Slider(value:$scale,in:0.1...max(280,scale))
                 Image(systemName:"plus.magnifyingglass")
             }.padding(.horizontal)
             Text("Перенесены 9 тел вокруг Солнца. Масштаб значков условный; спутники и остальные подсистемы ещё не перенесены.")
                 .font(.caption2).foregroundStyle(.secondary).padding()
         }.background(Color.black)
-        .task { await model.start() }
+         .task {
+            let day = AstronomicalTime.tdbDays(Date())
+            orbitPaths = OrbitalElements.planets.map { $0.orbit(at:day) }
+            await model.start()
+        }
         .onReceive(ticker) { _ in model.tick() }
     }
 }
