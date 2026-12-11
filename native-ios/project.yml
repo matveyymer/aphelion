@@ -15,7 +15,10 @@ targets:
         buildPhase: resources
       - path: ../www/ephem/spacecraft.json
         buildPhase: resources
-      - path: Resources
+      - path: Resources/catalog.json
+        buildPhase: resources
+      - path: Resources/Textures
+        type: folder
         buildPhase: resources
     settings:
       base:

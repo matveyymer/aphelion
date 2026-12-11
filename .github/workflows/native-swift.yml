@@ -11,6 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test Swift physics
         run: swift test --package-path native-ios
+      - name: Prepare original offline texture maps
+        run: |
+          mkdir -p native-ios/Resources/Textures
+          cp www/tex/*.jpg native-ios/Resources/Textures/
+          test -s native-ios/Resources/Textures/earth.jpg
       - name: Generate Xcode project
         run: |
           brew install xcodegen

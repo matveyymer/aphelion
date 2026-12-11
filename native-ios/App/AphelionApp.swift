@@ -19,6 +19,7 @@ struct AphelionNativeApp: App {
     @Published var adaptive = true
     @Published var j2 = true
     private var engine: Universe?
+    private var rotation = RotationModel()
     private var orbitOblateness: [String:NBody.Oblateness] = [:]
 
     func start() async {
@@ -63,10 +64,22 @@ struct AphelionNativeApp: App {
             try u.advance(to:AstronomicalTime.tdbDays(date))
             engine = u
             positions = u.positions
+            rotation.update(u)
             diagnostics = "\(u.solarIDs.count) тел в главной системе · \(u.stellarIDs.count) звёздных тел · \(u.subsystems.count) локальных систем"
         } catch { status = "Ошибка интеграции: \(error)"; engine = nil }
     }
 
+    func surface(for object: Catalog.Body) -> SurfaceInput {
+        guard let u = engine else { return SurfaceInput() }
+        let axis = rotation.axes[object.id] ?? Vector(0,0,1)
+        let source = Illumination.direction(for:object.id,catalog:u.catalog,positions:u.positions) ?? Vector(1,0,0)
+        let index = u.catalog.objects.firstIndex(where:{$0.id == object.id}) ?? 0
+        let phase = (Double(index+1)*2.399963).truncatingRemainder(dividingBy:6.2832)
+        let utcDays = (date.timeIntervalSince1970-946728000)/86400
+        let spin = object.rotation.flatMap { $0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*utcDays/$0) } ?? 0
+        return SurfaceInput(axis:axis,light:source,spin:spin+phase,period:object.pulsarPeriod ?? 0,
+                            radio:object.pulsarRadio ?? false,emissive:object.id == "sun" || object.category == "star")
+    }
     func label(_ id: String) -> String { engine?.modelLabel(for:id) ?? "Нет расчёта" }
     func distance(_ id: String, from origin: String = "sun") -> Double? {
         guard let a = positions[id],let b = positions[origin] else { return nil }
@@ -262,9 +275,22 @@ struct BodyDetails: View {
     let object: Catalog.Body
     @ObservedObject var model: SolarModel
     @Environment(\.dismiss) private var dismiss
+    private var surfaceColor: SIMD3<Float> {
+        guard let h = object.color,h.hasPrefix("#"),let v = UInt32(h.dropFirst(),radix:16) else { return SIMD3(repeating:0.7) }
+        return SIMD3(Float((v>>16)&255)/255,Float((v>>8)&255)/255,Float(v&255)/255)
+    }
     var body: some View {
         NavigationStack {
             List {
+                if object.category != "craft" && object.category != "scope" && object.category != "meteor" {
+                    Section("Поверхность · Metal") {
+                        BodyMetalView(id:object.id,input:model.surface(for:object),baseColor:surfaceColor)
+                            .frame(height:300)
+                            .listRowInsets(EdgeInsets())
+                        Text(object.pulsarPeriod != nil ? "Измеренный период, условная геометрия и радиолучи." : "Исходная карта при наличии; иначе условная процедурная поверхность. Ориентация и направление света берутся из модели.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Section("Объект") {
                     Text(object.type ?? object.category)
                     Text(object.description ?? "")
@@ -312,7 +338,7 @@ struct PhysicsSettings: View {
                 }
                 Section("О приложении") {
                     Text("Aphelion Native · перенос v205")
-                    Text("Нативный SwiftUI. Полноценный Metal-рендер и остальные симуляции ещё не перенесены.").font(.caption)
+                    Text("Нативный SwiftUI. Metal-поверхности в карточках. Графика основной карты и остальные симуляции ещё не полностью перенесены.").font(.caption)
                 }
             }.navigationTitle("Настройки")
         }

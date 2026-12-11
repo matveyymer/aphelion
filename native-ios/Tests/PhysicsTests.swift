@@ -48,9 +48,27 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(u.stellarIDs.count,28)
         try u.advance(to:1.0/86400)
         XCTAssertTrue(u.positions.values.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+        var rotation = RotationModel()
+        rotation.update(u)
+        for axis in rotation.axes.values { XCTAssertEqual(norm(axis),1,accuracy:0.001) }
+        XCTAssertEqual(Illumination.source(for:"proximab",catalog:c),"proxima")
+        XCTAssertEqual(Illumination.source(for:"moon",catalog:c),"sun")
+        let light = try XCTUnwrap(Illumination.direction(for:"proximab",catalog:c,positions:u.positions))
+        let star = try XCTUnwrap(u.positions["proxima"])
+        let planet = try XCTUnwrap(u.positions["proximab"])
+        XCTAssertGreaterThan(dot(light,star-planet),0)
         let moon = try XCTUnwrap(u.positions["moon"])
         let earth = try XCTUnwrap(u.positions["earth"])
         XCTAssertTrue((0.002...0.003).contains(norm(moon-earth)))
+    }
+    func testPulsarPeriod() {
+        for radio in [true,false] {
+            let p = radio ? 0.808 : 7.055
+            let a = Pulsar.axis(seconds:0.14,period:p,radio:radio)
+            let b = Pulsar.axis(seconds:0.14+p,period:p,radio:radio)
+            XCTAssertEqual(norm(a),1,accuracy:1e-12)
+            XCTAssertLessThan(norm(a-b),1e-12)
+        }
     }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
