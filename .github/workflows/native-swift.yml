@@ -1,0 +1,32 @@
+name: Aphelion Native iOS
+on:
+  push:
+    branches: [native-swift]
+    paths: ['native-ios/**', '.github/workflows/native-swift.yml']
+  workflow_dispatch:
+jobs:
+  native:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Swift physics
+        run: swift test --package-path native-ios
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd native-ios
+          xcodegen generate
+      - name: Build iPhone app
+        run: |
+          set -o pipefail
+          xcodebuild -project native-ios/AphelionNative.xcodeproj -scheme AphelionNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/NativeBuild" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$RUNNER_TEMP/NativeBuild/Build/Products/Release-iphoneos/AphelionNative.app" "$RUNNER_TEMP/ipa/Payload/AphelionNative.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$GITHUB_WORKSPACE/AphelionNative.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aphelion-Native-unsigned-IPA
+          path: AphelionNative.ipa
