@@ -17,7 +17,8 @@ enum CosmicKind {
     }
 }
 struct CosmicSceneView: View {
-    let kind: CosmicKind
+    let kind:CosmicKind
+    @Binding var showInfo:Bool
     @State private var time=0.0
     @State private var detail=""
     @State private var paused=false
@@ -26,47 +27,55 @@ struct CosmicSceneView: View {
     @State private var yaw=0.7
     @State private var pitch=0.35
     @State private var zoom=1.0
-    @GestureState private var drag:CGSize = .zero
-    @GestureState private var pinch:CGFloat = 1
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing:16) {
+    var body:some View {
+        ZStack(alignment:.bottom) {
+            ZStack {
                 CosmicMetalView(kind:kind,time:$time,detail:$detail,paused:paused,speed:speed,reset:reset,
-                    yaw:yaw-Double(drag.width)*0.006,pitch:min(1.5,max(-1.5,pitch+Double(drag.height)*0.006)),
-                    zoom:max(0.4,min(3,zoom*Double(pinch))))
-                    .frame(height:390)
-                    .gesture(DragGesture().updating($drag){v,s,_ in s=v.translation}
-                        .onEnded{v in yaw -= Double(v.translation.width)*0.006;pitch=min(1.5,max(-1.5,pitch+Double(v.translation.height)*0.006))})
-                    .simultaneousGesture(MagnifyGesture().updating($pinch){v,s,_ in s=v.magnification}
-                        .onEnded{v in zoom=max(0.4,min(3,zoom*Double(v.magnification)))})
-                HStack {
-                    Button(LocalizedStringKey(paused ? "Продолжить":"Пауза")){paused.toggle()}
-                    Spacer()
-                    Button("С начала"){time=0;detail="";reset += 1}
-                }
+                                yaw:yaw,pitch:pitch,zoom:zoom)
+                MapGestureSurface(pan:{d in
+                    yaw -= Double(d.width)*0.006
+                    pitch=min(1.5,max(-1.5,pitch+Double(d.height)*0.006))
+                },pinch:{_,_,factor,_ in
+                    zoom=max(0.4,min(4,zoom*Double(factor)))
+                },tap:{_ in},doubleTap:{_,_ in zoom=min(4,zoom*1.5)})
+            }.ignoresSafeArea()
+            SimulationControls(paused:$paused,speed:$speed,maxSpeed:kind == .formation || kind == .galaxy ? 12:4,reset:{
+                time=0;detail="";reset+=1;yaw=0.7;pitch=0.35;zoom=1
+            }) {
                 if kind == .bang {
                     Slider(value:Binding(get:{min(8,max(0,time))},set:{paused=true;time=$0}),in:0...8)
-                    let epoch=BangScene.epochs[min(8,max(0,Int(time)))]
-                    Text(epoch.time+" после Большого взрыва").font(.caption).foregroundStyle(.secondary)
-                    Text(epoch.title).font(.headline)
-                    Text(epoch.description)
-                    Text("Масштабный фактор a = \(BangScene.scale(time),format:.number.precision(.fractionLength(4)))")
+                    Text(LocalizedStringKey(BangScene.epochs[min(8,max(0,Int(time)))].title)).font(.caption)
                 } else if kind == .milkyWay {
-                    Text("Время: \(time,format:.number.precision(.fractionLength(1))) млн лет")
-                    Text("Оборотов Солнца: \(MilkyWayScene.omega(8.2)*time/(2*Double.pi),format:.number.precision(.fractionLength(2)))")
-                    Text("Рукава, искривлённый диск и движение Солнца вокруг центра. Орбиты планет и вертикальный масштаб преувеличены.")
+                    Text("\(time,format:.number.precision(.fractionLength(1))) млн лет").font(.caption.monospacedDigit())
+                } else {
+                    Text(detail).font(.caption2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
                 }
-                if kind == .galaxy || kind == .formation {
-                    Text(detail).font(.caption.monospacedDigit())
-                    Text(LocalizedStringKey(kind == .galaxy ? "Два массивных ядра, пробные звёзды, потенциал гало и динамическое трение. Yoshida-4: ядра на CPU, звёзды на Metal Compute при поддержке GPU." : "Коллапс облака, протозвезда, вязкость диска, аккреция, столкновения планетезималей и миграция гигантов."))
-                }
-                Text("Скорость симуляции").font(.caption)
-                Slider(value:$speed,in:0.1...(kind == .formation ? 12:4))
-                Text("Иллюстративная модель из v205, а не точный прогноз физической эволюции.").font(.caption).foregroundStyle(.secondary)
-            }.padding()
-        }.navigationTitle(LocalizedStringKey(kind.title))
-            .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+        .sheet(isPresented:$showInfo){
+            NavigationStack {
+                List {
+                    Section(LocalizedStringKey(kind.title)) {
+                        if kind == .bang {
+                            let epoch=BangScene.epochs[min(8,max(0,Int(time)))]
+                            Text(epoch.time+" после Большого взрыва").font(.caption)
+                            Text(LocalizedStringKey(epoch.title)).font(.headline)
+                            Text(epoch.description)
+                            Text("Масштабный фактор a = \(BangScene.scale(time),format:.number.precision(.fractionLength(4)))")
+                        } else if kind == .milkyWay {
+                            Text("Время: \(time,format:.number.precision(.fractionLength(1))) млн лет")
+                            Text("Оборотов Солнца: \(MilkyWayScene.omega(8.2)*time/(2*Double.pi),format:.number.precision(.fractionLength(2)))")
+                            Text("Рукава, искривлённый диск и движение Солнца вокруг центра. Орбиты планет и вертикальный масштаб преувеличены.")
+                        } else {
+                            Text(detail)
+                            Text(LocalizedStringKey(kind == .galaxy ? "Два массивных ядра, пробные звёзды, потенциал гало и динамическое трение. Yoshida-4: ядра на CPU, звёзды на Metal Compute при поддержке GPU.":"Коллапс облака, протозвезда, вязкость диска, аккреция, столкновения планетезималей и миграция гигантов."))
+                        }
+                    }
+                    Text("Иллюстративная модель из v205, а не точный прогноз физической эволюции.").font(.caption).foregroundStyle(.secondary)
+                }.navigationTitle("О симуляции").toolbar{Button("Готово"){showInfo=false}}
+            }.presentationDetents([.medium,.large])
+        }
     }
 }
 

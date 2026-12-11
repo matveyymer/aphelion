@@ -21,6 +21,11 @@ jobs:
           mkdir -p native-ios/Resources/Textures
           cp www/tex/*.jpg native-ios/Resources/Textures/
           test -s native-ios/Resources/Textures/earth.jpg
+      - name: Prepare original Aphelion app icon
+        run: |
+          test -s www/icon-512.png
+          sips -z 1024 1024 www/icon-512.png --out native-ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          test -s native-ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -32,6 +37,8 @@ jobs:
           xcodebuild -project native-ios/AphelionNative.xcodeproj -scheme AphelionNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/NativeBuild" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
       - name: Package unsigned IPA
         run: |
+          APP="$RUNNER_TEMP/NativeBuild/Build/Products/Release-iphoneos/AphelionNative.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP/Info.plist" | grep -x AppIcon
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$RUNNER_TEMP/NativeBuild/Build/Products/Release-iphoneos/AphelionNative.app" "$RUNNER_TEMP/ipa/Payload/AphelionNative.app"
           cd "$RUNNER_TEMP/ipa"
