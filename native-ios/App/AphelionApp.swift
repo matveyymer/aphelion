@@ -27,6 +27,7 @@ struct AphelionNativeApp: App {
         didSet { UserDefaults.standard.set(j2,forKey:"physics.j2") }
     }
     private var engine: Universe?
+    private var tickTask: Task<Void,Never>?
     private var rotation = RotationModel()
     private var belts = Belts()
     private var orbitOblateness: [String:NBody.Oblateness] = [:]
@@ -61,26 +62,44 @@ struct AphelionNativeApp: App {
     }
 
     func tick() {
-        date = Date()
-        guard var u = engine else { return }
-        do {
-            u.solar.relativistic = relativistic
-            u.solar.adaptive = adaptive
-            for i in u.subsystems.indices {
-                u.subsystems[i].engine.relativistic = relativistic
-                u.subsystems[i].engine.oblateness = j2 ? orbitOblateness[u.subsystems[i].host] : nil
+        // Serialize integration in one detached worker. If a calculation takes
+        // longer than one timer interval, the next step covers the elapsed wall
+        // time instead of skipping physical time or blocking the UI.
+        guard tickTask == nil,var u=engine else{return}
+        let targetDate=Date(),r=relativistic,a=adaptive,useJ2=j2
+        let oblateness=orbitOblateness
+        var spin=rotation,particles=belts
+        tickTask=Task { [weak self] in
+            do {
+                let result=try await Task.detached(priority:.userInitiated) {
+                    u.solar.relativistic=r;u.solar.adaptive=a
+                    for i in u.subsystems.indices {
+                        u.subsystems[i].engine.relativistic=r
+                        u.subsystems[i].engine.oblateness=useJ2 ? oblateness[u.subsystems[i].host]:nil
+                    }
+                    try u.advance(to:AstronomicalTime.tdbDays(targetDate))
+                    spin.update(u)
+                    particles.advance(to:u.day,solar:u.solar)
+                    let paths=Dictionary(uniqueKeysWithValues:u.catalog.objects.compactMap { b in
+                        u.orbit(for:b.id).map { (b.id,$0.points(count:180)) }
+                    })
+                    return (u,spin,particles,paths)
+                }.value
+                guard let self else{return}
+                self.engine=result.0;self.rotation=result.1;self.belts=result.2
+                self.date=targetDate
+                self.positions=result.0.positions
+                self.beltPositions=result.2.positions
+                self.liveOrbits=result.3
+                let model=result.0
+                self.diagnostics="\(model.solarIDs.count) тел в главной системе · \(model.stellarIDs.count) звёздных тел · \(model.subsystems.count) локальных систем"
+                self.tickTask=nil
+            } catch {
+                guard let self else{return}
+                self.status="Ошибка интеграции: \(error)"
+                self.engine=nil;self.tickTask=nil
             }
-            try u.advance(to:AstronomicalTime.tdbDays(date))
-            engine = u
-            positions = u.positions
-            rotation.update(u)
-            belts.advance(to:u.day,solar:u.solar)
-            beltPositions = belts.positions
-            liveOrbits = Dictionary(uniqueKeysWithValues:u.catalog.objects.compactMap { b in
-                u.orbit(for:b.id).map { (b.id,$0.points(count:180)) }
-            })
-            diagnostics = "\(u.solarIDs.count) тел в главной системе · \(u.stellarIDs.count) звёздных тел · \(u.subsystems.count) локальных систем"
-        } catch { status = "Ошибка интеграции: \(error)"; engine = nil }
+        }
     }
 
     func surface(for object: Catalog.Body) -> SurfaceInput {
@@ -144,6 +163,8 @@ struct SolarMap: View {
     @GestureState private var pinch: CGFloat = 1
     @State private var showOrbits = true
     @State private var showBelts = true
+    @AppStorage("graphics.fps") private var mapFPS=30
+    @AppStorage("graphics.textureLimit") private var textureLimit=2048
     @State private var showCatalog = false
     @State private var showDetails = false
     @State private var orbitPaths: [[Vector]] = []
@@ -246,7 +267,7 @@ struct SolarMap: View {
                 MapMetalView(surfaces:displayed.filter{$0.body.category != "craft" && $0.body.category != "scope" && $0.body.category != "meteor"}.map { item in
                     MapSurface(id:item.body.id,point:item.point,radius:item.radius,depth:item.depth,
                                input:model.surface(for:item.body),color:rgb(item.body.color))
-                },side:side).allowsHitTesting(false)
+                },side:side,fps:mapFPS,textureLimit:textureLimit).allowsHitTesting(false)
                 ForEach(displayed.sorted(by:{$0.depth<$1.depth}),id:\.body.id) { item in
                     Button { selected = item.body.id } label: {
                         ZStack {
@@ -393,6 +414,8 @@ struct PhysicsSettings: View {
     @ObservedObject var model: SolarModel
     @ObservedObject var updates: NativeUpdates
     @AppStorage("intro.enabled") private var introEnabled=true
+    @AppStorage("graphics.fps") private var mapFPS=30
+    @AppStorage("graphics.textureLimit") private var textureLimit=2048
     var body: some View {
         NavigationStack {
             Form {
@@ -413,6 +436,15 @@ struct PhysicsSettings: View {
                 }
                 Section("Астрономические события") {
                     NavigationLink("Календарь затмений") { EclipseCalendarView() }
+                }
+                Section("Графика") {
+                    Picker("Частота кадров",selection:$mapFPS) {
+                        Text("30 FPS").tag(30);Text("60 FPS").tag(60)
+                    }
+                    Picker("Предел текстур карты",selection:$textureLimit) {
+                        Text("1K").tag(1024);Text("2K").tag(2048);Text("4K").tag(4096);Text("8K").tag(8192)
+                    }
+                    Text("Используются оригинальные текстуры из комплекта; их фактическое разрешение может быть ниже выбранного предела.").font(.caption)
                 }
                 Section("Интерфейс") {
                     Toggle("Вступительная анимация",isOn:$introEnabled)

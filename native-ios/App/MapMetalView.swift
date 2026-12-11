@@ -15,6 +15,8 @@ struct MapSurface {
 struct MapMetalView: UIViewRepresentable {
     let surfaces: [MapSurface]
     let side: Bool
+    let fps:Int
+    let textureLimit:Int
 
     func makeCoordinator() -> Renderer { Renderer() }
     func makeUIView(context: Context) -> MTKView {
@@ -25,17 +27,20 @@ struct MapMetalView: UIViewRepresentable {
         view.backgroundColor = .clear
         view.layer.isOpaque = false
         view.isUserInteractionEnabled = false
-        view.preferredFramesPerSecond = 30
+        view.preferredFramesPerSecond = fps
         view.framebufferOnly = true
         context.coordinator.configure(view)
         view.delegate = context.coordinator
         context.coordinator.surfaces = surfaces
         context.coordinator.side = side
+        context.coordinator.textureLimit=textureLimit
         return view
     }
     func updateUIView(_ view: MTKView,context: Context) {
+        view.preferredFramesPerSecond=fps
         context.coordinator.surfaces = surfaces
         context.coordinator.side = side
+        context.coordinator.textureLimit=textureLimit
     }
     static func dismantleUIView(_ view: MTKView,coordinator: Renderer) {
         view.isPaused = true;view.delegate = nil
@@ -47,6 +52,7 @@ struct MapMetalView: UIViewRepresentable {
         }
         var surfaces: [MapSurface] = []
         var side = false
+        var textureLimit=2048
         private var device: MTLDevice?
         private var queue: MTLCommandQueue?
         private var pipeline: MTLRenderPipelineState?
@@ -54,6 +60,8 @@ struct MapMetalView: UIViewRepresentable {
         private var cache: [String:MTLTexture] = [:]
         private var order: [String] = []
         private var missing = Set<String>()
+        private var cacheBytes=0
+        private let cacheBudget=96*1024*1024
 
         func configure(_ view: MTKView) {
             guard let d = view.device,let library = d.makeDefaultLibrary() else { return }
@@ -71,20 +79,26 @@ struct MapMetalView: UIViewRepresentable {
                 if let b = p.baseAddress { white?.replace(region:MTLRegionMake2D(0,0,1,1),mipmapLevel:0,withBytes:b,bytesPerRow:4) }
             }
         }
-        private func texture(_ id: String) -> MTLTexture? {
-            if let t = cache[id] { order.removeAll{$0==id};order.append(id);return t }
+        private func texture(_ id:String,radius:CGFloat)->MTLTexture? {
+            // Select a texture tier from visible size and cap by user preference.
+            let requested=min(max(1024,textureLimit),radius<150 ? 512:radius<400 ? 1024:radius<900 ? 2048:radius<1800 ? 4096:8192)
+            let key="\(id):\(requested)"
+            if let t=cache[key] {order.removeAll{$0==key};order.append(key);return t}
             guard !missing.contains(id),let device,
-                  let url = Bundle.main.url(forResource:id,withExtension:"jpg",subdirectory:"Textures"),
-                  let image = CGImageSourceCreateWithURL(url as CFURL,nil),
-                  let cg = CGImageSourceCreateThumbnailAtIndex(image,0,[
-                    kCGImageSourceCreateThumbnailFromImageAlways:true,
-                    kCGImageSourceThumbnailMaxPixelSize:1024
-                  ] as CFDictionary),
-                  let t = try? MTKTextureLoader(device:device).newTexture(cgImage:cg,options:[.SRGB:false,.generateMipmaps:true]) else {
-                missing.insert(id);return nil
+                  let url=Bundle.main.url(forResource:id,withExtension:"jpg",subdirectory:"Textures"),
+                  let image=CGImageSourceCreateWithURL(url as CFURL,nil) else{missing.insert(id);return nil}
+            guard let cg=CGImageSourceCreateThumbnailAtIndex(image,0,[
+                kCGImageSourceCreateThumbnailFromImageAlways:true,
+                kCGImageSourceThumbnailMaxPixelSize:requested
+            ] as CFDictionary),
+            let t=try? MTKTextureLoader(device:device).newTexture(cgImage:cg,options:[.SRGB:false,.generateMipmaps:true]) else{return nil}
+            // A single 8K texture can exceed the cache budget. Retain it while
+            // visible but evict other entries, rather than decoding it every frame.
+            let bytes=t.width*t.height*4*4/3
+            while !order.isEmpty && (cacheBytes+bytes>cacheBudget || order.count>=12) {
+                if let old=cache.removeValue(forKey:order.removeFirst()) {cacheBytes-=old.width*old.height*4*4/3}
             }
-            cache[id] = t;order.append(id)
-            while order.count>12 { cache.removeValue(forKey:order.removeFirst()) }
+            cache[key]=t;order.append(key);cacheBytes+=bytes
             return t
         }
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
@@ -111,7 +125,7 @@ struct MapMetalView: UIViewRepresentable {
                 let x1=min(width,Int(ceil(min(CGFloat(width)+1,cx+extent))))
                 let y1=min(height,Int(ceil(min(CGFloat(height)+1,cy+extent))))
                 guard x1>x0,y1>y0 else { continue }
-                let tx = r>=7 ? texture(s.id) : nil
+                let tx = r>=7 ? texture(s.id,radius:r) : nil
                 let a = pulsar ? Pulsar.axis(seconds:now.truncatingRemainder(dividingBy:s.input.period),period:s.input.period,radio:s.input.radio) : s.input.axis
                 let axis = pulsar ? SIMD3<Float>(Float(a.x),Float(a.y),Float(a.z)) : screen(a)
                 var u = Uniforms(axis:SIMD4(axis,Float(s.input.spin)),
