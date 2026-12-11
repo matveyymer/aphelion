@@ -5,10 +5,10 @@ struct SimulationMenu: View {
         NavigationStack {
             List {
                 NavigationLink("Чёрная дыра") { KerrParametersView() }
+                NavigationLink("Большой взрыв") { CosmicSceneView(kind:.bang) }
+                NavigationLink("Млечный Путь") { CosmicSceneView(kind:.milkyWay) }
                 Section("Ещё не перенесены") {
-                    Text("Большой взрыв")
                     Text("Столкновение галактик")
-                    Text("Млечный Путь")
                     Text("Рождение Солнечной системы")
                 }.foregroundStyle(.secondary)
             }.navigationTitle("Симуляции")

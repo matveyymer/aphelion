@@ -90,6 +90,17 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(o.e,0,accuracy:1e-12)
         XCTAssertLessThan(norm(o.point(0)-r),1e-12)
     }
+    func testCosmicScenes() {
+        XCTAssertEqual(BangScene.scale(0),exp(-3.4),accuracy:1e-12)
+        XCTAssertEqual(BangScene.scale(8),1,accuracy:1e-12)
+        let scene=BangScene(grid:8)
+        XCTAssertFalse(scene.particles(at:0).isEmpty)
+        XCTAssertTrue(scene.particles(at:8).allSatisfy{$0.position.x.isFinite && $0.position.y.isFinite && $0.position.z.isFinite})
+        let mw=MilkyWayScene(count:100)
+        XCTAssertTrue(mw.particles(at:225).allSatisfy{$0.position.x.isFinite && $0.position.y.isFinite && $0.position.z.isFinite})
+        XCTAssertEqual(hypot(MilkyWayScene.sun(0).x,MilkyWayScene.sun(0).z),8.2,accuracy:1e-10)
+        XCTAssertEqual(norm(MilkyWayScene.planet(25,0)-MilkyWayScene.sun(25)),0.16,accuracy:1e-10)
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)
