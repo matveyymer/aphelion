@@ -126,20 +126,80 @@ struct AphelionNativeApp: App {
     }
 }
 
+enum MainPage {case space,simulations,music,settings}
+
+@MainActor final class MapCamera:ObservableObject {
+    @Published var scale=5.0
+    @Published var side=false
+    @Published var selected="sun"
+    @Published var focus="sun"
+    @Published var pan:CGSize = .zero
+    func move(_ delta:CGSize) {
+        pan.width += delta.width;pan.height += delta.height
+    }
+    func zoom(by factor:CGFloat,from old:CGPoint,to new:CGPoint,size:CGSize) {
+        guard factor.isFinite,factor>0 else{return}
+        let next=min(1e10,max(1e-8,scale*Double(factor)))
+        let ratio=CGFloat(next/scale),cx=size.width/2,cy=size.height/2
+        // Preserve the world point beneath the moving pinch centroid.
+        pan=CGSize(width:new.x-cx-(old.x-cx-pan.width)*ratio,
+                   height:new.y-cy-(old.y-cy-pan.height)*ratio)
+        scale=next
+    }
+    func home() {focus="sun";selected="sun";scale=5;pan = .zero}
+    func fly(to b:Catalog.Body) {
+        selected=b.id;focus=b.id;pan = .zero
+        if let r=b.radius,r>0.1 {scale=min(1e10,72*149597870.7/r)}
+        else if let a=b.axis,a>0 {scale=min(1e10,100/a)}
+        else if let a=b.a,a>0 {scale=min(1e10,90/a)}
+        else {scale=5}
+    }
+    func system(of b:Catalog.Body,objects:[Catalog.Body]) {
+        focus=b.parent ?? b.id;pan = .zero
+        let children=objects.filter{$0.parent==focus}
+        let outer=children.compactMap{$0.axis ?? $0.a}.max() ?? 0
+        scale=outer>0 ? min(1e10,max(1e-8,130/outer)):5
+    }
+}
+
 struct RootView: View {
     @StateObject private var model = SolarModel()
     @StateObject private var music = NativeMusic()
     @StateObject private var updates = NativeUpdates()
+    @StateObject private var camera = MapCamera()
     @AppStorage("native.update.auto") private var autoUpdates=true
     @AppStorage("intro.enabled") private var introEnabled=true
     @State private var introVisible=true
+    @State private var page:MainPage = .space
+    @State private var search=false
     private let timer = Timer.publish(every:1,on:.main,in:.common).autoconnect()
     var body: some View {
-        TabView {
-            SolarMap(model:model).tabItem { Label("Космос",systemImage:"globe.americas") }
-            SimulationMenu().tabItem { Label("Симуляции",systemImage:"sparkles") }
-            NativeMusicView(music:music).tabItem { Label("Музыка",systemImage:"music.note") }
-            PhysicsSettings(model:model,updates:updates).tabItem { Label("Настройки",systemImage:"gearshape") }
+        ZStack {
+            Color.black.ignoresSafeArea()
+            switch page {
+            case .space:SolarMap(model:model,camera:camera)
+            case .simulations:SimulationMenu()
+            case .music:NativeMusicView(music:music).padding(.bottom,66)
+            case .settings:PhysicsSettings(model:model,updates:updates).padding(.bottom,66)
+            }
+        }
+        .overlay(alignment:.bottom) {
+            HStack(spacing:0) {
+                dock("globe.americas","Космос",active:page == .space){page = .space}
+                dock("magnifyingglass","Поиск",active:search){search=true}
+                dock("sparkles","Симуляции",active:page == .simulations){page = .simulations}
+                dock("music.note","Музыка",active:page == .music){page = .music}
+                dock("gearshape","Настройки",active:page == .settings){page = .settings}
+            }
+            .padding(.vertical,9).padding(.horizontal,5)
+            .background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:26))
+            .overlay(RoundedRectangle(cornerRadius:26).strokeBorder(.white.opacity(0.12)))
+            .padding(.horizontal,12).padding(.bottom,4)
+        }
+        .sheet(isPresented:$search) {
+            ObjectCatalog(objects:model.objects){body in
+                camera.fly(to:body);page = .space;search=false
+            }
         }
         .overlay {
             if introEnabled && introVisible {
@@ -151,90 +211,72 @@ struct RootView: View {
         .task { if autoUpdates {await updates.check()} }
         .onReceive(timer) { _ in model.tick() }
     }
+    private func dock(_ icon:String,_ title:String,active:Bool,action:@escaping ()->Void)->some View {
+        Button(action:action) {
+            VStack(spacing:4) {
+                Image(systemName:icon).font(.system(size:21,weight:.medium))
+                Text(LocalizedStringKey(title)).font(.system(size:10,weight:.medium)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(active ? Color.cyan:Color.white.opacity(0.76))
+            .frame(maxWidth:.infinity,minHeight:43)
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel(Text(LocalizedStringKey(title)))
+    }
 }
 
 struct SolarMap: View {
     @ObservedObject var model: SolarModel
-    @State private var scale = 5.0
-    @State private var side = false
-    @State private var selected = "sun"
-    @State private var focus = "sun"
-    @State private var pan: CGSize = .zero
-    @GestureState private var drag: CGSize = .zero
-    @GestureState private var pinch: CGFloat = 1
-    @State private var showOrbits = true
-    @State private var showBelts = true
+    @ObservedObject var camera: MapCamera
+    @AppStorage("graphics.orbits") private var showOrbits=true
+    @AppStorage("graphics.belts") private var showBelts=true
     @AppStorage("graphics.fps") private var mapFPS=30
     @AppStorage("graphics.textureLimit") private var textureLimit=2048
-    @State private var showCatalog = false
-    @State private var showDetails = false
-    @State private var orbitPaths: [[Vector]] = []
-
-    private var current: Catalog.Body? { model.objects.first { $0.id == selected } }
-
-    var body: some View {
-        VStack(spacing:10) {
-            HStack {
-                VStack(alignment:.leading,spacing:3) {
-                    Text("Aphelion").font(.title.bold())
-                    Text(LocalizedStringKey(model.status)).font(.caption).foregroundStyle(.cyan)
-                    Text(model.date,format:.dateTime.day().month().year().hour().minute().second())
-                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+    @State private var showDetails=false
+    @State private var orbitPaths:[[Vector]]=[]
+    private var current:Catalog.Body? {model.objects.first{$0.id==camera.selected}}
+    var body:some View {
+        ZStack {
+            map.ignoresSafeArea()
+            VStack {
+                HStack(alignment:.top) {
+                    Menu {
+                        Button("Вся система",systemImage:"scope"){camera.home()}
+                        Button("Вид сверху",systemImage:"arrow.down.to.line"){camera.side=false}
+                        Button("Вид сбоку",systemImage:"arrow.right.to.line"){camera.side=true}
+                        if let current {
+                            Button("К объекту",systemImage:"location.fill"){camera.fly(to:current)}
+                            Button("Система",systemImage:"circle.dotted"){camera.system(of:current,objects:model.objects)}
+                        }
+                    }label:{HUDIcon(symbol:"ellipsis")}
+                    Spacer()
+                    VStack(spacing:3) {
+                        Text(LocalizedStringKey(current?.name ?? "Aphelion")).font(.headline)
+                        Text(model.date,format:.dateTime.hour().minute().second()).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                    }.padding(.horizontal,14).padding(.vertical,9).background(.ultraThinMaterial,in:Capsule()).allowsHitTesting(false)
+                    Spacer()
+                    Button{showDetails=true}label:{HUDIcon(symbol:"info.circle")}.disabled(current==nil)
                 }
                 Spacer()
-                Button { showCatalog = true } label: {
-                    Image(systemName:"magnifyingglass").font(.title2).padding(10)
-                }
-            }.padding(.horizontal)
-            Picker("Камера",selection:$side) {
-                Text("Сверху").tag(false)
-                Text("Сбоку").tag(true)
-            }.pickerStyle(.segmented).padding(.horizontal)
-            map
-            if let b = current {
-                HStack {
-                    VStack(alignment:.leading,spacing:4) {
-                        Text(LocalizedStringKey(b.name)).font(.headline)
-                        Text(LocalizedStringKey(model.label(b.id))).font(.caption2).foregroundStyle(.secondary)
-                        if let d = model.distance(b.id,from:b.parent ?? "sun") {
-                            Text("\(d,format:.number.precision(.significantDigits(6))) а.е.").font(.caption.monospacedDigit())
-                        }
+                if let current {
+                    HStack {
+                        Spacer()
+                        Button{camera.fly(to:current)}label:{HUDIcon(symbol:"location.fill")}
+                            .accessibilityLabel(Text("К объекту"))
+                        Button{camera.home()}label:{HUDIcon(symbol:"scope")}
+                            .accessibilityLabel(Text("Вся система"))
                     }
-                    Spacer()
-                    Button("К объекту") { fly(to:b) }.buttonStyle(.bordered)
-                    Button { showDetails = true } label: { Image(systemName:"info.circle").font(.title2) }
-                }.padding(.horizontal)
-            }
-            HStack {
-                Button { scale = max(1e-8,scale/2) } label: { Image(systemName:"minus.magnifyingglass") }
-                Slider(value:Binding(get:{log10(scale)},set:{scale=pow(10.0,$0)}),in:-8...10)
-                Button { scale = min(1e10,scale*2) } label: { Image(systemName:"plus.magnifyingglass") }
-                Button { focus = "sun"; scale = 5; pan = .zero } label: { Image(systemName:"scope") }
-            }.padding(.horizontal)
-            HStack {
-                Toggle("Орбиты",isOn:$showOrbits)
-                Toggle("Пояса",isOn:$showBelts)
-            }.font(.caption).padding(.horizontal)
-        }.background(Color.black)
-        .sheet(isPresented:$showCatalog) {
-            ObjectCatalog(objects:model.objects) { body in
-                selected = body.id; fly(to:body); showCatalog = false
-            }
+                }
+            }.padding(.horizontal,14).padding(.top,6).padding(.bottom,82)
         }
-        .sheet(isPresented:$showDetails) {
-            if let current { BodyDetails(object:current,model:model) }
-        }
-        .task {
-            let day = AstronomicalTime.tdbDays(Date())
-            orbitPaths = OrbitalElements.planets.map { $0.orbit(at:day) }
-        }
+        .sheet(isPresented:$showDetails){if let current{BodyDetails(object:current,model:model)}}
+        .task {orbitPaths=OrbitalElements.planets.map{$0.orbit(at:AstronomicalTime.tdbDays(Date()))}}
     }
 
     private var map: some View {
         GeometryReader { proxy in
-            let center = CGPoint(x:proxy.size.width/2+pan.width+drag.width,y:proxy.size.height/2+pan.height+drag.height)
-            let zoom = max(1e-8,min(1e10,scale*Double(pinch)))
-            let origin = model.positions[focus] ?? .zero
+            let center = CGPoint(x:proxy.size.width/2+camera.pan.width,y:proxy.size.height/2+camera.pan.height)
+            let zoom = camera.scale
+            let origin = model.positions[camera.focus] ?? .zero
             let displayed = visibleObjects(center:center,origin:origin,zoom:zoom,size:proxy.size)
             ZStack {
                 Color.black
@@ -253,7 +295,7 @@ struct SolarMap: View {
                     if showOrbits {
                         let visible = Set(displayed.map { $0.body.id })
                         let paths = model.liveOrbits.filter { id,_ in
-                            Ephemeris.ids.contains(id) || id == selected || visible.contains(id)
+                            Ephemeris.ids.contains(id) || id == camera.selected || visible.contains(id)
                         }
                         for points in (paths.isEmpty ? orbitPaths : Array(paths.values)) {
                             var path = Path()
@@ -268,44 +310,52 @@ struct SolarMap: View {
                 MapMetalView(surfaces:displayed.filter{$0.body.category != "craft" && $0.body.category != "scope" && $0.body.category != "meteor"}.map { item in
                     MapSurface(id:item.body.id,point:item.point,radius:item.radius,depth:item.depth,
                                input:model.surface(for:item.body),color:rgb(item.body.color))
-                },side:side,fps:mapFPS,textureLimit:textureLimit).allowsHitTesting(false)
-                ForEach(displayed.sorted(by:{$0.depth<$1.depth}),id:\.body.id) { item in
-                    Button { selected = item.body.id } label: {
-                        ZStack {
-                            Color.clear
-                            if ["craft","scope","meteor"].contains(item.body.category) {
-                                Circle().fill(color(item.body.color)).frame(width:5,height:5)
-                            }
-                            if selected == item.body.id {
-                                Circle().strokeBorder(.white.opacity(0.7),lineWidth:1)
-                                    .frame(width:item.radius*2+5,height:item.radius*2+5)
-                            }
-                        }.frame(width:max(20,item.radius*2),height:max(20,item.radius*2))
-                            .contentShape(Rectangle())
-                            .overlay(alignment:.bottom) {
-                                if selected == item.body.id || item.body.id == focus || item.body.id == "sun" {
-                                    Text(LocalizedStringKey(item.body.name)).font(.caption2).fixedSize().offset(y:14).allowsHitTesting(false)
-                                }
-                            }
-                    }.buttonStyle(.plain).position(item.point)
-                }
-                if model.loading { ProgressView("Расчёт начального состояния…") }
-            }.clipped()
-            .gesture(DragGesture().updating($drag) { value,state,_ in state = value.translation }
-                .onEnded { value in pan.width += value.translation.width; pan.height += value.translation.height })
-            .simultaneousGesture(MagnifyGesture().updating($pinch) { value,state,_ in state = value.magnification }
-                .onEnded { value in scale = min(1e10,max(1e-8,scale*Double(value.magnification))) })
+                },side:camera.side,fps:mapFPS,textureLimit:textureLimit).allowsHitTesting(false)
+                Canvas { context,_ in
+                    for item in displayed {
+                        let r=item.radius
+                        if ["craft","scope","meteor"].contains(item.body.category) {
+                            context.fill(Path(ellipseIn:CGRect(x:item.point.x-2.5,y:item.point.y-2.5,width:5,height:5)),with:.color(color(item.body.color)))
+                        }
+                        if item.body.id == camera.selected && r<max(proxy.size.width,proxy.size.height) {
+                            let marker=max(7,r+3)
+                            context.stroke(Path(ellipseIn:CGRect(x:item.point.x-marker,y:item.point.y-marker,width:2*marker,height:2*marker)),with:.color(.white.opacity(0.65)),lineWidth:1)
+                        }
+                        if item.body.id == camera.selected || item.body.id == camera.focus || item.body.id == "sun" {
+                            let label=Text(LocalizedStringKey(item.body.name)).font(.caption2).foregroundStyle(.white)
+                            context.draw(label,at:CGPoint(x:item.point.x,y:item.point.y+min(r+13,proxy.size.height/3)))
+                        }
+                    }
+                }.allowsHitTesting(false)
+                MapGestureSurface(
+                    pan:{delta in camera.move(delta)},
+                    pinch:{old,new,factor,size in camera.zoom(by:factor,from:old,to:new,size:size)},
+                    tap:{point in
+                        let matches=displayed.filter {
+                            hypot($0.point.x-point.x,$0.point.y-point.y)<=max(22,$0.radius)
+                        }
+                        if let item=matches.min(by:{
+                            let x=hypot($0.point.x-point.x,$0.point.y-point.y)/max(22,$0.radius)
+                            let y=hypot($1.point.x-point.x,$1.point.y-point.y)/max(22,$1.radius)
+                            return x<y
+                        }){camera.selected=item.body.id}
+                    },
+                    doubleTap:{point,size in camera.zoom(by:2,from:point,to:point,size:size)})
+                if model.loading { ProgressView("Расчёт начального состояния…").allowsHitTesting(false) }
+            }
+            .frame(width:proxy.size.width,height:proxy.size.height)
+            .clipped()
         }
     }
 
     private struct MapItem { let body: Catalog.Body; let point: CGPoint; let radius: CGFloat; let depth: Double }
     private func project(_ p: Vector,center: CGPoint,zoom: Double) -> CGPoint {
-        CGPoint(x:center.x+CGFloat(p.x*zoom),y:center.y-CGFloat((side ? p.z : p.y)*zoom))
+        CGPoint(x:center.x+CGFloat(p.x*zoom),y:center.y-CGFloat((camera.side ? p.z : p.y)*zoom))
     }
     private func visibleObjects(center: CGPoint,origin: Vector,zoom: Double,size: CGSize) -> [MapItem] {
         model.objects.compactMap { b in
             guard let p = model.positions[b.id] else { return nil }
-            if b.id != focus && b.id != selected, let host = b.parent,let h = model.positions[host],
+            if b.id != camera.focus && b.id != camera.selected, let host = b.parent,let h = model.positions[host],
                norm(p-h)*zoom < 12 { return nil }
             let pt = project(p-origin,center:center,zoom:zoom)
             let physical = (b.radius ?? 0)/149597870.7*zoom
@@ -314,14 +364,8 @@ struct SolarMap: View {
             let shape=CGFloat(SurfaceGeometry.elongation[b.id] ?? 1)
             let extent = radius*(b.id == "saturn" ? 2.2 : b.pulsarPeriod != nil ? 7 : shape*(1+halo))
             guard pt.x.isFinite,pt.y.isFinite,pt.x+extent >= 0,pt.y+extent >= 0,pt.x-extent <= size.width,pt.y-extent <= size.height else { return nil }
-            return MapItem(body:b,point:pt,radius:radius,depth:side ? -(p.y-origin.y) : p.z-origin.z)
+            return MapItem(body:b,point:pt,radius:radius,depth:camera.side ? -(p.y-origin.y) : p.z-origin.z)
         }
-    }
-    private func fly(to b: Catalog.Body) {
-        focus = b.id; pan = .zero
-        if let r = b.radius,r > 0.1 { scale = min(1e10,90*149597870.7/r) }
-        else if let a = b.axis,a > 0 { scale = min(1e10,100/a) }
-        else if let a = b.a,a > 0 { scale = 90/a }
     }
     private func rgb(_ hex: String?) -> SIMD3<Float> {
         guard let hex,hex.hasPrefix("#"),let v = UInt32(hex.dropFirst(),radix:16) else { return SIMD3(repeating:0.7) }
@@ -418,6 +462,8 @@ struct PhysicsSettings: View {
     @AppStorage("intro.enabled") private var introEnabled=true
     @AppStorage("graphics.fps") private var mapFPS=30
     @AppStorage("graphics.textureLimit") private var textureLimit=2048
+    @AppStorage("graphics.orbits") private var showOrbits=true
+    @AppStorage("graphics.belts") private var showBelts=true
     var body: some View {
         NavigationStack {
             Form {
@@ -440,6 +486,8 @@ struct PhysicsSettings: View {
                     NavigationLink("Календарь затмений") { EclipseCalendarView() }
                 }
                 Section("Графика") {
+                    Toggle("Орбиты",isOn:$showOrbits)
+                    Toggle("Пояса",isOn:$showBelts)
                     Picker("Частота кадров",selection:$mapFPS) {
                         Text("30 FPS").tag(30);Text("60 FPS").tag(60)
                     }
