@@ -140,6 +140,21 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(track.blendBoundary(at:8,fallback:Vector(20,0,0)).x,20,accuracy:1e-12)
         XCTAssertEqual(track.blendBoundary(at:1,fallback:Vector(20,0,0)).x,2,accuracy:1e-12)
     }
+    func testMusicScores() {
+        XCTAssertEqual(MusicScore.names.count,16)
+        XCTAssertEqual(MusicScore.categories.count,9)
+        for i in 0..<16 {
+            let sequence=MusicScore.score(i)
+            XCTAssertGreaterThan(sequence.length,0)
+            XCTAssertFalse(sequence.notes.isEmpty)
+            XCTAssertTrue(sequence.notes.allSatisfy{$0.frequency.isFinite && $0.duration>0})
+        }
+        let seq=MusicScore.custom(bpm:136,key:45,selections:["kick":0,"mel":0],grids:[:])
+        XCTAssertFalse(seq.notes.isEmpty)
+        let data=MusicScore.wav(seq,sampleRate:1000)
+        XCTAssertEqual(String(decoding:data.prefix(4),as:UTF8.self),"RIFF")
+        XCTAssertEqual(data.count,44+Int(seq.length*1000)*4)
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)

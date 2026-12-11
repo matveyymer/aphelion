@@ -22,9 +22,11 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Original three periodic Sun–Earth halo orbit tables, massless L1/L2 spacecraft, 20-day finite-difference station-keeping, seven-day Horizons boundary blending, common planetary/minor-body DE440s initialization epoch. Halo orbits initialize at the requested epoch; station-keeping is modeled, not telemetry. Stellar tides during the initial integration use a frozen initial field.
 
+- Native music tab: 16 original track names, extracted beat patterns and notes, original builder categories and presets, editable 64-step grid, WAV synthesis, native file import, looping/pause/volume. Timbres and ambient schedules are approximations; native output is a repeated synthesized sequence rather than the original continuous stochastic Web Audio graph.
+
 ## Important remaining gaps
 - Cross-language numerical parity and device performance have not yet been established. Halo station-keeping convergence, time-varying stellar tides during initialization and spacecraft boundary behavior require additional validation. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
-- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU galaxy integrator, original simulation effects and performance parity, full mathematical accuracy checks, localization, music, OTA, accessibility and platform-specific behavior remain incomplete.
+- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU galaxy integrator, original simulation effects and performance parity, full mathematical accuracy checks, localization, exact music synthesis parity, OTA, accessibility and platform-specific behavior remain incomplete.
 - Native SwiftUI design intentionally retained rather than replicating HTML layout. Catalog coverage does not equal full feature or physics parity. This target must not replace the current app until validated.
 - Build unsigned IPA via native-swift branch workflow, install using a suitable signing tool.
 

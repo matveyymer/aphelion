@@ -102,11 +102,13 @@ struct AphelionNativeApp: App {
 
 struct RootView: View {
     @StateObject private var model = SolarModel()
+    @StateObject private var music = NativeMusic()
     private let timer = Timer.publish(every:1,on:.main,in:.common).autoconnect()
     var body: some View {
         TabView {
             SolarMap(model:model).tabItem { Label("Космос",systemImage:"globe.americas") }
             SimulationMenu().tabItem { Label("Симуляции",systemImage:"sparkles") }
+            NativeMusicView(music:music).tabItem { Label("Музыка",systemImage:"music.note") }
             PhysicsSettings(model:model).tabItem { Label("Настройки",systemImage:"gearshape") }
         }
         .task { await model.start() }
