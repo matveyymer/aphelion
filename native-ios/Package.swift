@@ -6,6 +6,6 @@ let package = Package(
     products: [.library(name: "AphelionPhysics", targets: ["AphelionPhysics"])],
     targets: [
         .target(name: "AphelionPhysics", path: "Core"),
-        .testTarget(name: "AphelionPhysicsTests", dependencies: ["AphelionPhysics"], path: "Tests")
+        .testTarget(name: "AphelionPhysicsTests", dependencies: ["AphelionPhysics"], path: "Tests", exclude: ["Fixtures"])
     ]
 )
