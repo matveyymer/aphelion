@@ -137,7 +137,7 @@ function build(){
     button.setAttribute('aria-label',labels[page]);button.title=labels[page];button.onclick=()=>show(page);
   }
   open.title=t('Космические события и новости','Space events and news');open.setAttribute('aria-label',open.title);
-  open.onclick=()=>{show('events');hub.showModal();};
+  open.onclick=()=>{show('events');hub.showModal();const ti=document.getElementById('evTitle');if(ti){ti.tabIndex=-1;ti.focus({preventScroll:true});}};
   close.setAttribute('aria-label',t('Назад','Back'));close.onclick=()=>hub.close();
   if(!document.getElementById('evCss')){const st=document.createElement('style');st.id='evCss';st.textContent='#evList{padding:2px 16px 6px;text-transform:none;letter-spacing:0;font-weight:400}#evList .ev{display:block;padding:10px 0;border-top:1px solid rgba(128,128,128,.22)}#evList .ev:first-child{border-top:0}#evList .ev time{display:block;font:500 12px var(--f-body);color:var(--dim)}#evList .ev b{display:block;font:600 15px/1.3 var(--f-body);margin-top:2px}#evList .ev span{display:block;font:400 13px/1.4 var(--f-body);color:var(--dim);margin-top:3px}#setp .grp>button.advb{min-height:56px;background:var(--fill2);color:var(--fg);font:600 17px var(--f-body);padding:8px 22px;display:flex;align-items:center;justify-content:space-between}#setp .grp>button.advb::after{content:"";width:9px;height:9px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);float:none;margin:-4px 4px 0 0;transition:transform .2s}#setp .grp>button.advb[aria-expanded=true]::after{transform:rotate(225deg);margin:4px 4px 0 0}';document.head.appendChild(st);}
   let all=false;

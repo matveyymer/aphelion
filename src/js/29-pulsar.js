@@ -236,14 +236,14 @@ function drawPulsarRadio(o,x,y,R,t){
   const G=psrGL();if(!G||G.gl.isContextLost())return drawPulsar2D(o,x,y,u,model,t);
   const pre=(typeof GFX!=='undefined'&&GFX.preset)||-1,fast=pre===1,hi=pre===2;
   let sc=Math.min(window.devicePixelRatio||1,fast?1:2);
-  const lim=fast?.65e6:hi?1.65e6:1.05e6,area=(x1-x0)*(y1-y0)*sc*sc;
+  const q=ftEma>30?.45:ftEma>22?.65:1,lim=(fast?.65e6:hi?1.65e6:1.05e6)*q,area=(x1-x0)*(y1-y0)*sc*sc;
   if(area>lim)sc*=Math.sqrt(lim/area);
   const cw=Math.max(2,Math.min(2048,Math.round((x1-x0)*sc))),ch=Math.max(2,Math.min(2048,Math.round((y1-y0)*sc)));
   const {gl,U}=G;
   if(G.cv.width!==cw||G.cv.height!==ch){G.cv.width=cw;G.cv.height=ch;}
   const px=u*cw/(x1-x0),py=u*ch/(y1-y0);
   gl.viewport(0,0,cw,ch);gl.useProgram(G.pr);
-  gl.uniform1i(U.uN,fast?20:hi?56:36);
+  gl.uniform1i(U.uN,Math.max(14,Math.round((fast?20:hi?56:36)*Math.max(.6,q))));
   gl.uniform1f(U.uBeam,gain);gl.uniform1f(U.uExtent,extent);gl.uniform1f(U.uX,p.u);
   gl.uniform1f(U.uSpot,p.spot);gl.uniform1f(U.uHot,p.hot);gl.uniform1f(U.uAA,1.04/Math.min(px,py));
   gl.uniform3fv(U.uAxis,axis);gl.uniform3fv(U.uBase,p.base);gl.uniform3fv(U.uTint,p.tint);

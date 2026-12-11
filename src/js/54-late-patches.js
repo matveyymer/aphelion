@@ -272,4 +272,126 @@ function nbLagShoot(e,k,o,d,T){
     if((k==='h'||k==='р')&&(hidden||dockMode===null||dockMode==='sim'))setHideUI(!hidden);
   });
 }catch(e){}})();
+
+// ===== английские строки, которых не хватало (v201) =====
+(function(){try{
+  Object.assign(I18N.en,{
+    'Закладок пока нет: откройте «О планете» и нажмите «В закладки»':'No bookmarks yet: open “About the planet” and tap “Bookmark”',
+    'Движение диска':'Disk motion',
+    'Сообщать о новых версиях':'Notify about new versions',
+    'Покажем окно с изменениями: обновить или пропустить':'We will show the changelog so you can update or skip',
+    'Интерактивная карта Солнечной системы. Выберите объект через поиск или список.':'Interactive map of the Solar System. Choose an object with search or the list.',
+    'Вперёд':'Next','Сейчас играет':'Now playing','Симуляции':'Simulations','Пауза или воспроизведение':'Pause or play','Автоматический режим':'Auto mode','Текущее время':'Current time','Поиск по трекам и исполнителям':'Search tracks and artists',
+    'Детальные текстуры':'Detailed textures','При приближении используются карты Solar System Scope и NASA Blue Marble.':'Close up, Solar System Scope and NASA Blue Marble maps are used.',
+    'Звёзд в динамике':'Stars in dynamics','Начальные условия':'Initial conditions','Тел в N-body':'Bodies in N-body','Шаг интегратора':'Integrator step','T от J2000.0':'T since J2000.0','Элементы Стэндиша':'Standish elements'
+  });
+  try{I18N_SUB.push(['Солнце: ','Sun: '],['Земля: ','Earth: '],['Юпитер: ','Jupiter: '],['Нептун: ','Neptune: '],['Вояджер-1: ','Voyager 1: '],['Облако Оорта: ','Oort Cloud: '],['Внешний край: ','Outer edge: '],['α Центавра: ','α Centauri: ']);}catch(e){}
+  // Живые значения страницы «Математическая точность»: числа и единицы по-английски
+  const acc=document.getElementById('accp');
+  if(acc){
+    const fix=t=>t.replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)[  ](?=\d{3}\b)/g,'$1,')
+      .replace(/ вв\./g,' cy').replace(/наклон /g,'tilt ').replace(/прец\. /g,'prec. ').replace(/″\/год/g,'″/yr')
+      .replace(/ карт по запросу · до 16K для Земли/g,' maps on demand · up to 16K for Earth').replace(/файл приложения/g,'app file')
+      .replace(/(\d) с$/,'$1 s').replace(/(planet: )([А-Яа-яЁё\- ]+)$/,(m,a,n)=>a+TR(n.trim()));
+    let busy=false;
+    const run=()=>{
+      if(busy||document.documentElement.lang!=='en')return;busy=true;
+      try{const w=document.createTreeWalker(acc,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=n.nodeValue,r=fix(v);if(r!==v)n.nodeValue=r;}}finally{busy=false;}
+    };
+    new MutationObserver(run).observe(acc,{childList:true,subtree:true,characterData:true});
+    run();
+  }
+}catch(e){}})();
+// ===== «Сколько лететь»: расстояние между любыми двумя объектами и время в пути =====
+(function(){try{
+  const en=()=>LANG!=='ru',L=(r,e)=>en()?e:r;
+  Object.assign(I18N.en,{'Сколько лететь':'How long to fly','Откуда':'From','Куда':'To','Расстояние':'Distance','Свет идёт':'Light takes','На чём лететь':'How to get there','С ускорением 1 g':'At a constant 1 g','Показать на карте':'Show on map','Поменять местами':'Swap','Планеты и карлики':'Planets and dwarfs','Спутники':'Moons','Аппараты':'Spacecraft','Звёзды':'Stars','Прочее':'Other'});
+  const KM=149597870.7,C=299792.458,LY=9460730472580.8,YR=365.25*86400;
+  const vec=o=>[o.pos?o.pos[0]:0,o.pos?o.pos[1]:0,o.z||0];
+  const dist=(a,b)=>{const p=vec(a),q=vec(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);};
+  const nf=(x,d=0)=>x.toLocaleString(en()?'en-US':'ru-RU',{maximumFractionDigits:d});
+  const sig=x=>x>=100?nf(x):x>=10?nf(x,1):nf(x,2);
+  function dur(s){
+    if(!isFinite(s))return '–';
+    if(s<1)return L('меньше секунды','under a second');
+    if(s<60)return sig(s)+L(' с',' s');
+    if(s<3600)return sig(s/60)+L(' мин',' min');
+    if(s<86400)return sig(s/3600)+L(' ч',' h');
+    if(s<YR)return sig(s/86400)+L(' сут',' days');
+    const y=s/YR;
+    if(y<1000)return sig(y)+L(y<5&&y>=1?' года':' лет',' years');
+    if(y<1e6)return sig(y/1e3)+L(' тыс. лет',' thousand years');
+    if(y<1e9)return sig(y/1e6)+L(' млн лет',' million years');
+    return sig(y/1e9)+L(' млрд лет',' billion years');
+  }
+  const SHIPS=[['Пешком','On foot',5/3600],['Самолёт','Airliner',900/3600],['Орбитальная скорость (МКС)','Orbital speed (ISS)',7.66],['Вояджер-1','Voyager 1',17],['Parker Solar Probe (рекорд)','Parker Solar Probe (record)',192],['1 % скорости света','1% of light speed',C/100],['10 % скорости света','10% of light speed',C/10],['Свет','Light',C]];
+  const rel=(dkm,g)=>{const a=g*9.80665/1000,g1=1+a*dkm/(2*C*C),T=2*(C/a)*Math.sqrt(g1*g1-1),tau=2*(C/a)*Math.acosh(g1);return {T,tau,v:C*Math.sqrt(1-1/(g1*g1))};};
+  const css=document.createElement('style');css.textContent=`
+#trip{position:fixed;inset:0;z-index:40;overflow-y:auto;background:#000;color:var(--fg);scrollbar-width:none;padding:0 max(14px,var(--sal,0px)) calc(var(--sab,0px) + 40px) max(14px,var(--sar,0px));box-sizing:border-box;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
+#trip::-webkit-scrollbar{display:none}#trip[hidden]{display:none}
+html[data-theme=light] #trip{background:#e9edf5}
+#trip>*{width:min(640px,100%);margin-inline:auto;box-sizing:border-box}
+#trip .ah{position:sticky;top:0;z-index:3;background:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:calc(var(--sat,0px) + 8px) 0 8px}
+#trip .ah h2{margin:0;padding:0 6px;font:700 26px/1.15 var(--f-body);letter-spacing:-.02em}
+#trip .back{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill2);color:var(--fg);cursor:pointer;display:grid;place-items:center;padding:0}
+#trip .card{border-radius:22px;background:#111214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);overflow:hidden;margin-bottom:10px}
+html[data-theme=light] #trip .card{background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#trip .gh{padding:16px 6px 6px;font:600 13px var(--f-body);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+#trip .trow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 18px;position:relative;font:400 16px var(--f-body)}
+#trip .trow+.trow::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:rgba(255,255,255,.08)}
+#trip .trow>span{color:var(--dim);flex:none;min-width:64px}
+#trip .trow>b{flex:1;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+#trip .trow small{display:block;color:var(--dim);font:400 12.5px/1.3 var(--f-body);font-weight:400}
+#trip select{flex:1;min-width:0;height:44px;border:0;border-radius:12px;background:var(--fill2);color:var(--fg);font:600 16px var(--f-body);padding:0 10px;appearance:none;-webkit-appearance:none;text-align:right;text-align-last:right}
+#trip .acts{display:grid;gap:8px;margin:6px 0 4px}
+#trip .acts button{border:0;border-radius:999px;min-height:52px;font:600 16px var(--f-body);cursor:pointer;background:var(--fill2);color:var(--fg)}
+#trip .acts button.pri{background:var(--tint);color:#04202b}
+#trip .nt{font:400 12.5px/1.45 var(--f-body);color:var(--dim);padding:8px 8px 0}`;
+  document.head.appendChild(css);
+  const pg=document.createElement('div');pg.id='trip';pg.hidden=true;pg.setAttribute('role','dialog');pg.setAttribute('aria-label','Сколько лететь');
+  pg.innerHTML='<div class="ah"><button class="back" aria-label="Назад"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Сколько лететь</h2></div>'
+   +'<div class="card"><label class="trow"><span>Откуда</span><select id="tpA"></select></label><label class="trow"><span>Куда</span><select id="tpB"></select></label></div>'
+   +'<div class="acts"><button id="tpSw">Поменять местами</button></div>'
+   +'<div class="gh">Расстояние</div><div class="card" id="tpD"></div>'
+   +'<div class="gh">На чём лететь</div><div class="card" id="tpS"></div>'
+   +'<div class="gh">С ускорением 1 g</div><div class="card" id="tpR"></div>'
+   +'<div class="nt" id="tpN"></div><div class="acts"><button class="pri" id="tpGo">Показать на карте</button></div>';
+  document.body.appendChild(pg);
+  const A=pg.querySelector('#tpA'),B=pg.querySelector('#tpB');
+  const GROUPS=[['Планеты и карлики',o=>o.cat==='planet'||o.cat==='dwarf'],['Спутники',o=>o.cat==='moon'],['Аппараты',o=>o.cat==='craft'||o.cat==='scope'],['Звёзды',o=>o.cat==='star']];
+  let list=[];
+  function fill(){
+    const seen=new Set();list=[];let h='';
+    const all=OBJS.filter(o=>o&&o.name&&o.pos&&isFinite(o.pos[0]));
+    for(const [g,f] of GROUPS){const m=all.filter(o=>f(o)&&!seen.has(o.id));if(!m.length)continue;m.forEach(o=>seen.add(o.id));list.push(...m);h+='<optgroup label="'+TR(g)+'">'+m.map(o=>'<option value="'+o.id+'">'+String(TR(o.name)).replace(/</g,'&lt;')+'</option>').join('')+'</optgroup>';}
+    const rest=all.filter(o=>!seen.has(o.id));if(rest.length){list.push(...rest);h+='<optgroup label="'+TR('Прочее')+'">'+rest.map(o=>'<option value="'+o.id+'">'+String(TR(o.name)).replace(/</g,'&lt;')+'</option>').join('')+'</optgroup>';}
+    const a=A.value||'earth',b=B.value||'mars';A.innerHTML=h;B.innerHTML=h;A.value=byId[a]?a:'earth';B.value=byId[b]?b:'mars';
+  }
+  const row=(k,v,sub)=>'<div class="trow"><span>'+k+(sub?'<small>'+sub+'</small>':'')+'</span><b>'+v+'</b></div>';
+  function calc(){
+    if(pg.hidden)return;
+    const a=byId[A.value],b=byId[B.value];if(!a||!b)return;
+    const au=dist(a,b),km=au*KM;
+    let dh=row(L('а.е.','AU'),au<.01?nf(au,5):au<10?nf(au,3):nf(au,au<1000?1:0))+row(L('Километры','Kilometres'),km<1e6?nf(km):km<1e12?nf(km/1e6,1)+L(' млн',' million'):nf(km/1e9,1)+L(' млрд',' billion'));
+    if(km/LY>=.001)dh+=row(L('Световые годы','Light years'),nf(km/LY,km/LY<1?4:km/LY<100?3:1));
+    dh+=row(L('Свет идёт','Light takes'),dur(km/C));
+    pg.querySelector('#tpD').innerHTML=dh;
+    pg.querySelector('#tpS').innerHTML=SHIPS.map(s=>row(L(s[0],s[1]),dur(km/s[2]),s[2]<1?nf(s[2]*3600)+L(' км/ч',' km/h'):nf(s[2],s[2]<20?1:0)+L(' км/с',' km/s'))).join('');
+    if(km<1){pg.querySelector('#tpR').innerHTML=row('—','—');}
+    else{const r=rel(km,1);pg.querySelector('#tpR').innerHTML=row(L('По часам Земли','Earth clocks'),dur(r.T))+row(L('По часам корабля','Ship clock'),dur(r.tau))+row(L('Пиковая скорость','Peak speed'),nf(r.v/C*100,r.v/C>.99?4:2)+L(' % c',' % c'));}
+    pg.querySelector('#tpN').textContent=L('Расстояние считается по текущим положениям объектов в симуляции и меняется со временем. Полёт с постоянным ускорением 1 g: первую половину пути разгон, вторую торможение; время по часам корабля — по формулам специальной теории относительности.','Distance uses the objects’ current positions in the simulation and changes with time. Constant 1 g trip: accelerate for the first half, decelerate for the second; ship time follows special relativity.');
+  }
+  A.onchange=B.onchange=calc;
+  pg.querySelector('#tpSw').onclick=()=>{const t=A.value;A.value=B.value;B.value=t;calc();};
+  pg.querySelector('#tpGo').onclick=()=>{const o=byId[B.value];close();try{focusBody(o);}catch(e){}};
+  let timer=0,lastFocus=null;
+  function open(){lastFocus=document.activeElement;fill();pg.hidden=false;pg.scrollTop=0;pg.style.opacity=0;pg.style.transform='translateY(24px)';requestAnimationFrame(()=>{pg.style.opacity=1;pg.style.transform='none';});calc();clearInterval(timer);timer=setInterval(calc,1000);}
+  function close(){pg.hidden=true;clearInterval(timer);if(lastFocus&&lastFocus.focus)try{lastFocus.focus();}catch(e){}}
+  pg.querySelector('.back').onclick=close;
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!pg.hidden){e.stopPropagation();close();}},true);
+  const tb=document.createElement('button');tb.id='tripbtn';tb.textContent='Сколько лететь';
+  const tools=$('tools'),tour=$('tourbtn');tools.insertBefore(tb,tour);
+  tb.onclick=()=>{try{setMenu(false);}catch(e){}open();};
+  window.__trip={open,calc,dist};
+}catch(e){console.error(e);}})();
 }

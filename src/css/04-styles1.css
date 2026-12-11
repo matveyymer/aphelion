@@ -1003,3 +1003,6 @@ html.hc #setp .native-icon-mark{color:var(--fg)}
 html.hc #accp #acBHSelect{border:2px solid #fff}
 html.hc #accp .ac-bh-note{color:#fff}
 html[data-theme=light] #accp #acBHSelect{background:#fff;color:#111;color-scheme:light}
+#evTitle:focus,#evTitle:focus-visible{outline:none}
+/* v201: в ландшафте открытая боковая панель не должна закрывать подпись и кнопки симуляции */
+@media(min-width:701px){html body:not(.sbc) #simcap,html body:not(.sbc) #simctl{left:calc((var(--abt-l) + 100%)/2)!important;width:min(560px,calc(100% - var(--abt-l) - 32px))!important}}

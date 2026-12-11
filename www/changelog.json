@@ -341,12 +341,102 @@
    "Mathematical accuracy reworked: settings-style cards, checks grouped and collapsed with a summary, details on tap"
   ]
  },
-  "193": {"ru": ["Скачанное обновление больше не удаляется после одного прерванного запуска; исправно запущенная версия сохраняется."], "en": ["A single interrupted launch no longer discards a downloaded update; a version that started successfully is retained."]},
-  "194": {"ru": ["PSR J0108−1431 и RX J1856.5−3754 теперь выглядят по-разному: у первого условные радиоконусы и горячие полюса, у второго — мягкое тепловое свечение без радиолучей.", "Обновлены карточки нейтронных звёзд и отрисовка их дисков и колец выбора."], "en": ["PSR J0108−1431 and RX J1856.5−3754 now look distinct: the first has false-colour radio cones and hot poles; the second has a soft thermal surface with no radio cones.", "Updated neutron-star information cards, apparent discs, and selection rings."]},
-  "195": {"ru": ["PSR J0108−1431 получил плазменный образ с вращающимся дымчатым кольцом и вертикальными вихрями на неподвижной оси. В карточке можно переключиться на научную радиосхему."], "en": ["PSR J0108−1431 now has a plasma artwork view with a rotating smoky ring and polar vortices on a fixed axis. The object card can switch to the scientific radio-beam diagram."]},
-  "196": {"ru": ["У PSR J0108−1431 по умолчанию снова радиосхема: тонкие яркие лучи вращаются с измеренным периодом 0,808 с. Голубое облако добавляется отдельно и не заменяет лучи."], "en": ["PSR J0108−1431 defaults to its radio-beam diagram again: narrow bright beams rotate at the measured 0.808 s period. The optional blue cloud is layered behind and in front without replacing the beams."]},
-  "197": {"ru": ["Паспорт точности в карточке тела: источник траектории, участие в N-body, сведения об оси и освещении, доступная сверка с эталонными данными.", "3D-облёт планет и спутников: независимая камера с вращением, наклоном и масштабированием.", "Млечный Путь в меню карты: каталог ближайших звёзд и отдельная схематичная галактическая карта."], "en": ["Accuracy passport in object cards: trajectory source, N-body status, orientation and lighting, and applicable reference comparisons.", "3D orbit viewer for planets and moons: an independent camera with rotation, tilt, and zoom.", "Milky Way overview in the map menu: nearby catalogue stars and a clearly labelled schematic galaxy layer."]},
-  "198": {"ru": ["В новой IPA можно выбрать значок приложения: текущий, светлый или Сатурн.", "Окно обновления теперь открывается на весь экран на чёрном фоне и учитывает крупный текст, повышенную контрастность, уменьшенное движение и прозрачность.", "Навигация с клавиатуры удерживается на экране обновления, а статус загрузки доступен программе чтения с экрана."], "en": ["The new IPA offers the original, light and Saturn Home Screen icons in Settings.", "Updates now open on an opaque black full-screen page that follows large text, contrast, reduced motion, and reduced transparency preferences.", "Keyboard focus stays on the update page and screen readers can announce download status."]},
-  "199": {"ru": ["Убраны 3D-облёт, паспорт точности и режим «Млечный Путь». Обычная карта и проверка точности в настройках остались."], "en": ["Removed 3D orbit, the accuracy passport and the Milky Way view. The standard map and the accuracy check in Settings are unchanged."]},
-  "200": {"ru": ["В «Математической точности» можно выбрать прежнюю модель Шварцшильда или новую модель Керра и настроить спин чёрной дыры."], "en": ["Mathematical accuracy now lets you choose the original Schwarzschild or the new Kerr black hole model and adjust its spin."]}
+ "193": {
+  "ru": [
+   "Скачанное обновление больше не удаляется после одного прерванного запуска; исправно запущенная версия сохраняется."
+  ],
+  "en": [
+   "A single interrupted launch no longer discards a downloaded update; a version that started successfully is retained."
+  ]
+ },
+ "194": {
+  "ru": [
+   "PSR J0108−1431 и RX J1856.5−3754 теперь выглядят по-разному: у первого условные радиоконусы и горячие полюса, у второго — мягкое тепловое свечение без радиолучей.",
+   "Обновлены карточки нейтронных звёзд и отрисовка их дисков и колец выбора."
+  ],
+  "en": [
+   "PSR J0108−1431 and RX J1856.5−3754 now look distinct: the first has false-colour radio cones and hot poles; the second has a soft thermal surface with no radio cones.",
+   "Updated neutron-star information cards, apparent discs, and selection rings."
+  ]
+ },
+ "195": {
+  "ru": [
+   "PSR J0108−1431 получил плазменный образ с вращающимся дымчатым кольцом и вертикальными вихрями на неподвижной оси. В карточке можно переключиться на научную радиосхему."
+  ],
+  "en": [
+   "PSR J0108−1431 now has a plasma artwork view with a rotating smoky ring and polar vortices on a fixed axis. The object card can switch to the scientific radio-beam diagram."
+  ]
+ },
+ "196": {
+  "ru": [
+   "У PSR J0108−1431 по умолчанию снова радиосхема: тонкие яркие лучи вращаются с измеренным периодом 0,808 с. Голубое облако добавляется отдельно и не заменяет лучи."
+  ],
+  "en": [
+   "PSR J0108−1431 defaults to its radio-beam diagram again: narrow bright beams rotate at the measured 0.808 s period. The optional blue cloud is layered behind and in front without replacing the beams."
+  ]
+ },
+ "197": {
+  "ru": [
+   "Паспорт точности в карточке тела: источник траектории, участие в N-body, сведения об оси и освещении, доступная сверка с эталонными данными.",
+   "3D-облёт планет и спутников: независимая камера с вращением, наклоном и масштабированием.",
+   "Млечный Путь в меню карты: каталог ближайших звёзд и отдельная схематичная галактическая карта."
+  ],
+  "en": [
+   "Accuracy passport in object cards: trajectory source, N-body status, orientation and lighting, and applicable reference comparisons.",
+   "3D orbit viewer for planets and moons: an independent camera with rotation, tilt, and zoom.",
+   "Milky Way overview in the map menu: nearby catalogue stars and a clearly labelled schematic galaxy layer."
+  ]
+ },
+ "198": {
+  "ru": [
+   "В новой IPA можно выбрать значок приложения: текущий, светлый или Сатурн.",
+   "Окно обновления теперь открывается на весь экран на чёрном фоне и учитывает крупный текст, повышенную контрастность, уменьшенное движение и прозрачность.",
+   "Навигация с клавиатуры удерживается на экране обновления, а статус загрузки доступен программе чтения с экрана."
+  ],
+  "en": [
+   "The new IPA offers the original, light and Saturn Home Screen icons in Settings.",
+   "Updates now open on an opaque black full-screen page that follows large text, contrast, reduced motion, and reduced transparency preferences.",
+   "Keyboard focus stays on the update page and screen readers can announce download status."
+  ]
+ },
+ "199": {
+  "ru": [
+   "Убраны 3D-облёт, паспорт точности и режим «Млечный Путь». Обычная карта и проверка точности в настройках остались."
+  ],
+  "en": [
+   "Removed 3D orbit, the accuracy passport and the Milky Way view. The standard map and the accuracy check in Settings are unchanged."
+  ]
+ },
+ "200": {
+  "ru": [
+   "В «Математической точности» можно выбрать прежнюю модель Шварцшильда или новую модель Керра и настроить спин чёрной дыры."
+  ],
+  "en": [
+   "Mathematical accuracy now lets you choose the original Schwarzschild or the new Kerr black hole model and adjust its spin."
+  ]
+ },
+ "201": {
+  "ru": [
+   "Английская версия: переведены строки «Математической точности», настроек обновлений, закладок и чёрной дыры; в английском режиме числа с точкой",
+   "Новости: при открытии кнопка настроек больше не обводится рамкой фокуса",
+   "Симуляции в ландшафте: открытая боковая панель больше не закрывает подпись и кнопки"
+  ],
+  "en": [
+   "English version: translated Mathematical accuracy, update settings, bookmarks and black hole strings; English mode uses decimal points",
+   "News: the settings button no longer gets a focus ring on open",
+   "Simulations in landscape: the open sidebar no longer covers the caption and controls"
+  ]
+ },
+ "202": {
+  "ru": [
+   "Пульсары: качество радиолучей само снижается, если телефон не успевает рисовать кадры, чтобы не было лагов",
+   "Возвращён раздел «Сколько лететь» (меню ⋯): расстояния между объектами, время света и полёта, полёт с ускорением 1 g",
+   "Английский режим: переведены подсказки линейки и подписи кнопок для программ чтения с экрана"
+  ],
+  "en": [
+   "Pulsars: radio-beam quality automatically drops when the device cannot keep up, to avoid lag",
+   "“How long to fly” is back (⋯ menu): distances, light and travel times, a 1 g trip",
+   "English mode: ruler tooltips and screen-reader button labels are translated"
+  ]
+ }
 }
