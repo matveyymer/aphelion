@@ -24,6 +24,8 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Native music tab: 16 original track names, extracted beat patterns and notes, original builder categories and presets, editable 64-step grid, WAV synthesis, native file import, looping/pause/volume. Timbres and ambient schedules are approximations; native output is a repeated synthesized sequence rather than the original continuous stochastic Web Audio graph.
 
+- Native launch animation with particle title, Reduce Motion support, and persistent physics/intro preferences. SwiftUI appearance is intentionally different from v205.
+
 ## Important remaining gaps
 - Cross-language numerical parity and device performance have not yet been established. Halo station-keeping convergence, time-varying stellar tides during initialization and spacecraft boundary behavior require additional validation. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
 - Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU galaxy integrator, original simulation effects and performance parity, full mathematical accuracy checks, localization, exact music synthesis parity, OTA, accessibility and platform-specific behavior remain incomplete.

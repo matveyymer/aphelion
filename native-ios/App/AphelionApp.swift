@@ -17,9 +17,15 @@ struct AphelionNativeApp: App {
     @Published private(set) var date = Date()
     @Published private(set) var diagnostics = ""
     @Published private(set) var loading = false
-    @Published var relativistic = true
-    @Published var adaptive = true
-    @Published var j2 = true
+    @Published var relativistic = UserDefaults.standard.object(forKey:"physics.1pn") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(relativistic,forKey:"physics.1pn") }
+    }
+    @Published var adaptive = UserDefaults.standard.object(forKey:"physics.adaptive") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(adaptive,forKey:"physics.adaptive") }
+    }
+    @Published var j2 = UserDefaults.standard.object(forKey:"physics.j2") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(j2,forKey:"physics.j2") }
+    }
     private var engine: Universe?
     private var rotation = RotationModel()
     private var belts = Belts()
@@ -103,6 +109,8 @@ struct AphelionNativeApp: App {
 struct RootView: View {
     @StateObject private var model = SolarModel()
     @StateObject private var music = NativeMusic()
+    @AppStorage("intro.enabled") private var introEnabled=true
+    @State private var introVisible=true
     private let timer = Timer.publish(every:1,on:.main,in:.common).autoconnect()
     var body: some View {
         TabView {
@@ -110,6 +118,12 @@ struct RootView: View {
             SimulationMenu().tabItem { Label("Симуляции",systemImage:"sparkles") }
             NativeMusicView(music:music).tabItem { Label("Музыка",systemImage:"music.note") }
             PhysicsSettings(model:model).tabItem { Label("Настройки",systemImage:"gearshape") }
+        }
+        .overlay {
+            if introEnabled && introVisible {
+                IntroView { withAnimation(.easeOut(duration:0.25)) {introVisible=false} }
+                    .transition(.opacity).zIndex(100)
+            }
         }
         .task { await model.start() }
         .onReceive(timer) { _ in model.tick() }
@@ -374,6 +388,7 @@ struct BodyDetails: View {
 
 struct PhysicsSettings: View {
     @ObservedObject var model: SolarModel
+    @AppStorage("intro.enabled") private var introEnabled=true
     var body: some View {
         NavigationStack {
             Form {
@@ -394,6 +409,9 @@ struct PhysicsSettings: View {
                 }
                 Section("Астрономические события") {
                     NavigationLink("Календарь затмений") { EclipseCalendarView() }
+                }
+                Section("Интерфейс") {
+                    Toggle("Вступительная анимация",isOn:$introEnabled)
                 }
                 Section("О приложении") {
                     Text("Aphelion Native · перенос v205")
