@@ -86,7 +86,12 @@ struct AphelionNativeApp: App {
         let utcDays = (date.timeIntervalSince1970-946728000)/86400
         let spin = object.rotation.flatMap { $0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*utcDays/$0) } ?? 0
         return SurfaceInput(axis:axis,light:source,spin:spin+phase,period:object.pulsarPeriod ?? 0,
-                            radio:object.pulsarRadio ?? false,emissive:object.id == "sun" || object.category == "star")
+                            radio:object.pulsarRadio ?? false,emissive:object.id == "sun" || object.category == "star",
+                            lighting:SurfaceGeometry.lighting(for:object.id,catalog:u.catalog,positions:u.positions),
+                            parentDirection:object.parent.flatMap { id in
+                                guard let p=u.positions[object.id],let q=u.positions[id] else{return nil}
+                                return RotationModel.unit(q-p)
+                            })
     }
     func label(_ id: String) -> String { engine?.modelLabel(for:id) ?? "Нет расчёта" }
     func distance(_ id: String, from origin: String = "sun") -> Double? {
@@ -264,7 +269,9 @@ struct SolarMap: View {
             let pt = project(p-origin,center:center,zoom:zoom)
             let physical = (b.radius ?? 0)/149597870.7*zoom
             let radius = CGFloat(min(1e8,max(b.id == "sun" ? 4 : 2,physical)))
-            let extent = radius*(b.id == "saturn" ? 2.2 : b.pulsarPeriod != nil ? 7 : 1)
+            let halo=CGFloat(SurfaceGeometry.atmosphere[b.id]?.w ?? 0)
+            let shape=CGFloat(SurfaceGeometry.elongation[b.id] ?? 1)
+            let extent = radius*(b.id == "saturn" ? 2.2 : b.pulsarPeriod != nil ? 7 : shape*(1+halo))
             guard pt.x.isFinite,pt.y.isFinite,pt.x+extent >= 0,pt.y+extent >= 0,pt.x-extent <= size.width,pt.y-extent <= size.height else { return nil }
             return MapItem(body:b,point:pt,radius:radius,depth:side ? -(p.y-origin.y) : p.z-origin.z)
         }
@@ -382,6 +389,9 @@ struct PhysicsSettings: View {
                     Text("TDB: \(AstronomicalTime.tdbDays(model.date),format:.number.precision(.fractionLength(9))) сут. от J2000")
                     NavigationLink("Запустить самопроверку") { AccuracyView() }
                     Text("Проверка полной численной эквивалентности v205 ещё не завершена.").font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Астрономические события") {
+                    NavigationLink("Календарь затмений") { EclipseCalendarView() }
                 }
                 Section("О приложении") {
                     Text("Aphelion Native · перенос v205")

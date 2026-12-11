@@ -7,6 +7,7 @@ struct SurfaceUniforms {
     float4 color;
     float4 options;
     float4 viewport;
+    float4 atmosphere,shape,source,occluder0,occluder1,occluder2,occluder3;
 };
 struct SurfaceVertex { float4 position [[position]]; };
 vertex SurfaceVertex aphSurfaceVertex(uint vid [[vertex_id]]) {
@@ -26,6 +27,35 @@ float aphFBM(float3 p) {
     float s=0,amp=.5f,total=0;
     for(int i=0;i<6;i++){s+=amp*aphNoise(p);total+=amp;amp*=.5f;p=p*2.03f+float3(1.7,9.2,3.1);}
     return s/total;
+}
+float aphBlocked(float a,float b,float d) {
+    if(a<=0 || b<=0 || d>=a+b) return 0;
+    if(d<=abs(a-b)) return min(1.0f,b*b/(a*a));
+    // Scale by the stellar angular radius to retain precision for distant stars.
+    b/=a;d/=a;a=1.0f;
+    float bb=b*b,dd=d*d;
+    float x=acos(clamp((dd+1.0f-bb)/(2.0f*d),-1.0f,1.0f));
+    float y=acos(clamp((dd+bb-1.0f)/(2.0f*d*b),-1.0f,1.0f));
+    return clamp((x+bb*y-0.5f*sqrt(max(0.0f,(-d+1.0f+b)*(d+1.0f-b)*(d-1.0f+b)*(d+1.0f+b))))/3.14159265359f,0.0f,1.0f);
+}
+float aphShadow(float3 point,constant SurfaceUniforms& u) {
+    if(u.source.w<=0) return 1.0f;
+    float3 star=u.source.xyz-point;
+    float sd=length(star);
+    if(sd<=u.source.w) return 1.0f;
+    float3 l=star/sd;
+    float sa=asin(clamp(u.source.w/sd,0.0f,1.0f)),light=1.0f;
+    float4 blockers[4]={u.occluder0,u.occluder1,u.occluder2,u.occluder3};
+    for(int i=0;i<4;i++){
+        if(blockers[i].w<=0) continue;
+        float3 v=blockers[i].xyz-point;float d=length(v);
+        if(d>=sd || d<=blockers[i].w || dot(v,l)<=0) continue;
+        float3 n=v/d;
+        float sep=atan2(length(cross(n,l)),dot(n,l));
+        float ba=asin(clamp(blockers[i].w/d,0.0f,1.0f));
+        light*=1.0f-aphBlocked(sa,ba,sep);
+    }
+    return light;
 }
 fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],constant SurfaceUniforms& u [[buffer(0)]],texture2d<float> map [[texture(0)]]) {
     constexpr sampler tex(coord::normalized,s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
@@ -67,21 +97,42 @@ fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],constant Surfac
         if(mapMode && b>apparent && max(rgb.r,max(rgb.g,rgb.b))<.002f) discard_fragment();
         return float4(clamp(rgb,0.0f,1.0f),1);
     }
-    float3 rings=float3(0);
+    float2 originalQ=q;
+    float ce=cos(u.shape.y),se=sin(u.shape.y);
+    if(u.shape.x>1.001f || u.shape.z>0){
+        float2 p=float2(ce*q.x+se*q.y,-se*q.x+ce*q.y);
+        if(u.shape.z>0) p.x/=u.shape.z;
+        else p=float2(p.x/u.shape.x,p.y*u.shape.x);
+        q=float2(ce*p.x-se*p.y,se*p.x+ce*p.y);
+        b=length(q);
+    }
     if(u.options.w>0.5f) {
         // A planar ring viewed at the actual projected axial orientation.
         float az=axis.z;
         if(abs(az)>.015f){
-            float z=-dot(axis.xy,q)/az;
-            float r=length(float3(q,z));
+            float z=-dot(axis.xy,originalQ)/az;
+            float r=length(float3(originalQ,z));
             if(r>1.18f && r<2.15f && (b>=1.0f || z>sqrt(max(0.0f,1.0f-b*b)))) {
                 float stripe=.45f+.35f*sin(r*83.0f)+.12f*sin(r*211.0f);
                 float gap=1.0f-.95f*exp(-pow((r-1.78f)/.025f,2.0f));
-                return float4(float3(.78,.68,.48)*max(0.0f,stripe)*gap,1);
+                float3 ringPoint=float3(originalQ,z);
+                float3 l=normalize(u.light.xyz);
+                float along=dot(-ringPoint,l);
+                float3 offset=ringPoint+along*l;
+                float shade=(along>0 && dot(offset,offset)<1.0f)?0.12f:1.0f;
+                return float4(float3(.78,.68,.48)*max(0.0f,stripe)*gap*shade,1);
             }
         }
     }
     if(b>=1.0f) {
+        if(u.atmosphere.w>0.0f && b<1.0f+u.atmosphere.w) {
+            float h=(b-1.0f)/u.atmosphere.w;
+            float3 l=normalize(u.light.xyz);
+            float2 d=q/b,dir=normalize(l.xy+float2(1e-4f));
+            float sun=smoothstep(-.45f,.85f,dot(d,dir)*clamp(length(l.xy)*1.7f,0.0f,1.0f));
+            float I=pow(1.0f-h,1.7f)*exp(-h*.9f)*(.3f+.7f*sun)*1.6f;
+            return float4(u.atmosphere.xyz*I*aphShadow(float3(originalQ,0),u),1);
+        }
         float halo=u.light.w>0.5f?.12f*exp(-12.0f*(b-1.0f)):0.0f;
         if(mapMode) discard_fragment();
         return float4(u.color.xyz*halo,1);
@@ -96,6 +147,8 @@ fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],constant Surfac
     if(u.color.w>.5f) albedo=map.sample(tex,uv).rgb;
     else albedo*=.60f+.65f*aphFBM(n*18.0f);
     float illumination=u.light.w>0.5f?1.0f:max(0.0f,dot(n,normalize(u.light.xyz)));
-    float3 rgb=albedo*(u.light.w>0.5f?(.55f+.45f*n.z):(.025f+.975f*illumination));
+    float shadow=aphShadow(float3(originalQ,n.z),u);
+    float3 rgb=albedo*(u.light.w>0.5f?(.55f+.45f*n.z):(.025f+.975f*illumination*shadow));
+    if(u.atmosphere.w>0.0f) rgb+=u.atmosphere.xyz*pow(1.0f-n.z,3.0f)*illumination*shadow*.24f;
     return float4(rgb,1);
 }

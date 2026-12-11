@@ -8,6 +8,8 @@ struct SurfaceInput {
     var period: Double = 0
     var radio = false
     var emissive = false
+    var lighting = SurfaceGeometry.Lighting()
+    var parentDirection: Vector? = nil
 }
 
 struct BodyMetalView: UIViewRepresentable {
@@ -44,6 +46,7 @@ struct BodyMetalView: UIViewRepresentable {
             var color: SIMD4<Float>
             var options: SIMD4<Float>
             var viewport: SIMD4<Float>
+            var atmosphere,shape,source,occluder0,occluder1,occluder2,occluder3: SIMD4<Float>
         }
         private var device: MTLDevice?
         private var queue: MTLCommandQueue?
@@ -92,16 +95,46 @@ struct BodyMetalView: UIViewRepresentable {
             func screen(_ v: Vector) -> SIMD3<Float> { SIMD3(Float(v.x),Float(v.z),Float(-v.y)) }
             let a = pulsar ? SIMD3<Float>(Float(axis.x),Float(axis.y),Float(axis.z)) : screen(axis)
             let l = screen(input.light)
+            let geometry = SurfaceRenderGeometry.make(id:id,input:input,project:screen)
             var u = Uniforms(axis:SIMD4(a,Float(input.spin)),
                              light:SIMD4(l,input.emissive ? 1:0),
                              color:SIMD4(color,texture == nil ? 0:1),
                              options:SIMD4(pulsar ? 1:0,input.radio ? 1:0,0,id == "saturn" ? 1:0),
-                             viewport:SIMD4(Float(view.drawableSize.width),Float(view.drawableSize.height),0,0))
+                             viewport:SIMD4(Float(view.drawableSize.width),Float(view.drawableSize.height),0,0),
+                             atmosphere:geometry.atmosphere,shape:geometry.shape,source:geometry.source,
+                             occluder0:geometry.occluders[0],occluder1:geometry.occluders[1],occluder2:geometry.occluders[2],occluder3:geometry.occluders[3])
             encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:0)
             encoder.setFragmentTexture(tx,index:0)
             encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
             encoder.endEncoding();buffer.present(drawable);buffer.commit()
         }
+    }
+}
+
+
+struct SurfaceRenderGeometry {
+    let atmosphere,shape,source: SIMD4<Float>
+    let occluders: [SIMD4<Float>]
+    static func make(id:String,input:SurfaceInput,project:(Vector)->SIMD3<Float>)->Self {
+        let a=project(input.axis)
+        let flat=SurfaceGeometry.flattening[id] ?? 0
+        let e=SurfaceGeometry.elongation[id] ?? 1
+        let m=sqrt((1-flat)*(1-flat)+(1-(1-flat)*(1-flat))*Double(a.z*a.z))
+        let p=input.parentDirection.map(project)
+        let angle:Float
+        if e>1 {
+            if let p,abs(p.x)+abs(p.y)>1e-8 {angle=atan2(p.y,p.x)}
+            else {angle=atan2(a.y,a.x)+Float.pi/2}
+        } else {angle=atan2(a.y,a.x)}
+        func pack(_ sphere:SurfaceGeometry.Sphere?)->SIMD4<Float> {
+            guard let sphere else{return .zero}
+            return SIMD4(project(sphere.position),Float(sphere.radius))
+        }
+        var occluders=input.lighting.occluders.prefix(4).map{pack($0)}
+        while occluders.count<4 {occluders.append(.zero)}
+        return Self(atmosphere:SurfaceGeometry.atmosphere[id] ?? .zero,
+                    shape:SIMD4(Float(e),angle,flat>0 ? Float(m):0,0),
+                    source:pack(input.lighting.source),occluders:occluders)
     }
 }

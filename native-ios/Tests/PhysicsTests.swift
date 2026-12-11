@@ -115,6 +115,14 @@ final class PhysicsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(formation.stellarMass,0.004)
         XCTAssertTrue(formation.particles().allSatisfy{$0.position.x.isFinite && $0.position.y.isFinite && $0.position.z.isFinite})
     }
+    func testEclipseGeometry() {
+        XCTAssertEqual(SurfaceGeometry.blockedFraction(star:1,occluder:2,separation:0),1)
+        XCTAssertEqual(SurfaceGeometry.blockedFraction(star:1,occluder:0.5,separation:0),0.25)
+        XCTAssertEqual(SurfaceGeometry.blockedFraction(star:1,occluder:1,separation:2),0)
+        XCTAssertEqual(SurfaceGeometry.blockedFraction(star:1,occluder:1,separation:1),0.3910022189557706,accuracy:1e-12)
+        XCTAssertEqual(EclipseEvent.all.count,452)
+        XCTAssertTrue(zip(EclipseEvent.all,EclipseEvent.all.dropFirst()).allSatisfy{$0.0.seconds<=$0.1.seconds})
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)
