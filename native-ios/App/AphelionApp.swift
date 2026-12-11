@@ -100,7 +100,7 @@ struct AphelionNativeApp: App {
             } catch {
                 guard let self else{return}
                 self.status="Ошибка интеграции: \(error)"
-                self.engine=nil;self.tickTask=nil
+                self.tickTask=nil
             }
         }
     }
@@ -426,9 +426,9 @@ struct BodyDetails: View {
                     }
                 }
                 Section("Объект") {
-                    Text(object.type ?? object.category)
+                    Text(LocalizedStringKey(object.type ?? object.category))
                     Text(object.description ?? "")
-                    Text(model.label(object.id))
+                    Text(LocalizedStringKey(model.label(object.id)))
                 }
                 Section("Параметры") {
                     if let r = object.radius { LabeledContent("Радиус",value:"\(r) км") }

@@ -60,9 +60,9 @@ struct CosmicSceneView: View {
                     Section(LocalizedStringKey(kind.title)) {
                         if kind == .bang {
                             let epoch=BangScene.epochs[min(8,max(0,Int(time)))]
-                            Text(epoch.time+" после Большого взрыва").font(.caption)
+                            Text(LocalizedStringKey(epoch.time)).font(.caption)
                             Text(LocalizedStringKey(epoch.title)).font(.headline)
-                            Text(epoch.description)
+                            Text(LocalizedStringKey(epoch.description))
                             Text("Масштабный фактор a = \(BangScene.scale(time),format:.number.precision(.fractionLength(4)))")
                         } else if kind == .milkyWay {
                             Text("Время: \(time,format:.number.precision(.fractionLength(1))) млн лет")
@@ -136,6 +136,7 @@ struct CosmicMetalView: UIViewRepresentable {
         }
         func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
         func draw(in v:MTKView){
+            guard v.window != nil else { return }
             guard let input,let pipeline,let queue,let device=v.device,
                   let drawable=v.currentDrawable,let pass=v.currentRenderPassDescriptor,
                   let cmd=queue.makeCommandBuffer() else{return}

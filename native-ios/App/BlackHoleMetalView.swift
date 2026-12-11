@@ -53,6 +53,7 @@ struct BlackHoleMetalView: UIViewRepresentable {
         }
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
         func draw(in view: MTKView) {
+            guard view.window != nil else { return }
             let now = ProcessInfo.processInfo.systemUptime
             if !input.paused { time += min(0.1,max(0,now-previous))*input.speed*2.2 }
             previous = now

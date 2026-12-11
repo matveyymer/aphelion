@@ -129,7 +129,7 @@ struct NativeTrackBuilder:View {
                         selections[category.id]=value;grids.removeValue(forKey:category.id)
                     })){
                         Text("Выключено").tag(-1)
-                        ForEach(category.items){Text($0.n).tag($0.id)}
+                        ForEach(category.items){Text(LocalizedStringKey($0.n)).tag($0.id)}
                     }
                     if let i=selections[category.id],category.items.indices.contains(i),let patterns=category.items[i].p,!patterns.isEmpty {
                         let chars=pattern(category.id,patterns)

@@ -230,7 +230,7 @@ struct Universe {
     func modelLabel(for id: String) -> String {
         if craft?.tracks[id]?.position(at:day) != nil { return "JPL Horizons · интерполяция" }
         if let h=halos[id] {
-            return "Гало-орбита L1/L2 · N-body · коррекций: \(h.corrections)"
+            _=h;return "Гало-орбита L1/L2 · N-body"
         }
         if solarIDs.contains(id) {
             if let i=solarIDs.firstIndex(of:id),solar.gm[i]==0 {return "Солнечная система · пробное тело N-body"}

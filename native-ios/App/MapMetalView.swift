@@ -91,7 +91,7 @@ struct MapMetalView: UIViewRepresentable {
                 kCGImageSourceCreateThumbnailFromImageAlways:true,
                 kCGImageSourceThumbnailMaxPixelSize:requested
             ] as CFDictionary),
-            let t=try? MTKTextureLoader(device:device).newTexture(cgImage:cg,options:[.SRGB:false,.generateMipmaps:true]) else{return nil}
+            let t=try? MTKTextureLoader(device:device).newTexture(cgImage:cg,options:[.SRGB:false,.generateMipmaps:true]) else{missing.insert(id);return nil}
             // A single 8K texture can exceed the cache budget. Retain it while
             // visible but evict other entries, rather than decoding it every frame.
             let bytes=t.width*t.height*4*4/3
@@ -103,6 +103,7 @@ struct MapMetalView: UIViewRepresentable {
         }
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
         func draw(in view: MTKView) {
+            guard view.window != nil else { return }
             guard let pipeline,let queue,let white,let drawable = view.currentDrawable,
                   let pass = view.currentRenderPassDescriptor,let command = queue.makeCommandBuffer(),
                   let encoder = command.makeRenderCommandEncoder(descriptor:pass) else { return }

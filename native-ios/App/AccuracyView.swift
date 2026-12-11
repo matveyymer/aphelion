@@ -16,16 +16,16 @@ struct AccuracyView: View {
                     }
                 }.disabled(running)
                 if running { ProgressView("Численные тесты, включая интеграцию за 200 лет") }
-                if let error { Text(error).foregroundStyle(.red) }
+                if let error { Text(verbatim:error).foregroundStyle(.red) }
                 if !results.isEmpty { Text("Пройдено \(results.filter(\.passed).count) из \(results.count)") }
             }
             Section("Измеренные значения") {
                 ForEach(results) { r in
                     VStack(alignment:.leading,spacing:5) {
-                        Label(r.id,systemImage:r.passed ? "checkmark.circle":"xmark.circle")
+                        Label(LocalizedStringKey(r.id),systemImage:r.passed ? "checkmark.circle":"xmark.circle")
                             .foregroundStyle(r.passed ? Color.green:Color.red)
                         Text("Результат: \(r.measured.formatted(.number.precision(.significantDigits(10))))")
-                        Text("Ожидание: \(r.expected) · допуск: \(r.tolerance)")
+                        Text("Ожидание: \(String(r.expected)) · допуск: \(String(r.tolerance))")
                     }.font(.caption)
                 }
             }

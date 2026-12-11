@@ -85,6 +85,7 @@ struct BodyMetalView: UIViewRepresentable {
 
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
         func draw(in view: MTKView) {
+            guard view.window != nil else { return }
             guard let pipeline,let queue,let drawable = view.currentDrawable,
                   let pass = view.currentRenderPassDescriptor,let tx = texture ?? fallback,
                   let buffer = queue.makeCommandBuffer(),let encoder = buffer.makeRenderCommandEncoder(descriptor:pass) else { return }
