@@ -10,7 +10,7 @@ func cross(_ a: Vector, _ b: Vector) -> Vector {
 }
 
 enum Gravity {
-    static let scale = pow(86400.0, 2) / pow(149597870.7, 3)
+    static let scale: Double = (86400.0 * 86400.0) / (149597870.7 * 149597870.7 * 149597870.7)
     static let c = 173.1446326846693
     static let jplGM: [String: Double] = [
         "sun":132712440041.27942, "mercury":22031.8685514, "venus":324858.592,
