@@ -55,7 +55,7 @@ struct Ephemeris: Decodable {
         return result
     }
 
-    func system(at target: Double, relativistic: Bool = true) throws -> NBody {
+    func initialSystem(near target: Double, relativistic: Bool = true) throws -> NBody {
         guard let index = epochs.indices.min(by: {abs(epochs[$0]-target)<abs(epochs[$1]-target)}),
               abs(epochs[index]-target) <= 200 else { throw PhysicsError.outsideEphemeris }
         var n = NBody()
@@ -71,6 +71,10 @@ struct Ephemeris: Decodable {
         n.relativistic = relativistic
         n.adaptive = true
         n.tolerance = 1e-10
+        return n
+    }
+    func system(at target:Double,relativistic:Bool=true)throws->NBody {
+        var n=try initialSystem(near:target,relativistic:relativistic)
         try n.advance(to:target)
         return n
     }

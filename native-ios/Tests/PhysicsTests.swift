@@ -46,6 +46,12 @@ final class PhysicsTests: XCTestCase {
         var u = try Universe.create(catalog:c,ephemeris:nil,lunar:nil,craft:nil,day:0)
         XCTAssertEqual(u.positions.count,218)
         XCTAssertEqual(u.stellarIDs.count,28)
+        XCTAssertEqual(u.halos.count,4)
+        for id in ["jwst","euclid","soho","roman"] {
+            let i=try XCTUnwrap(u.solarIDs.firstIndex(of:id))
+            XCTAssertEqual(u.solar.gm[i],0)
+            XCTAssertNotNil(u.halos[id])
+        }
         try u.advance(to:1.0/86400)
         XCTAssertTrue(u.positions.values.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
         var rotation = RotationModel()
@@ -122,6 +128,17 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(SurfaceGeometry.blockedFraction(star:1,occluder:1,separation:1),0.3910022189557706,accuracy:1e-12)
         XCTAssertEqual(EclipseEvent.all.count,452)
         XCTAssertTrue(zip(EclipseEvent.all,EclipseEvent.all.dropFirst()).allSatisfy{$0.0.seconds<=$0.1.seconds})
+    }
+    func testHaloReferenceAndBoundary() throws {
+        let table=try XCTUnwrap(HaloOrbit.tables["L2a"])
+        let (p,v)=table.state(0), (q,w)=table.state(table.T)
+        XCTAssertLessThan(norm(p-q),1e-12)
+        XCTAssertLessThan(norm(v-w),1e-12)
+        XCTAssertEqual(p.x,0.011125605,accuracy:1e-12)
+        let track=SpacecraftEphemeris.Track(id:1,first:0,step:1,states:[[1,0,0,1,0,0],[2,0,0,1,0,0]])
+        XCTAssertEqual(track.position(at:0.5)?.x,1.5)
+        XCTAssertEqual(track.blendBoundary(at:8,fallback:Vector(20,0,0)).x,20,accuracy:1e-12)
+        XCTAssertEqual(track.blendBoundary(at:1,fallback:Vector(20,0,0)).x,2,accuracy:1e-12)
     }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)

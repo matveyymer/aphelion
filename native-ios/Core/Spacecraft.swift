@@ -6,8 +6,19 @@ struct SpacecraftEphemeris: Decodable {
         let first: Double
         let step: Double
         let states: [[Double]]
+        func blendBoundary(at day:Double,fallback:Vector)->Vector {
+            guard step>0,states.count>=2,day.isFinite else{return fallback}
+            let last=first+step*Double(states.count-1)
+            guard day<first || day>last else{return position(at:day) ?? fallback}
+            let before=day<first,elapsed=day-(before ? first:last)
+            let u=min(1,abs(elapsed)/7)
+            guard u<1,let row=before ? states.first:states.last,row.count==6 else{return fallback}
+            let p=Vector(row[0],row[1],row[2])+elapsed*Vector(row[3],row[4],row[5])
+            let w=u*u*(3-2*u)
+            return (1-w)*p+w*fallback
+        }
         func position(at day: Double) -> Vector? {
-            guard step > 0, states.count >= 2 else { return nil }
+            guard step > 0, states.count >= 2, day.isFinite else { return nil }
             let t = (day-first)/step
             guard t >= 0, t <= Double(states.count-1) else { return nil }
             let i = min(states.count-2,Int(floor(t))), u = t-Double(i)

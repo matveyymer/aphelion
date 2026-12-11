@@ -19,6 +19,7 @@ struct Universe {
     var binary: NBody
     var subsystems: [Subsystem]
     let craft: SpacecraftEphemeris?
+    var halos: [String:HaloOrbit] = [:]
     var positions: [String:Vector] = [:]
     var source: String
     var day: Double
@@ -52,20 +53,20 @@ struct Universe {
         var solar = try OrbitalElements.fallback(at:day)
         var source = "Standish · приближение"
         if let ephemeris {
-            do { solar = try ephemeris.system(at:day); source = ephemeris.source }
+            do { solar = try ephemeris.initialSystem(near:day); source = ephemeris.source }
             catch PhysicsError.outsideEphemeris {}
         }
         var ids = Ephemeris.ids
         // Add remaining dwarf planets and test-body comets/heliocentric probes.
-        // Planet barycentres already integrated to this epoch.
+        // Initialize every heliocentric body at the same epoch as the planetary states.
+        let initialDay=solar.time
         for b in catalog.objects where b.mode == "kep" || b.mode == "fixed" {
-            if craft?.tracks[b.id]?.position(at:day) != nil { continue }
             func initial(_ d: Double) -> Vector? {
                 if b.mode == "kep" { return b.keplerPosition(at:d) }
                 guard let u = vector(b.direction),let distance = b.distance else { return nil }
                 return (distance+(b.rate ?? 0)*(d-catalog.referenceDay))*u
             }
-            guard let p = initial(day),let before = initial(day-0.05),let after = initial(day+0.05) else { continue }
+            guard let p = initial(initialDay),let before = initial(initialDay-0.05),let after = initial(initialDay+0.05) else { continue }
             solar.add(gm:gm(b.id) ?? 0,position:solar.positions[0]+p,velocity:solar.velocities[0]+(after-before)/0.1)
             ids.append(b.id)
         }
@@ -87,7 +88,26 @@ struct Universe {
             starIDs.append(id)
         }
         stars.time = 0; stars.adaptive = true; stars.hmax = 365; stars.hmin = 1; stars.tolerance = 1e-6; stars.controlEvery = 8
+        try stars.advance(to:initialDay,maxStep:365)
+        let starOrigin=stars.positions[0]
+        solar.externalFields=starIDs.enumerated().compactMap { i,id in
+            guard let m=catalog.starMotion[id]?.last else{return nil}
+            return .init(gm:Gravity.sun*m,position:stars.positions[i+1]-starOrigin)
+        }
+        try solar.advance(to:day)
         try stars.advance(to:day,maxStep:365)
+        // Start model halo trajectories at the requested epoch to avoid uncorrected
+        // months of unstable L1/L2 propagation on cold launch.
+        var halos:[String:HaloOrbit]=[:]
+        if let earth=ids.firstIndex(of:"earth") {
+            let E=solar.positions[earth]-solar.positions[0],V=solar.velocities[earth]-solar.velocities[0]
+            for b in catalog.objects where b.mode=="lag" {
+                guard let h=HaloOrbit.make(body:b,index:solar.gm.count,day:day,earth:E),
+                      let (p,v)=h.reference(day:day,earth:E,velocity:V) else{throw PhysicsError.invalidState}
+                solar.add(gm:0,position:solar.positions[0]+p,velocity:solar.velocities[0]+v)
+                ids.append(b.id);halos[b.id]=h
+            }
+        }
         var binary = NBody()
         let period = 79.91*365.25
         let totalGM = (2*Double.pi/period)*(2*Double.pi/period)*23.52*23.52*23.52
@@ -130,7 +150,7 @@ struct Universe {
             }
             systems.append(.init(host:host,members:used,engine:n,step:min(0.02,minPeriod/50),solarHost:hostInSolar))
         }
-        var universe = Self(catalog:catalog,solar:solar,solarIDs:ids,stellar:stars,stellarIDs:starIDs,binary:binary,subsystems:systems,craft:craft,source:source,day:day)
+        var universe = Self(catalog:catalog,solar:solar,solarIDs:ids,stellar:stars,stellarIDs:starIDs,binary:binary,subsystems:systems,craft:craft,halos:halos,source:source,day:day)
         try universe.advance(to:day)
         return universe
     }
@@ -147,6 +167,25 @@ struct Universe {
         solar.externalFields = stellarIDs.compactMap { id in
             guard let p = starPositions[id],let m = catalog.starMotion[id]?.last else { return nil }
             return .init(gm:Gravity.sun*m,position:p)
+        }
+        // Apply corrections at each 20-day boundary, never teleport the spacecraft.
+        if let earth=solarIDs.firstIndex(of:"earth"),target>=solar.time {
+            while let next=halos.values.map({$0.lastCorrection+20}).min(),next<=target {
+                let epoch=max(solar.time,next)
+                try solar.advance(to:epoch)
+                for id in halos.keys.sorted() {
+                    guard var h=halos[id],epoch-h.lastCorrection>=20-1e-9 else{continue}
+                    if craft?.tracks[id]?.position(at:epoch)==nil {
+                        do {
+                            if let dv=try h.correction(engine:solar,earth:earth,day:epoch) {
+                                solar.velocities[h.index] += dv
+                                h.corrections += 1;h.deltaVMetersPerSecond += norm(dv)*149597870.7/86400*1000
+                            } else {h.failedCorrections += 1}
+                        } catch {h.failedCorrections += 1}
+                    }
+                    h.lastCorrection=epoch;halos[id]=h
+                }
+            }
         }
         try solar.advance(to:target)
         try binary.advance(to:target,maxStep:30)
@@ -179,26 +218,24 @@ struct Universe {
             }
             subsystems[i] = s
         }
-        // Legacy Lagrange display fallback, explicitly not station keeping.
-        if let earth = out["earth"] {
-            let length = hypot(earth.x,earth.y)
-            if length > 0 {
-                let u = Vector(earth.x/length,earth.y/length,0),t = Vector(-u.y,u.x,0)
-                for b in catalog.objects where b.mode == "lag" {
-                    let a = 2*Double.pi*target/180+(b.lagPhase ?? 0)
-                    out[b.id] = earth+((b.sign ?? 1)*(b.offset ?? 0.01))*u+0.0022*cos(a)*t+0.00132*sin(a)*u
-                }
-            }
-        }
         if let craft {
-            for (id,track) in craft.tracks { if let p = track.position(at:target) { out[id] = p } }
+            for (id,track) in craft.tracks {
+                if let p=track.position(at:target) {out[id]=p}
+                else if let fallback=out[id] {out[id]=track.blendBoundary(at:target,fallback:fallback)}
+            }
         }
         positions = out;day = target
     }
 
     func modelLabel(for id: String) -> String {
         if craft?.tracks[id]?.position(at:day) != nil { return "JPL Horizons · интерполяция" }
-        if solarIDs.contains(id) { return "Солнечная система · N-body" }
+        if let h=halos[id] {
+            return "Гало-орбита L1/L2 · N-body · коррекций: \(h.corrections)"
+        }
+        if solarIDs.contains(id) {
+            if let i=solarIDs.firstIndex(of:id),solar.gm[i]==0 {return "Солнечная система · пробное тело N-body"}
+            return "Солнечная система · N-body"
+        }
         if stellarIDs.contains(id) || id == "acA" || id == "acB" { return "Звёздная динамика · N-body" }
         if subsystems.contains(where:{$0.members.contains(where:{$0.id == id})}) { return "Локальная система · N-body" }
         if catalog.objects.first(where:{$0.id == id})?.mode == "lag" { return "Приближённая орбита L1/L2" }
