@@ -83,6 +83,13 @@ final class PhysicsTests: XCTestCase {
         XCTAssertGreaterThan(norm(belts.positions[0]-first),0)
         XCTAssertTrue(belts.positions.allSatisfy{$0.x.isFinite && $0.y.isFinite && $0.z.isFinite})
     }
+    func testOsculatingOrbit() throws {
+        let r=Vector(1,0,0),v=Vector(0,sqrt(Gravity.sun),0)
+        let o=try XCTUnwrap(OsculatingOrbit(position:r,velocity:v,gm:Gravity.sun,origin:.zero))
+        XCTAssertEqual(o.a,1,accuracy:1e-12)
+        XCTAssertEqual(o.e,0,accuracy:1e-12)
+        XCTAssertLessThan(norm(o.point(0)-r),1e-12)
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)

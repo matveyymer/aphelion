@@ -12,6 +12,8 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 - Kerr parameters and numerical geodesics core, initial Metal ray renderer for Kerr and approximate Schwarzschild with interactive camera.
 - Axial precession/Cassini model, host-star illumination, initial Metal textured-sphere detail renderer and pulsar shader using the catalogued periods. Textures copied from original offline resources by CI.
 
+- Live osculating orbital paths from integrated positions and velocities, plus native mathematical self-check screen with measured numerical results (subset of v205).
+
 ## Important remaining gaps
 - Cross-language numerical parity and device performance have not yet been established. Minor bodies are initialized at the current epoch rather than the planetary DE440 initialization epoch. Stellar tidal acceleration is currently attached after the initial planetary integration. Lagrange station keeping and spacecraft boundary blending remain incomplete. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
 - Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), eclipses, atmospheric effects, ring parity, artistic pulsar cloud, other simulations, full mathematical accuracy checks, original UI, localization, music, OTA, accessibility and platform-specific behavior remain incomplete.

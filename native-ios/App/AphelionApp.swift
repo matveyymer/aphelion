@@ -12,6 +12,7 @@ struct AphelionNativeApp: App {
     @Published private(set) var objects: [Catalog.Body] = []
     @Published private(set) var positions: [String:Vector] = [:]
     @Published private(set) var beltPositions: [Vector] = []
+    @Published private(set) var liveOrbits: [String:[Vector]] = [:]
     @Published private(set) var status = "Загрузка эфемерид…"
     @Published private(set) var date = Date()
     @Published private(set) var diagnostics = ""
@@ -69,6 +70,9 @@ struct AphelionNativeApp: App {
             rotation.update(u)
             belts.advance(to:u.day,solar:u.solar)
             beltPositions = belts.positions
+            liveOrbits = Dictionary(uniqueKeysWithValues:u.catalog.objects.compactMap { b in
+                u.orbit(for:b.id).map { (b.id,$0.points(count:180)) }
+            })
             diagnostics = "\(u.solarIDs.count) тел в главной системе · \(u.stellarIDs.count) звёздных тел · \(u.subsystems.count) локальных систем"
         } catch { status = "Ошибка интеграции: \(error)"; engine = nil }
     }
@@ -201,7 +205,11 @@ struct SolarMap: View {
                         context.fill(dots,with:.color(.white.opacity(0.24)))
                     }
                     if showOrbits {
-                        for points in orbitPaths {
+                        let visible = Set(displayed.map { $0.body.id })
+                        let paths = model.liveOrbits.filter { id,_ in
+                            Ephemeris.ids.contains(id) || id == selected || visible.contains(id)
+                        }
+                        for points in (paths.isEmpty ? orbitPaths : Array(paths.values)) {
                             var path = Path()
                             for (j,p) in points.enumerated() {
                                 let pt = project(p-origin,center:center,zoom:zoom)
@@ -372,6 +380,7 @@ struct PhysicsSettings: View {
                     Text(model.status)
                     Text(model.diagnostics)
                     Text("TDB: \(AstronomicalTime.tdbDays(model.date),format:.number.precision(.fractionLength(9))) сут. от J2000")
+                    NavigationLink("Запустить самопроверку") { AccuracyView() }
                     Text("Проверка полной численной эквивалентности v205 ещё не завершена.").font(.caption).foregroundStyle(.secondary)
                 }
                 Section("О приложении") {

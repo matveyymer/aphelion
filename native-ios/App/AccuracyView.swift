@@ -1,0 +1,35 @@
+import SwiftUI
+
+struct AccuracyView: View {
+    @State private var results:[Accuracy.Result]=[]
+    @State private var running=false
+    @State private var error:String?
+    var body:some View {
+        List {
+            Section {
+                Button(running ? "Проверяю…" : "Проверить заново") {
+                    running=true;error=nil;results=[]
+                    Task {
+                        do { results=try await Task.detached(priority:.userInitiated) { try Accuracy.run() }.value }
+                        catch { self.error=String(describing:error) }
+                        running=false
+                    }
+                }.disabled(running)
+                if running { ProgressView("Численные тесты, включая интеграцию за 200 лет") }
+                if let error { Text(error).foregroundStyle(.red) }
+                if !results.isEmpty { Text("Пройдено \(results.filter(\.passed).count) из \(results.count)") }
+            }
+            Section("Измеренные значения") {
+                ForEach(results) { r in
+                    VStack(alignment:.leading,spacing:5) {
+                        Label(r.id,systemImage:r.passed ? "checkmark.circle":"xmark.circle")
+                            .foregroundStyle(r.passed ? Color.green:Color.red)
+                        Text("Результат: \(r.measured.formatted(.number.precision(.significantDigits(10))))")
+                        Text("Ожидание: \(r.expected) · допуск: \(r.tolerance)")
+                    }.font(.caption)
+                }
+            }
+            Text("Частичный перенос набора v205. Тесты не доказывают полное совпадение всех координат и визуализации.").font(.caption)
+        }.navigationTitle("Математическая точность")
+    }
+}
