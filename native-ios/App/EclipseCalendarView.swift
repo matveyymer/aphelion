@@ -22,7 +22,7 @@ struct EclipseCalendarView: View {
             Section("Затмения · \(events.count)") {
                 ForEach(events) {event in
                     VStack(alignment:.leading,spacing:4) {
-                        Text(event.title)
+                        Text(LocalizedStringKey(event.title))
                         Text(event.date.ISO8601Format())
                             .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }

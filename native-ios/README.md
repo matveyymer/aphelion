@@ -32,9 +32,11 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Real-time integration, rotation, belts and osculating path generation moved off the UI thread; one worker at a time, with target timestamps committed together with calculated coordinates. Native map FPS and adaptive texture resolution settings (limited to available bundled maps), texture LRU by estimated memory budget. Device profiling remains required.
 
+- Russian/English language selection (as exposed by v205), native localized resources for main screens, menus and translated object/track names. Remaining scientific descriptions, some dynamic readouts and untranslated catalogue names still fall back to Russian.
+
 ## Important remaining gaps
 - Cross-language regression suite now covers the core integrator; full hierarchical universe parity and device performance have not yet been established. Halo station-keeping convergence, time-varying stellar tides during initialization and spacecraft boundary behavior require additional validation. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
-- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU numerical/runtime validation, original simulation effects and performance parity, full mathematical accuracy checks, localization, exact music synthesis parity, signed update distribution, accessibility and platform-specific behavior remain incomplete.
+- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU numerical/runtime validation, original simulation effects and performance parity, full mathematical accuracy checks, remaining content localization, exact music synthesis parity, signed update distribution, accessibility and platform-specific behavior remain incomplete.
 - Native SwiftUI design intentionally retained rather than replicating HTML layout. Catalog coverage does not equal full feature or physics parity. This target must not replace the current app until validated.
 - Build unsigned IPA via native-swift branch workflow, install using a suitable signing tool.
 

@@ -46,7 +46,7 @@ struct KerrParametersView: View {
                     LabeledContent("Безразмерное вращение",value:spin.formatted(.number.precision(.fractionLength(3))))
                 }
                 HStack {
-                    Button(paused ? "Продолжить":"Пауза") { paused.toggle() }
+                    Button(LocalizedStringKey(paused ? "Продолжить":"Пауза")) { paused.toggle() }
                     Spacer()
                     Button("Сброс камеры") { yaw=0.9;pitch=0.2;distance=26 }
                 }
@@ -54,7 +54,7 @@ struct KerrParametersView: View {
                 Slider(value:$speed,in:0.1...3)
                 LabeledContent("Горизонт (G=c=M=1)",value:p.horizon.formatted(.number.precision(.fractionLength(6))))
                 LabeledContent("ISCO",value:p.isco.formatted(.number.precision(.fractionLength(6))))
-                Text(kerr ? "Численные геодезические Керра. Свечение диска условное.":"Приближённая трассировка Шварцшильда из v205. Свечение диска условное.")
+                Text(LocalizedStringKey(kerr ? "Численные геодезические Керра. Свечение диска условное.":"Приближённая трассировка Шварцшильда из v205. Свечение диска условное."))
                     .font(.caption).foregroundStyle(.secondary)
             }.padding()
         }.navigationTitle("Чёрная дыра").navigationBarTitleDisplayMode(.inline)

@@ -41,7 +41,7 @@ struct CosmicSceneView: View {
                     .simultaneousGesture(MagnifyGesture().updating($pinch){v,s,_ in s=v.magnification}
                         .onEnded{v in zoom=max(0.4,min(3,zoom*Double(v.magnification)))})
                 HStack {
-                    Button(paused ? "Продолжить":"Пауза"){paused.toggle()}
+                    Button(LocalizedStringKey(paused ? "Продолжить":"Пауза")){paused.toggle()}
                     Spacer()
                     Button("С начала"){time=0;detail="";reset += 1}
                 }
@@ -59,13 +59,13 @@ struct CosmicSceneView: View {
                 }
                 if kind == .galaxy || kind == .formation {
                     Text(detail).font(.caption.monospacedDigit())
-                    Text(kind == .galaxy ? "Два массивных ядра, пробные звёзды, потенциал гало и динамическое трение. Yoshida-4: ядра на CPU, звёзды на Metal Compute при поддержке GPU." : "Коллапс облака, протозвезда, вязкость диска, аккреция, столкновения планетезималей и миграция гигантов.")
+                    Text(LocalizedStringKey(kind == .galaxy ? "Два массивных ядра, пробные звёзды, потенциал гало и динамическое трение. Yoshida-4: ядра на CPU, звёзды на Metal Compute при поддержке GPU." : "Коллапс облака, протозвезда, вязкость диска, аккреция, столкновения планетезималей и миграция гигантов."))
                 }
                 Text("Скорость симуляции").font(.caption)
                 Slider(value:$speed,in:0.1...(kind == .formation ? 12:4))
                 Text("Иллюстративная модель из v205, а не точный прогноз физической эволюции.").font(.caption).foregroundStyle(.secondary)
             }.padding()
-        }.navigationTitle(kind.title)
+        }.navigationTitle(LocalizedStringKey(kind.title))
             .navigationBarTitleDisplayMode(.inline)
     }
 }

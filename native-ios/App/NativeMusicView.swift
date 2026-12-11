@@ -62,7 +62,7 @@ struct NativeMusicView:View {
             List {
                 Section("Сейчас играет") {
                     if music.loading{ProgressView("Синтез звука…")}
-                    Text(music.title.isEmpty ? "Выберите трек":music.title)
+                    Text(LocalizedStringKey(music.title.isEmpty ? "Выберите трек":music.title))
                     HStack {
                         Button{music.toggle()}label:{Image(systemName:music.playing ? "pause.fill":"play.fill")}
                         Button{music.stop()}label:{Image(systemName:"stop.fill")}
@@ -71,14 +71,14 @@ struct NativeMusicView:View {
                     if !music.message.isEmpty{Text(music.message).font(.caption).foregroundStyle(.secondary)}
                 }
                 ForEach(0..<3,id:\.self){group in
-                    Section(["Эмбиент","Ритм","Фортепиано"][group]) {
+                    Section(LocalizedStringKey(["Эмбиент","Ритм","Фортепиано"][group])) {
                         ForEach(group==0 ? 0..<6:group==1 ? 6..<11:11..<16,id:\.self){i in
                             Button{
                                 Task{await music.play(MusicScore.score(i),title:MusicScore.names[i])}
                             }label:{
                                 HStack{
                                     Image(systemName:"music.note")
-                                    Text(MusicScore.names[i])
+                                    Text(LocalizedStringKey(MusicScore.names[i]))
                                     Spacer()
                                     if music.title==MusicScore.names[i]{Image(systemName:"waveform")}
                                 }
@@ -124,7 +124,7 @@ struct NativeTrackBuilder:View {
                 Picker("Такт",selection:$bar){ForEach(0..<4,id:\.self){Text(String($0+1)).tag($0)}}.pickerStyle(.segmented)
             }
             ForEach(MusicScore.categories){category in
-                Section(category.t) {
+                Section(LocalizedStringKey(category.t)) {
                     Picker("Шаблон",selection:Binding(get:{selections[category.id] ?? -1},set:{value in
                         selections[category.id]=value;grids.removeValue(forKey:category.id)
                     })){

@@ -7,7 +7,7 @@ struct AccuracyView: View {
     var body:some View {
         List {
             Section {
-                Button(running ? "Проверяю…" : "Проверить заново") {
+                Button(LocalizedStringKey(running ? "Проверяю…" : "Проверить заново")) {
                     running=true;error=nil;results=[]
                     Task {
                         do { results=try await Task.detached(priority:.userInitiated) { try Accuracy.run() }.value }

@@ -50,7 +50,7 @@ struct NativeUpdateView:View {
                 Toggle("Проверять при запуске",isOn:$auto)
                 Button("Проверить обновления"){Task{await updates.check()}}.disabled(updates.checking)
                 if updates.checking {ProgressView()}
-                if !updates.message.isEmpty {Text(updates.message).font(.caption)}
+                if !updates.message.isEmpty {Text(LocalizedStringKey(updates.message)).font(.caption)}
             }
             if let release=updates.release {
                 Section("Новая сборка \(release.build ?? 0)") {

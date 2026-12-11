@@ -3,8 +3,9 @@ import Combine
 
 @main
 struct AphelionNativeApp: App {
+    @AppStorage("interface.language") private var language="ru"
     var body: some Scene {
-        WindowGroup { RootView().preferredColorScheme(.dark) }
+        WindowGroup { RootView().preferredColorScheme(.dark).environment(\.locale,Locale(identifier:language)) }
     }
 }
 
@@ -176,7 +177,7 @@ struct SolarMap: View {
             HStack {
                 VStack(alignment:.leading,spacing:3) {
                     Text("Aphelion").font(.title.bold())
-                    Text(model.status).font(.caption).foregroundStyle(.cyan)
+                    Text(LocalizedStringKey(model.status)).font(.caption).foregroundStyle(.cyan)
                     Text(model.date,format:.dateTime.day().month().year().hour().minute().second())
                         .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                 }
@@ -193,8 +194,8 @@ struct SolarMap: View {
             if let b = current {
                 HStack {
                     VStack(alignment:.leading,spacing:4) {
-                        Text(b.name).font(.headline)
-                        Text(model.label(b.id)).font(.caption2).foregroundStyle(.secondary)
+                        Text(LocalizedStringKey(b.name)).font(.headline)
+                        Text(LocalizedStringKey(model.label(b.id))).font(.caption2).foregroundStyle(.secondary)
                         if let d = model.distance(b.id,from:b.parent ?? "sun") {
                             Text("\(d,format:.number.precision(.significantDigits(6))) а.е.").font(.caption.monospacedDigit())
                         }
@@ -283,7 +284,7 @@ struct SolarMap: View {
                             .contentShape(Rectangle())
                             .overlay(alignment:.bottom) {
                                 if selected == item.body.id || item.body.id == focus || item.body.id == "sun" {
-                                    Text(item.body.name).font(.caption2).fixedSize().offset(y:14).allowsHitTesting(false)
+                                    Text(LocalizedStringKey(item.body.name)).font(.caption2).fixedSize().offset(y:14).allowsHitTesting(false)
                                 }
                             }
                     }.buttonStyle(.plain).position(item.point)
@@ -345,12 +346,12 @@ struct ObjectCatalog: View {
                 ForEach(categories.indices,id:\.self) { index in
                     let matches = objects.filter { $0.category == categories[index] && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.id.localizedCaseInsensitiveContains(search)) }
                     if !matches.isEmpty {
-                        Section(names[index]) {
+                        Section(LocalizedStringKey(names[index])) {
                             ForEach(matches) { b in
                                 Button { choose(b) } label: {
                                     VStack(alignment:.leading) {
-                                        Text(b.name).foregroundStyle(.primary)
-                                        if let type = b.type { Text(type).font(.caption).foregroundStyle(.secondary) }
+                                        Text(LocalizedStringKey(b.name)).foregroundStyle(.primary)
+                                        if let type = b.type { Text(LocalizedStringKey(type)).font(.caption).foregroundStyle(.secondary) }
                                     }
                                 }
                             }
@@ -380,7 +381,7 @@ struct BodyDetails: View {
                         BodyMetalView(id:object.id,input:model.surface(for:object),baseColor:surfaceColor)
                             .frame(height:300)
                             .listRowInsets(EdgeInsets())
-                        Text(object.pulsarPeriod != nil ? "Измеренный период, условная геометрия и радиолучи." : "Исходная карта при наличии; иначе условная процедурная поверхность. Ориентация и направление света берутся из модели.")
+                        Text(LocalizedStringKey(object.pulsarPeriod != nil ? "Измеренный период, условная геометрия и радиолучи." : "Исходная карта при наличии; иначе условная процедурная поверхность. Ориентация и направление света берутся из модели."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -404,7 +405,7 @@ struct BodyDetails: View {
                         Text("Z: \(p.z,format:.number.precision(.significantDigits(12)))")
                     }.font(.caption.monospacedDigit())
                 }
-            }.navigationTitle(object.name).navigationBarTitleDisplayMode(.inline)
+            }.navigationTitle(LocalizedStringKey(object.name)).navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Готово") { dismiss() } }
         }
     }
@@ -413,6 +414,7 @@ struct BodyDetails: View {
 struct PhysicsSettings: View {
     @ObservedObject var model: SolarModel
     @ObservedObject var updates: NativeUpdates
+    @AppStorage("interface.language") private var language="ru"
     @AppStorage("intro.enabled") private var introEnabled=true
     @AppStorage("graphics.fps") private var mapFPS=30
     @AppStorage("graphics.textureLimit") private var textureLimit=2048
@@ -428,7 +430,7 @@ struct PhysicsSettings: View {
                 Section("Математическая точность") {
                     LabeledContent("Каталог",value:"\(model.objects.count)")
                     LabeledContent("Координат",value:"\(model.positions.count)")
-                    Text(model.status)
+                    Text(LocalizedStringKey(model.status))
                     Text(model.diagnostics)
                     Text("TDB: \(AstronomicalTime.tdbDays(model.date),format:.number.precision(.fractionLength(9))) сут. от J2000")
                     NavigationLink("Запустить самопроверку") { AccuracyView() }
@@ -447,6 +449,9 @@ struct PhysicsSettings: View {
                     Text("Используются оригинальные текстуры из комплекта; их фактическое разрешение может быть ниже выбранного предела.").font(.caption)
                 }
                 Section("Интерфейс") {
+                    Picker("Язык",selection:$language) {
+                        Text("Русский").tag("ru");Text("English").tag("en")
+                    }
                     Toggle("Вступительная анимация",isOn:$introEnabled)
                 }
                 Section("Обновления") {
