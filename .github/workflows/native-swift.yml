@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test Swift physics
-        run: swift test --package-path native-ios
+        run: swift test --package-path native-ios -c release
       - name: Prepare original offline texture maps
         run: |
           mkdir -p native-ios/Resources/Textures
@@ -35,3 +35,4 @@ jobs:
         with:
           name: Aphelion-Native-unsigned-IPA
           path: AphelionNative.ipa
+          if-no-files-found: error

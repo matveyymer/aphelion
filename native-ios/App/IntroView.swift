@@ -10,7 +10,7 @@ struct IntroView: View {
     private struct Point {
         let x,y,originX,originY,delay:Double
     }
-    private static let points:[Point] = {
+    @MainActor private static let points:[Point] = {
         let width=320,height=72
         let renderer=UIGraphicsImageRenderer(size:CGSize(width:width,height:height),format:{
             let f=UIGraphicsImageRendererFormat();f.scale=1;f.opaque=true;return f
