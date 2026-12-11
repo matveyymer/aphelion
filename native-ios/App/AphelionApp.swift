@@ -109,6 +109,8 @@ struct AphelionNativeApp: App {
 struct RootView: View {
     @StateObject private var model = SolarModel()
     @StateObject private var music = NativeMusic()
+    @StateObject private var updates = NativeUpdates()
+    @AppStorage("native.update.auto") private var autoUpdates=true
     @AppStorage("intro.enabled") private var introEnabled=true
     @State private var introVisible=true
     private let timer = Timer.publish(every:1,on:.main,in:.common).autoconnect()
@@ -117,7 +119,7 @@ struct RootView: View {
             SolarMap(model:model).tabItem { Label("Космос",systemImage:"globe.americas") }
             SimulationMenu().tabItem { Label("Симуляции",systemImage:"sparkles") }
             NativeMusicView(music:music).tabItem { Label("Музыка",systemImage:"music.note") }
-            PhysicsSettings(model:model).tabItem { Label("Настройки",systemImage:"gearshape") }
+            PhysicsSettings(model:model,updates:updates).tabItem { Label("Настройки",systemImage:"gearshape") }
         }
         .overlay {
             if introEnabled && introVisible {
@@ -126,6 +128,7 @@ struct RootView: View {
             }
         }
         .task { await model.start() }
+        .task { if autoUpdates {await updates.check()} }
         .onReceive(timer) { _ in model.tick() }
     }
 }
@@ -388,6 +391,7 @@ struct BodyDetails: View {
 
 struct PhysicsSettings: View {
     @ObservedObject var model: SolarModel
+    @ObservedObject var updates: NativeUpdates
     @AppStorage("intro.enabled") private var introEnabled=true
     var body: some View {
         NavigationStack {
@@ -412,6 +416,10 @@ struct PhysicsSettings: View {
                 }
                 Section("Интерфейс") {
                     Toggle("Вступительная анимация",isOn:$introEnabled)
+                }
+                Section("Обновления") {
+                    NavigationLink("Обновления приложения") {NativeUpdateView(updates:updates)}
+                    if updates.release != nil {Text("Доступна новая сборка").foregroundStyle(.cyan)}
                 }
                 Section("О приложении") {
                     Text("Aphelion Native · перенос v205")

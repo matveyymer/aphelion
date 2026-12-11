@@ -26,9 +26,11 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Native launch animation with particle title, Reduce Motion support, and persistent physics/intro preferences. SwiftUI appearance is intentionally different from v205.
 
+- Native release update checker using GitHub releases tagged native-N, installed build numbering from Actions, optional explicit workflow_dispatch publication of unsigned IPA. Automatic checking is available; automatic signing/installing native code is not implemented and requires the user's sideloading mechanism.
+
 ## Important remaining gaps
 - Cross-language numerical parity and device performance have not yet been established. Halo station-keeping convergence, time-varying stellar tides during initialization and spacecraft boundary behavior require additional validation. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
-- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU galaxy integrator, original simulation effects and performance parity, full mathematical accuracy checks, localization, exact music synthesis parity, OTA, accessibility and platform-specific behavior remain incomplete.
+- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU galaxy integrator, original simulation effects and performance parity, full mathematical accuracy checks, localization, exact music synthesis parity, signed update distribution, accessibility and platform-specific behavior remain incomplete.
 - Native SwiftUI design intentionally retained rather than replicating HTML layout. Catalog coverage does not equal full feature or physics parity. This target must not replace the current app until validated.
 - Build unsigned IPA via native-swift branch workflow, install using a suitable signing tool.
 

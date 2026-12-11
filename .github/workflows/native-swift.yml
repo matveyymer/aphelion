@@ -4,6 +4,11 @@ on:
     branches: [native-swift]
     paths: ['native-ios/**', '.github/workflows/native-swift.yml']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish unsigned native IPA as a GitHub release'
+        type: boolean
+        default: false
 jobs:
   native:
     runs-on: macos-latest
@@ -24,7 +29,7 @@ jobs:
       - name: Build iPhone app
         run: |
           set -o pipefail
-          xcodebuild -project native-ios/AphelionNative.xcodeproj -scheme AphelionNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/NativeBuild" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          xcodebuild -project native-ios/AphelionNative.xcodeproj -scheme AphelionNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/NativeBuild" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
       - name: Package unsigned IPA
         run: |
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
@@ -36,3 +41,20 @@ jobs:
           name: Aphelion-Native-unsigned-IPA
           path: AphelionNative.ipa
           if-no-files-found: error
+
+  publish:
+    needs: native
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/native-swift'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aphelion-Native-unsigned-IPA
+      - name: Publish optional native release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s AphelionNative.ipa
+          gh release create "native-$GITHUB_RUN_NUMBER" AphelionNative.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Aphelion Native $GITHUB_RUN_NUMBER" --notes "Unsigned IPA. Sign and install using your iOS sideloading tool."
