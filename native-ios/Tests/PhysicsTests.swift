@@ -39,6 +39,19 @@ final class PhysicsTests: XCTestCase {
         let next = Kerr.step(initial,spin:0,h:0.01)
         XCTAssertEqual(Kerr.hamiltonian(next,0),0,accuracy:1e-8)
     }
+    func testCatalogUniverse() throws {
+        let root = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let c = try Catalog.load(root.appendingPathComponent("Resources/catalog.json"))
+        XCTAssertEqual(c.objects.count,218)
+        var u = try Universe.create(catalog:c,ephemeris:nil,lunar:nil,craft:nil,day:0)
+        XCTAssertEqual(u.positions.count,218)
+        XCTAssertEqual(u.stellarIDs.count,28)
+        try u.advance(to:1.0/86400)
+        XCTAssertTrue(u.positions.values.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+        let moon = try XCTUnwrap(u.positions["moon"])
+        let earth = try XCTUnwrap(u.positions["earth"])
+        XCTAssertTrue((0.002...0.003).contains(norm(moon-earth)))
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)

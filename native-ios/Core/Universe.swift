@@ -1,0 +1,207 @@
+import Foundation
+
+// Hierarchical model matching the structure of v205: solar N-body,
+// stellar N-body, binary Alpha Centauri, and separate local systems.
+struct Universe {
+    struct Subsystem {
+        let host: String
+        let members: [Catalog.Body]
+        var engine: NBody
+        let step: Double
+        let solarHost: Bool
+    }
+
+    let catalog: Catalog
+    var solar: NBody
+    var solarIDs: [String]
+    var stellar: NBody
+    var stellarIDs: [String]
+    var binary: NBody
+    var subsystems: [Subsystem]
+    let craft: SpacecraftEphemeris?
+    var positions: [String:Vector] = [:]
+    var source: String
+    var day: Double
+
+    private static let dwarfRatios: [String:Double] = ["ceres":2.12e9,"eris":1.2e8,"haumea":4.97e8,"makemake":6.4e8,"gonggong":1.1e9,"quaoar":1.3e9,"sedna":1e10]
+    static func gm(_ id: String) -> Double? {
+        if let m = Gravity.gm(id) { return m }
+        return dwarfRatios[id].map { Gravity.sun/$0 }
+    }
+    private static func binaryRelative(at day: Double) -> Vector {
+        let rad = Double.pi/180, a = 23.52,e = 0.5179
+        let i = 79.205*rad,n = 204.85*rad,w = 231.65*rad
+        let m = OrbitalElements.wrap(2*Double.pi*(2000+day/365.25-1955.56)/79.91)
+        let E = OrbitalElements.kepler(m,e)
+        let x = cos(E)-e,y = sqrt(1-e*e)*sin(E)
+        let ci = cos(i)
+        let A = cos(w)*cos(n)-sin(w)*sin(n)*ci
+        let B = cos(w)*sin(n)+sin(w)*cos(n)*ci
+        let F = -sin(w)*cos(n)-cos(w)*sin(n)*ci
+        let G = -sin(w)*sin(n)+cos(w)*cos(n)*ci
+        let X = a*(A*x+F*y),Y = a*(B*x+G*y),Z = a*sin(i)*(sin(w)*x+cos(w)*y)
+        let ra = 219.9020*rad,de = -60.8340*rad
+        let north = Vector(-sin(de)*cos(ra),-sin(de)*sin(ra),cos(de))
+        let east = Vector(-sin(ra),cos(ra),0)
+        let radial = Vector(cos(de)*cos(ra),cos(de)*sin(ra),sin(de))
+        return SkyCoordinates.ecliptic(X*north+Y*east+Z*radial)
+    }
+
+    static func create(catalog: Catalog, ephemeris: Ephemeris?, lunar: LunarEphemeris?, craft: SpacecraftEphemeris?, day: Double) throws -> Self {
+        let lookup = Dictionary(uniqueKeysWithValues:catalog.objects.map { ($0.id,$0) })
+        var solar = try OrbitalElements.fallback(at:day)
+        var source = "Standish · приближение"
+        if let ephemeris {
+            do { solar = try ephemeris.system(at:day); source = ephemeris.source }
+            catch PhysicsError.outsideEphemeris {}
+        }
+        var ids = Ephemeris.ids
+        // Add remaining dwarf planets and test-body comets/heliocentric probes.
+        // Planet barycentres already integrated to this epoch.
+        for b in catalog.objects where b.mode == "kep" || b.mode == "fixed" {
+            if craft?.tracks[b.id]?.position(at:day) != nil { continue }
+            func initial(_ d: Double) -> Vector? {
+                if b.mode == "kep" { return b.keplerPosition(at:d) }
+                guard let u = vector(b.direction),let distance = b.distance else { return nil }
+                return (distance+(b.rate ?? 0)*(d-catalog.referenceDay))*u
+            }
+            guard let p = initial(day),let before = initial(day-0.05),let after = initial(day+0.05) else { continue }
+            solar.add(gm:gm(b.id) ?? 0,position:solar.positions[0]+p,velocity:solar.velocities[0]+(after-before)/0.1)
+            ids.append(b.id)
+        }
+        solar.barycentre()
+        var stars = NBody(), starIDs: [String] = []
+        stars.add(gm:solar.gm.reduce(0,+),position:.zero,velocity:.zero)
+        for id in catalog.starMotion.keys.sorted() {
+            guard let m = catalog.starMotion[id],m.count == 4,
+                  let p = vector(id == "acbar" ? catalog.barycentre : lookup[id]?.position) else { continue }
+            let r = norm(p)
+            guard r > 0 else { continue }
+            let u = SkyCoordinates.equatorial(p/r)
+            let ra = atan2(u.y,u.x),de = asin(max(-1,min(1,u.z)))
+            let east = Vector(-sin(ra),cos(ra),0)
+            let north = Vector(-cos(ra)*sin(de),-sin(ra)*sin(de),cos(de))
+            let factor = 4.74047*(r/206264.806)/1000
+            let v = m[2]*u+(m[0]*factor)*east+(m[1]*factor)*north
+            stars.add(gm:Gravity.sun*m[3],position:p,velocity:(86400/149597870.7)*SkyCoordinates.ecliptic(v))
+            starIDs.append(id)
+        }
+        stars.time = 0; stars.adaptive = true; stars.hmax = 365; stars.hmin = 1; stars.tolerance = 1e-6; stars.controlEvery = 8
+        try stars.advance(to:day,maxStep:365)
+        var binary = NBody()
+        let period = 79.91*365.25
+        let totalGM = (2*Double.pi/period)*(2*Double.pi/period)*23.52*23.52*23.52
+        let rel = binaryRelative(at:day),vel = (binaryRelative(at:day+30)-binaryRelative(at:day-30))/60
+        binary.add(gm:totalGM*0.541,position:-0.459*rel,velocity:-0.459*vel)
+        binary.add(gm:totalGM*0.459,position:0.541*rel,velocity:0.541*vel)
+        binary.time = day
+        let groups = Dictionary(grouping:catalog.objects.filter { $0.mode == "moon" && $0.parent != nil },by:{$0.parent!})
+        var systems: [Subsystem] = []
+        for host in groups.keys.sorted() {
+            guard let members = groups[host], !members.isEmpty else { continue }
+            let hostInSolar = ids.contains(host)
+            let sum = members.reduce(0.0) { $0+$1.relativeGM }
+            let central: Double
+            if let m = gm(host) { central = m-sum }
+            else {
+                let estimates = members.compactMap { b -> Double? in
+                    guard let p = b.period, let a = b.axis,p != 0 else { return nil }
+                    let w = 2*Double.pi/p
+                    return w*w*a*a*a
+                }
+                central = estimates.isEmpty ? 1e-12 : estimates.reduce(0,+)/Double(estimates.count)
+            }
+            guard central > 0 else { throw PhysicsError.invalidState }
+            var n = NBody()
+            n.add(gm:central,position:.zero,velocity:.zero)
+            var used: [Catalog.Body] = [],minPeriod = Double.infinity
+            for b in members {
+                let p = abs(b.period ?? 1),h = p/2000
+                guard let x = b.relativePosition(at:day),let l = b.relativePosition(at:day-h),let r = b.relativePosition(at:day+h) else { continue }
+                let state = b.id == "moon" ? lunar?.state(at:day) : nil
+                n.add(gm:b.relativeGM,position:state?.0 ?? x,velocity:state?.1 ?? (r-l)/(2*h))
+                used.append(b);minPeriod = min(minPeriod,p)
+            }
+            guard !used.isEmpty else { continue }
+            n.barycentre();n.time = day;n.relativistic = true
+            if let j = catalog.j2[host],j.count == 2,let k = vector(catalog.poles[host]?.n) {
+                let radius = j[1]/149597870.7
+                n.oblateness = .init(coefficient:central*j[0]*radius*radius,axis:k)
+            }
+            systems.append(.init(host:host,members:used,engine:n,step:min(0.02,minPeriod/50),solarHost:hostInSolar))
+        }
+        var universe = Self(catalog:catalog,solar:solar,solarIDs:ids,stellar:stars,stellarIDs:starIDs,binary:binary,subsystems:systems,craft:craft,source:source,day:day)
+        try universe.advance(to:day)
+        return universe
+    }
+
+    mutating func advance(to target: Double) throws {
+        if abs(target-stellar.time) >= 0.5 { try stellar.advance(to:target,maxStep:365) }
+        let dt = target-stellar.time
+        let origin = stellar.positions[0]+dt*stellar.velocities[0]
+        var starPositions: [String:Vector] = [:]
+        for (i,id) in stellarIDs.enumerated() {
+            let k = i+1
+            starPositions[id] = stellar.positions[k]+dt*stellar.velocities[k]-origin
+        }
+        solar.externalFields = stellarIDs.compactMap { id in
+            guard let p = starPositions[id],let m = catalog.starMotion[id]?.last else { return nil }
+            return .init(gm:Gravity.sun*m,position:p)
+        }
+        try solar.advance(to:target)
+        try binary.advance(to:target,maxStep:30)
+        let sun = solar.positions[0]
+        var out: [String:Vector] = [:]
+        for (i,id) in solarIDs.enumerated() { out[id] = solar.positions[i]-sun }
+        for b in catalog.objects where b.mode == "static" { out[b.id] = starPositions[b.id] ?? vector(b.position) }
+        if let center = starPositions["acbar"] ?? vector(catalog.barycentre) {
+            out["acA"] = center+binary.positions[0]
+            out["acB"] = center+binary.positions[1]
+        }
+        let solarCentres = out
+        for i in subsystems.indices {
+            var s = subsystems[i]
+            guard let base = solarCentres[s.host] else { continue }
+            if s.solarHost {
+                var fields: [NBody.ExternalField] = [.init(gm:Gravity.sun,position:-base)]
+                for id in Ephemeris.ids.dropFirst() where id != s.host {
+                    if let p = solarCentres[id],let gm = Self.gm(id) {
+                        fields.append(.init(gm:gm,position:p-base))
+                    }
+                }
+                s.engine.externalFields = fields
+            }
+            try s.engine.advance(to:target,maxStep:s.step)
+            let center = s.engine.positions[0]
+            if s.solarHost { out[s.host] = base+center }
+            for (j,b) in s.members.enumerated() {
+                out[b.id] = base+s.engine.positions[j+1]-(s.solarHost ? .zero : center)
+            }
+            subsystems[i] = s
+        }
+        // Legacy Lagrange display fallback, explicitly not station keeping.
+        if let earth = out["earth"] {
+            let length = hypot(earth.x,earth.y)
+            if length > 0 {
+                let u = Vector(earth.x/length,earth.y/length,0),t = Vector(-u.y,u.x,0)
+                for b in catalog.objects where b.mode == "lag" {
+                    let a = 2*Double.pi*target/180+(b.lagPhase ?? 0)
+                    out[b.id] = earth+((b.sign ?? 1)*(b.offset ?? 0.01))*u+0.0022*cos(a)*t+0.00132*sin(a)*u
+                }
+            }
+        }
+        if let craft {
+            for (id,track) in craft.tracks { if let p = track.position(at:target) { out[id] = p } }
+        }
+        positions = out;day = target
+    }
+
+    func modelLabel(for id: String) -> String {
+        if craft?.tracks[id]?.position(at:day) != nil { return "JPL Horizons · интерполяция" }
+        if solarIDs.contains(id) { return "Солнечная система · N-body" }
+        if stellarIDs.contains(id) || id == "acA" || id == "acB" { return "Звёздная динамика · N-body" }
+        if subsystems.contains(where:{$0.members.contains(where:{$0.id == id})}) { return "Локальная система · N-body" }
+        if catalog.objects.first(where:{$0.id == id})?.mode == "lag" { return "Приближённая орбита L1/L2" }
+        return "Положение из каталога"
+    }
+}

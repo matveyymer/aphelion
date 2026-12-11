@@ -11,6 +11,12 @@ targets:
       - Core
       - path: ../www/ephem/de.json
         buildPhase: resources
+      - path: ../www/ephem/moon.bin
+        buildPhase: resources
+      - path: ../www/ephem/spacecraft.json
+        buildPhase: resources
+      - path: Resources
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.aphelion.sim.native
