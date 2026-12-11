@@ -2,10 +2,24 @@ import SwiftUI
 import MetalKit
 import simd
 
-enum CosmicKind { case bang,milkyWay }
+enum CosmicKind {
+    case bang,milkyWay,galaxy,formation
+    var title:String {
+        switch self {
+        case .bang:return "Большой взрыв"
+        case .milkyWay:return "Млечный Путь"
+        case .galaxy:return "Столкновение галактик"
+        case .formation:return "Рождение системы"
+        }
+    }
+    var distance:Double {
+        switch self {case .bang:return 5.2;case .milkyWay:return 27;case .galaxy:return 36;case .formation:return 46}
+    }
+}
 struct CosmicSceneView: View {
     let kind: CosmicKind
     @State private var time=0.0
+    @State private var detail=""
     @State private var paused=false
     @State private var speed=1.0
     @State private var reset=0
@@ -18,7 +32,7 @@ struct CosmicSceneView: View {
     var body: some View {
         ScrollView {
             VStack(spacing:16) {
-                CosmicMetalView(kind:kind,time:$time,paused:paused,speed:speed,reset:reset,
+                CosmicMetalView(kind:kind,time:$time,detail:$detail,paused:paused,speed:speed,reset:reset,
                     yaw:yaw-Double(drag.width)*0.006,pitch:min(1.5,max(-1.5,pitch+Double(drag.height)*0.006)),
                     zoom:max(0.4,min(3,zoom*Double(pinch))))
                     .frame(height:390)
@@ -29,7 +43,7 @@ struct CosmicSceneView: View {
                 HStack {
                     Button(paused ? "Продолжить":"Пауза"){paused.toggle()}
                     Spacer()
-                    Button("С начала"){time=0;reset += 1}
+                    Button("С начала"){time=0;detail="";reset += 1}
                 }
                 if kind == .bang {
                     Slider(value:Binding(get:{min(8,max(0,time))},set:{paused=true;time=$0}),in:0...8)
@@ -38,16 +52,20 @@ struct CosmicSceneView: View {
                     Text(epoch.title).font(.headline)
                     Text(epoch.description)
                     Text("Масштабный фактор a = \(BangScene.scale(time),format:.number.precision(.fractionLength(4)))")
-                } else {
+                } else if kind == .milkyWay {
                     Text("Время: \(time,format:.number.precision(.fractionLength(1))) млн лет")
                     Text("Оборотов Солнца: \(MilkyWayScene.omega(8.2)*time/(2*Double.pi),format:.number.precision(.fractionLength(2)))")
                     Text("Рукава, искривлённый диск и движение Солнца вокруг центра. Орбиты планет и вертикальный масштаб преувеличены.")
                 }
+                if kind == .galaxy || kind == .formation {
+                    Text(detail).font(.caption.monospacedDigit())
+                    Text(kind == .galaxy ? "Два массивных ядра, пробные звёзды, потенциал гало и динамическое трение. Yoshida-4; пока CPU-расчёт и Metal-отрисовка." : "Коллапс облака, протозвезда, вязкость диска, аккреция, столкновения планетезималей и миграция гигантов.")
+                }
                 Text("Скорость симуляции").font(.caption)
-                Slider(value:$speed,in:0.1...4)
+                Slider(value:$speed,in:0.1...(kind == .formation ? 12:4))
                 Text("Иллюстративная модель из v205, а не точный прогноз физической эволюции.").font(.caption).foregroundStyle(.secondary)
             }.padding()
-        }.navigationTitle(kind == .bang ? "Большой взрыв":"Млечный Путь")
+        }.navigationTitle(kind.title)
             .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -55,6 +73,7 @@ struct CosmicSceneView: View {
 struct CosmicMetalView: UIViewRepresentable {
     let kind: CosmicKind
     @Binding var time: Double
+    @Binding var detail: String
     let paused:Bool
     let speed:Double
     let reset:Int
@@ -78,6 +97,8 @@ struct CosmicMetalView: UIViewRepresentable {
         var input:CosmicMetalView?
         private let bang:BangScene?
         private let milkyWay:MilkyWayScene?
+        private var galaxy:GalaxyScene?
+        private var formation:FormationScene?
         private var queue:MTLCommandQueue?
         private var pipeline:MTLRenderPipelineState?
         private var previous=ProcessInfo.processInfo.systemUptime
@@ -85,6 +106,8 @@ struct CosmicMetalView: UIViewRepresentable {
         init(kind:CosmicKind){
             bang=kind == .bang ? BangScene():nil
             milkyWay=kind == .milkyWay ? MilkyWayScene():nil
+            galaxy=kind == .galaxy ? GalaxyScene():nil
+            formation=kind == .formation ? FormationScene():nil
             super.init()
         }
         func configure(_ v:MTKView){
@@ -106,22 +129,45 @@ struct CosmicMetalView: UIViewRepresentable {
                   let cmd=queue.makeCommandBuffer() else{return}
             let now=ProcessInfo.processInfo.systemUptime,dt=min(0.05,max(0,now-previous))
             previous=now
-            if lastReset != input.reset {time=0;lastReset=input.reset}
-            if input.paused {time=input.time}
-            else {time += dt*input.speed*(input.kind == .bang ? 0.5:12)}
-            if input.kind == .bang {time=min(8,max(0,time))}
-            if now-lastUI>0.15 && !input.paused {
-                lastUI=now;let t=time
-                DispatchQueue.main.async {input.time=t}
+            if lastReset != input.reset {
+                time=0;lastReset=input.reset
+                if input.kind == .galaxy {galaxy=GalaxyScene()}
+                if input.kind == .formation {formation=FormationScene()}
             }
-            let particles=bang?.particles(at:time) ?? milkyWay?.particles(at:time) ?? []
+            var detail=""
+            var particles:[SceneParticle]=[]
+            switch input.kind {
+            case .bang:
+                if input.paused {time=input.time} else {time=min(8,time+dt*input.speed*0.5)}
+                particles=bang?.particles(at:time) ?? []
+            case .milkyWay:
+                if !input.paused {time += dt*input.speed*12}
+                particles=milkyWay?.particles(at:time) ?? []
+            case .galaxy:
+                if !input.paused {galaxy?.advance(dt*input.speed*11)}
+                time=galaxy?.time ?? 0
+                particles=galaxy?.particles() ?? []
+                detail="\(Int(time*0.9)) млн лет · \(galaxy?.stars.count ?? 0) звёзд · \(galaxy?.merged == true ? "ядра слились":"сближение")"
+            case .formation:
+                let wc=1-smoothScene((time-130)/40)
+                if !input.paused {formation?.advance(dt*input.speed*(4.5+3.5*wc))}
+                time=formation?.time ?? 0
+                particles=formation?.particles() ?? []
+                let years=time<150 ? 0.5*time/150:0.5+(time-150)*0.2
+                let mass=formation?.stellarMass ?? 0
+                detail=String(format:"%.2f млн лет · %.3f M☉ · %d планетезималей",years,mass,formation?.embryos.count ?? 0)
+            }
+            if now-lastUI>0.15 && !input.paused {
+                lastUI=now;let t=time,d=detail
+                DispatchQueue.main.async {input.time=t;input.detail=d}
+            }
             guard !particles.isEmpty else{return}
             let buffer=particles.withUnsafeBytes { bytes -> MTLBuffer? in
                 guard let ptr=bytes.baseAddress else{return nil}
                 return device.makeBuffer(bytes:ptr,length:bytes.count,options:.storageModeShared)
             }
             guard let buffer,let enc=cmd.makeRenderCommandEncoder(descriptor:pass) else{return}
-            let y=Float(input.yaw),p=Float(input.pitch),d=Float((input.kind == .bang ? 5.2:27)/input.zoom)
+            let y=Float(input.yaw),p=Float(input.pitch),d=Float(input.kind.distance/input.zoom)
             let eye=d*SIMD3<Float>(cos(p)*sin(y),sin(p),cos(p)*cos(y))
             let forward=simd_normalize(-eye),right=simd_normalize(SIMD3<Float>(-forward.z,0,forward.x)),up=simd_cross(right,forward)
             let w=Float(drawable.texture.width),h=Float(drawable.texture.height)

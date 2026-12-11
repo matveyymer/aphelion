@@ -7,10 +7,8 @@ struct SimulationMenu: View {
                 NavigationLink("Чёрная дыра") { KerrParametersView() }
                 NavigationLink("Большой взрыв") { CosmicSceneView(kind:.bang) }
                 NavigationLink("Млечный Путь") { CosmicSceneView(kind:.milkyWay) }
-                Section("Ещё не перенесены") {
-                    Text("Столкновение галактик")
-                    Text("Рождение Солнечной системы")
-                }.foregroundStyle(.secondary)
+                NavigationLink("Столкновение галактик") { CosmicSceneView(kind:.galaxy) }
+                NavigationLink("Рождение Солнечной системы") { CosmicSceneView(kind:.formation) }
             }.navigationTitle("Симуляции")
         }
     }

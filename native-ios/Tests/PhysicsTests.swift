@@ -101,6 +101,20 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(hypot(MilkyWayScene.sun(0).x,MilkyWayScene.sun(0).z),8.2,accuracy:1e-10)
         XCTAssertEqual(norm(MilkyWayScene.planet(25,0)-MilkyWayScene.sun(25)),0.16,accuracy:1e-10)
     }
+    func testGalaxyAndFormation() {
+        var galaxy=GalaxyScene(perGalaxy:40)
+        let p=galaxy.stars[0].p
+        galaxy.advance(0.12)
+        XCTAssertEqual(galaxy.stars.count,80)
+        XCTAssertEqual(galaxy.time,0.12,accuracy:1e-12)
+        XCTAssertGreaterThan(norm(galaxy.stars[0].p-p),0)
+        XCTAssertTrue(galaxy.stars.allSatisfy{norm($0.p).isFinite})
+        var formation=FormationScene(count:100)
+        formation.advance(0.3)
+        XCTAssertEqual(formation.time,0.3,accuracy:1e-12)
+        XCTAssertGreaterThanOrEqual(formation.stellarMass,0.004)
+        XCTAssertTrue(formation.particles().allSatisfy{$0.position.x.isFinite && $0.position.y.isFinite && $0.position.z.isFinite})
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)

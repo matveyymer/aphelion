@@ -16,9 +16,11 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Big Bang and Milky Way analytic simulations ported from v205 to Swift with Metal particle rendering. Original postprocessing and exact visual parity remain incomplete.
 
+- Galaxy collision and solar formation models now implemented in Swift with Metal point rendering. Galaxy CPU reference uses 16,000 stars (original mobile GPU uses up to 72,000); formation uses 12,000 grains. Physics equations follow v205 but scheduling, numerical precision, particle counts and rendering differ. All five simulation entries are connected.
+
 ## Important remaining gaps
 - Cross-language numerical parity and device performance have not yet been established. Minor bodies are initialized at the current epoch rather than the planetary DE440 initialization epoch. Stellar tidal acceleration is currently attached after the initial planetary integration. Lagrange station keeping and spacecraft boundary blending remain incomplete. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
-- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), eclipses, atmospheric effects, ring parity, artistic pulsar cloud, galaxy collision and solar system formation simulations, full mathematical accuracy checks, original UI, localization, music, OTA, accessibility and platform-specific behavior remain incomplete.
+- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), eclipses, atmospheric effects, ring parity, artistic pulsar cloud, GPU galaxy integrator, original simulation effects and performance parity, full mathematical accuracy checks, original UI, localization, music, OTA, accessibility and platform-specific behavior remain incomplete.
 - Catalog coverage does not equal full feature or physics parity. This target must not replace the current app until validated.
 - Build unsigned IPA via native-swift branch workflow, install using a suitable signing tool.
 
