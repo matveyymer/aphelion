@@ -438,5 +438,27 @@
    "“How long to fly” is back (⋯ menu): distances, light and travel times, a 1 g trip",
    "English mode: ruler tooltips and screen-reader button labels are translated"
   ]
+ },
+ "203": {
+  "ru": [
+   "Настройки пересобраны: главный список разделов с цветными значками и вложенные страницы (Язык, Оформление, Графика, Карта, Вибрация, Универсальный доступ, Обновления, Система)",
+   "Выбор значка приложения: три крупные плитки с превью и отметкой выбранного",
+   "Кнопка «назад» и Esc возвращают к списку"
+  ],
+  "en": [
+   "Settings rebuilt: a main list of sections with coloured icons and nested pages (Language, Appearance, Graphics, Map, Haptics, Accessibility, Updates, System)",
+   "App icon picker: three large preview tiles with a check on the selected one",
+   "The back button and Esc return to the list"
+  ]
+ },
+ "204": {
+  "ru": [
+   "Симуляции: вместо ленты вкладок — кнопка с названием и список симуляций с описаниями",
+   "Модель чёрной дыры (Шварцшильд / Керр) и спин выбираются прямо в списке симуляций"
+  ],
+  "en": [
+   "Simulations: the tab strip is replaced by a title button and a list of simulations with descriptions",
+   "Black hole model (Schwarzschild / Kerr) and spin are chosen right in the simulation list"
+  ]
  }
 }

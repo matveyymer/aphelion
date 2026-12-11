@@ -394,4 +394,177 @@ html[data-theme=light] #trip .card{background:rgba(255,255,255,.8);box-shadow:in
   tb.onclick=()=>{try{setMenu(false);}catch(e){}open();};
   window.__trip={open,calc,dist};
 }catch(e){console.error(e);}})();
+
+// ===== Настройки: главный список разделов и вложенные страницы (v203) =====
+(function(){try{
+  const setp=$('setp');if(!setp)return;
+  const tr=(k,v)=>{if(!I18N.en[k])I18N.en[k]=v;};
+  [['Язык','Language'],['Оформление','Appearance'],['Графика','Graphics'],['Карта','Map'],['Вибрация','Haptics'],['Универсальный доступ','Accessibility'],['Обновления','Updates'],['Система','System'],['Значок приложения','App icon'],['Назад','Back']].forEach(a=>tr(a[0],a[1]));
+  const ic=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+  const META={
+    'Язык':{k:'lang',c:'#0a84ff',i:ic('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/>')},
+    'Оформление':{k:'look',c:'#5e5ce6',i:ic('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="#fff"/>')},
+    'Значок приложения':{k:'icon',c:'#ff375f',i:ic('<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3"/>')},
+    'Графика':{k:'gfx',c:'#ff9f0a',i:ic('<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>')},
+    'Карта':{k:'map',c:'#30b0c7',i:ic('<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>')},
+    'App icon':null,
+    'Вибрация интерфейса':{k:'hap',t:'Вибрация',c:'#ff453a',i:ic('<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/>')},
+    'Вибрация музыки':{k:'hap',t:'Вибрация'},
+    'Универсальный доступ':{k:'a11y',c:'#0a84ff',i:ic('<circle cx="12" cy="5" r="1.8"/><path d="M5 9l7 1.5L19 9M12 10.5V15M9 21l3-6 3 6"/>')},
+    'Обновления':{k:'upd',c:'#34c759',i:ic('<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>')},
+    'Система':{k:'sys',c:'#8e8e93',i:ic('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>')}
+  };
+  const GROUPS=[['lang','look','icon','gfx','map'],['hap','a11y'],['upd','sys']];
+  const ruText=n=>{let t=n.firstChild;while(t&&t.nodeType!==3)t=t.firstChild||t.nextSibling;return ((t&&t.__ru)||n.textContent||'').trim();};
+  const css=document.createElement('style');css.textContent=`
+#setp .sxn{display:block;margin:6px 0 0}
+#setp .sxg{border-radius:22px;background:#111214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);overflow:hidden;margin:0 0 14px}
+html[data-theme=light] #setp .sxg{background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#setp .sxr{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 16px;border:0;background:transparent;color:var(--fg);font:500 16.5px var(--f-body);text-align:left;cursor:pointer;position:relative;scale:1!important;transform:none!important}
+#setp .sxr+.sxr::before{content:"";position:absolute;top:0;left:60px;right:0;height:1px;background:rgba(255,255,255,.08)}
+#setp .sxr:active{background:rgba(255,255,255,.05)}
+#setp .sxi{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
+#setp .sxt{flex:1;min-width:0}
+#setp .sxv{color:var(--dim);font:400 15px var(--f-body);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#setp .sxc{flex:none;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(-45deg);opacity:.7}
+#setp .sxh{display:none;position:sticky;top:0;z-index:3;background:inherit;align-items:center;gap:8px;padding:calc(var(--sat,0px) + 8px) 0 8px}
+#setp .sxh button{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill2);color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+#setp .sxh b{font:700 26px var(--f-body);letter-spacing:-.02em}
+#setp.sx-in .sxh{display:flex}
+#setp.sx-in>.mtitle,#setp.sx-in>.msub,#setp.sx-in>.sxn{display:none!important}
+#setp:not(.sx-in)>:not(.mtitle):not(.msub):not(.sxn):not(.sxh){display:none!important}
+#setp.sx-in>.sx-off{display:none!important}
+#setp.sx-in>.mh{display:none!important}
+#setp.sx-in>#langw>.mh{display:none}`;
+  document.head.appendChild(css);
+  const nav=document.createElement('div');nav.className='sxn';
+  const head=document.createElement('div');head.className='sxh';
+  head.innerHTML='<button type="button" aria-label="Назад"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b></b>';
+  let view='',secs=[],busy=false;
+  const esc=t=>String(t).replace(/</g,'&lt;');
+  function collect(){
+    secs=[];let cur=null;
+    for(const e of [...setp.children]){
+      if(e===nav||e===head||e.classList.contains('mtitle')||e.classList.contains('msub'))continue;
+      const h=e.classList.contains('mh')?e:(e.id==='langw'?e.querySelector('.mh'):(e.querySelector&&e.querySelector(':scope>.mh')));
+      if(h){const n0=ruText(h),n=n0==='App icon'?'Значок приложения':n0,m=META[n]||{k:'x_'+n,c:'#8e8e93',i:ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>')};cur={n,m,els:[e],title:m.t||n};secs.push(cur);}
+      else if(cur)cur.els.push(e);
+    }
+  }
+  function value(k,els){
+    if(k==='lang')return LANG==='ru'?'Русский':'English';
+    if(k==='look'||k==='gfx'){for(const e of els){const b=e.querySelector&&e.querySelector('.seg button.on,.seg .on');if(b)return b.textContent.trim();}}
+    return '';
+  }
+  function render(){
+    if(busy)return;busy=true;
+    try{
+      collect();
+      const byK=new Map();
+      for(const s of secs){if(!byK.has(s.m.k))byK.set(s.m.k,{k:s.m.k,m:s.m,title:s.title,els:[]});byK.get(s.m.k).els.push(...s.els);}
+      const used=new Set(),groups=[];
+      for(const g of GROUPS){const r=g.filter(k=>byK.has(k));r.forEach(k=>used.add(k));if(r.length)groups.push(r);}
+      const rest=[...byK.keys()].filter(k=>!used.has(k));if(rest.length)groups[groups.length-1].push(...rest);
+      nav.innerHTML=groups.map(g=>'<div class="sxg">'+g.map(k=>{const x=byK.get(k),v=value(k,x.els);return '<button type="button" class="sxr" data-k="'+esc(k)+'"><span class="sxi" style="background:'+x.m.c+'">'+x.m.i+'</span><span class="sxt">'+esc(x.title)+'</span>'+(v?'<span class="sxv">'+esc(v)+'</span>':'')+'<span class="sxc"></span></button>';}).join('')+'</div>').join('');
+      if(setp.firstElementChild&&nav.parentNode!==setp){const sub=setp.querySelector('.msub');(sub||setp.firstElementChild).after(nav);}
+      if(head.parentNode!==setp)setp.insertBefore(head,setp.firstChild);
+      apply(byK);
+    }finally{busy=false;}
+  }
+  function apply(byK){
+    setp.classList.toggle('sx-in',!!view);
+    for(const [k,x] of byK)for(const e of x.els)e.classList.toggle('sx-off',!!view&&k!==view);
+    const x=byK&&byK.get(view);if(x)head.querySelector('b').textContent=TR(x.title);
+  }
+  function go(k){view=k;render();setp.scrollTop=0;}
+  nav.addEventListener('click',e=>{const r=e.target.closest('.sxr');if(r)go(r.dataset.k);});
+  head.querySelector('button').onclick=()=>go('');
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&view&&!setp.hidden){e.stopPropagation();go('');}},true);
+  // при каждом открытии — главный список; новые разделы (например, значок приложения) подхватываются сами
+  new MutationObserver(()=>{if(!setp.hidden){view='';render();}}).observe(setp,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>{if(!busy&&!nav.contains(document.activeElement))setTimeout(render,0);}).observe(setp,{childList:true});
+  setp.addEventListener('click',()=>setTimeout(()=>{if(view&&!busy){const k=view;render();}else if(!view&&!busy){const v=nav.querySelectorAll('.sxv');}},0));
+  const lg=new MutationObserver(()=>{if(!busy)render();});lg.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  render();
+  window.__setNav={go,render};
+}catch(e){console.error(e);}})();
+
+// ===== Симуляции: выбор из списка вместо ленты вкладок, модель чёрной дыры прямо в списке (v204) =====
+(function(){try{
+  const simp=$('simp'),sts=$('simtsc'),top=$('simtop');if(!simp||!sts||!top)return;
+  const en=()=>LANG!=='ru',L=(r,e)=>en()?e:r;
+  Object.assign(I18N.en,{'Симуляции':'Simulations','Модель чёрной дыры':'Black hole model','Шварцшильд':'Schwarzschild','Керр':'Kerr','Спин a':'Spin a','Большой взрыв':'Big Bang','Столкновение галактик':'Galaxy collision','Рождение системы':'Birth of a system','Чёрная дыра':'Black hole','Млечный Путь':'Milky Way'});
+  const SUB={bang:['От инфляции до первых галактик','From inflation to the first galaxies'],gal:['Слияние двух спиральных галактик','Two spiral galaxies merging'],form:['Планеты рождаются из диска газа и пыли','Planets form from a disk of gas and dust'],bh:['Аккреционный диск и изгиб света','An accretion disk and bent light'],mw:['Наша Галактика изнутри','Our Galaxy from within']};
+  const css=document.createElement('style');css.textContent=`
+#simtsc{display:none!important}
+#simpick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;max-width:100%;padding:0 18px;border:0;border-radius:999px;background:rgba(14,18,28,.82);color:var(--fg);font:600 16px var(--f-body);cursor:pointer;margin:0 auto}
+html[data-theme=light] #simpick{background:rgba(255,255,255,.88)}
+#simpick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#simpick i{flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.7}
+#simtop{overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;background:none!important}
+#simsheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+#simsheet.on{opacity:1;pointer-events:auto}
+#simsheet .sh{width:min(520px,100%);max-height:86vh;overflow-y:auto;background:#111214;border-radius:26px 26px 0 0;padding:8px 14px calc(var(--sab,0px) + 18px);box-sizing:border-box;transform:translateY(30px);transition:transform .3s cubic-bezier(.2,.9,.25,1);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#simsheet.on .sh{transform:none}
+html[data-theme=light] #simsheet .sh{background:#f4f6fb}
+@media(min-width:701px){#simsheet{align-items:center}#simsheet .sh{border-radius:26px}}
+#simsheet .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:6px auto 10px}
+#simsheet h3{margin:0 6px 10px;font:700 22px var(--f-body);letter-spacing:-.02em}
+#simsheet .lst{border-radius:20px;background:rgba(255,255,255,.05);overflow:hidden}
+#simsheet .it{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 16px;border:0;background:transparent;color:var(--fg);text-align:left;cursor:pointer;position:relative;font:inherit;scale:1!important;transform:none!important}
+#simsheet .it+.it::before,#simsheet .md::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:rgba(255,255,255,.08)}
+#simsheet .it:active{background:rgba(255,255,255,.05)}
+#simsheet .it b{display:block;font:600 16.5px var(--f-body)}
+#simsheet .it small{display:block;color:var(--dim);font:400 13px/1.3 var(--f-body);margin-top:2px}
+#simsheet .it>div{flex:1;min-width:0}
+#simsheet .it .ck{flex:none;width:22px;height:22px;border-radius:50%;background:var(--tint);color:#04202b;display:grid;place-items:center;font-size:13px;font-weight:800;opacity:0}
+#simsheet .it.on b{color:var(--tint)}#simsheet .it.on .ck{opacity:1}
+#simsheet .md{position:relative;padding:12px 16px 14px}
+#simsheet .md .lb{font:600 12.5px var(--f-body);color:var(--dim);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px}
+#simsheet .sg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
+#simsheet .sg button{min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--fg);font:600 15px var(--f-body);cursor:pointer;scale:1!important;transform:none!important}
+#simsheet .sg button.on{background:rgba(255,255,255,.16)}
+#simsheet .sp{display:flex;align-items:center;gap:12px;margin-top:12px;font:500 14px var(--f-body);color:var(--dim)}
+#simsheet .sp input{flex:1;min-width:0;accent-color:var(--tint)}
+#simsheet .sp output{min-width:38px;text-align:right;color:var(--fg);font-variant-numeric:tabular-nums}
+#simsheet .nt{font:400 12.5px/1.45 var(--f-body);color:var(--dim);margin-top:10px}`;
+  document.head.appendChild(css);
+  const pick=document.createElement('button');pick.id='simpick';pick.type='button';pick.setAttribute('aria-haspopup','dialog');
+  pick.innerHTML='<span></span><i></i>';top.appendChild(pick);
+  const sh=document.createElement('div');sh.id='simsheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Симуляции');
+  sh.innerHTML='<div class="sh"><div class="grab"></div><h3>Симуляции</h3><div class="lst"></div></div>';document.body.appendChild(sh);
+  const lst=sh.querySelector('.lst');
+  const tabs=()=>[...sts.querySelectorAll('[data-s]')];
+  const cur=()=>{const b=tabs().find(x=>x.classList.contains('on'))||tabs()[0];return b?b.dataset.s:'';};
+  const name=id=>{const b=tabs().find(x=>x.dataset.s===id);return b?TR(b.textContent):'';};
+  function syncPick(){pick.firstChild.textContent=name(cur());}
+  function bhPanel(){
+    const k=BH_PREF.model==='kerr',unav=!!(typeof GLX!=='undefined'&&GLX.bhKerrUnavailable);
+    return '<div class="md"><div class="lb">'+TR('Модель чёрной дыры')+'</div><div class="sg" role="radiogroup"><button type="button" data-m="schwarzschild" class="'+(k?'':'on')+'" role="radio" aria-checked="'+!k+'">'+TR('Шварцшильд')+'</button><button type="button" data-m="kerr" class="'+(k?'on':'')+'" role="radio" aria-checked="'+k+'">'+TR('Керр')+'</button></div>'
+      +(k?'<label class="sp"><span>'+TR('Спин a')+'</span><input id="simSpin" type="range" min="0" max="0.95" step="0.01" value="'+BH_PREF.spin+'"><output id="simSpinV">'+BH_PREF.spin.toFixed(2)+'</output></label>':'')
+      +'<div class="nt">'+(unav?L('Керр недоступен на этом устройстве: показана модель Шварцшильда.','Kerr is unavailable on this device: Schwarzschild is shown.'):k?L('Вращающаяся чёрная дыра: лучи света считаются численно. Чем больше спин, тем ближе к дыре внутренний край диска.','Rotating black hole: light rays are traced numerically. The higher the spin, the closer the disk’s inner edge.'):L('Невращающаяся дыра: изгиб лучей считается приближённо.','Non-rotating hole: light bending is approximate.'))+'</div></div>';
+  }
+  function build(){
+    const c=cur();
+    lst.innerHTML=tabs().map(b=>{const id=b.dataset.s,s=SUB[id]||['',''];return '<button type="button" class="it'+(id===c?' on':'')+'" data-s="'+id+'"><div><b>'+TR(b.textContent)+'</b><small>'+L(s[0],s[1])+'</small></div><span class="ck">✓</span></button>'+(id==='bh'&&c==='bh'?bhPanel():'');}).join('');
+    sh.querySelector('h3').textContent=TR('Симуляции');
+  }
+  const open=()=>{build();sh.classList.add('on');};
+  const close=()=>sh.classList.remove('on');
+  pick.onclick=open;
+  sh.addEventListener('click',e=>{
+    if(e.target===sh){close();return;}
+    const it=e.target.closest('.it');
+    if(it){const b=tabs().find(x=>x.dataset.s===it.dataset.s);if(b&&!b.classList.contains('on'))b.click();setTimeout(()=>{syncPick();},50);close();return;}
+    const m=e.target.closest('[data-m]');
+    if(m){BH_PREF.model=m.dataset.m==='kerr'?'kerr':'schwarzschild';bhSaveModel();try{glSize();}catch(_){}build();}
+  });
+  sh.addEventListener('input',e=>{if(e.target.id==='simSpin'){BH_PREF.spin=bhKerrParameters(e.target.valueAsNumber).a;$('simSpinV').textContent=BH_PREF.spin.toFixed(2);}});
+  sh.addEventListener('change',e=>{if(e.target.id==='simSpin')bhSaveModel();});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('on')){e.stopPropagation();close();}},true);
+  new MutationObserver(syncPick).observe(sts,{attributes:true,subtree:true,attributeFilter:['class']});
+  new MutationObserver(syncPick).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  syncPick();
+  window.__simPick={open,close};
+}catch(e){console.error(e);}})();
 }

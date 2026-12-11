@@ -10,7 +10,7 @@
   const choices=[
     {name:'default',src:'icon.svg',ru:'Текущий',en:'Original'},
     {name:'light',src:'icon-light.svg',ru:'Светлый',en:'Light'},
-    {name:'saturn',src:'icon-saturn.svg',ru:'🪐 Сатурн',en:'🪐 Saturn'}
+    {name:'saturn',src:'icon-saturn.svg',ru:'Сатурн',en:'Saturn'}
   ];
   const mk=(tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;return el;};
   const head=mk('div','mh');head.id='nativeIconTitle';head.textContent=tr('Значок приложения','App icon');

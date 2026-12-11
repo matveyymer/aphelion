@@ -139,8 +139,8 @@ function simBhDraw(){
   sceneEnd(.012,2.1);
   const en=document.documentElement.lang==='en';
   if(kerr)setCap(en
-    ?'<span class="cn">Kerr metric</span><b>Rotating black hole</b>Numerical photon paths · illustrative thin disk. The spin is set in Mathematical accuracy.'
-    :'<span class="cn">Метрика Керра</span><b>Вращающаяся чёрная дыра</b>Численный расчёт лучей · условный тонкий диск. Спин меняется в «Математической точности».');
+    ?'<span class="cn">Kerr metric</span><b>Rotating black hole</b>Numerical photon paths · illustrative thin disk. Model and spin are chosen in the simulation list at the top.'
+    :'<span class="cn">Метрика Керра</span><b>Вращающаяся чёрная дыра</b>Численный расчёт лучей · условный тонкий диск. Модель и спин выбираются в списке симуляций вверху.');
   else if(wantsKerr)setCap(en
     ?'<span class="cn">Schwarzschild</span><b>Kerr is unavailable on this device</b>The original renderer is shown.'
     :'<span class="cn">Шварцшильд</span><b>Керр недоступен на этом устройстве</b>Показана прежняя модель.');

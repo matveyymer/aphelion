@@ -934,7 +934,7 @@ html #setp#setp .grp>button:active,html #evHub #prefs .pcard>button.tg:active{tr
 html #setp#setp .grp>button,html #evHub #prefs .pcard>button.tg{transition:background-color .15s ease}
 html #setp#setp .grp>button:active,html #evHub #prefs .pcard>button.tg:active{background:transparent!important;opacity:.55}
 /* Скрыть интерфейс */
-body.hideui :is(#top,#bottom,#rail,#zoom,#cap,#cmp,#tools,#sbtog,#info,#simtop,#simabt,#simhide,#simctl,#simcap,#simp [class*=lbl],#simp [class*=tip]){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.hideui :is(#top,#bottom,#rail,#zoom,#cap,#cmp,#tools,#sbtog,#info,#simtop,#simabt,#simhide,#simctl,#simcap,#simsheet,#simp [class*=lbl],#simp [class*=tip]){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 #uishow{position:fixed;z-index:60;top:calc(var(--sat,0px) + 12px);right:max(16px,var(--sar,0px));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--fg,#f5f5f7);opacity:0;pointer-events:none;transition:opacity .35s ease}
 #uishow.on{opacity:1;pointer-events:auto}
 #simctl .shd{flex:none;width:38px;min-width:38px;padding:0!important;display:grid;place-items:center}
@@ -1006,3 +1006,16 @@ html[data-theme=light] #accp #acBHSelect{background:#fff;color:#111;color-scheme
 #evTitle:focus,#evTitle:focus-visible{outline:none}
 /* v201: в ландшафте открытая боковая панель не должна закрывать подпись и кнопки симуляции */
 @media(min-width:701px){html body:not(.sbc) #simcap,html body:not(.sbc) #simctl{left:calc((var(--abt-l) + 100%)/2)!important;width:min(560px,calc(100% - var(--abt-l) - 32px))!important}}
+
+/* v203: выбор значка — три крупные плитки с превью */
+#setp .native-icon-group{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 12px 12px;border-radius:22px}
+#setp .native-icon-choice{flex-direction:column!important;align-items:center!important;justify-content:flex-start;gap:10px!important;min-height:0!important;padding:8px 4px 10px!important;border-radius:16px!important;position:relative;text-align:center!important;font:600 13.5px var(--f-body)!important;scale:1!important;transform:none!important}
+#setp .native-icon-choice+.native-icon-choice{border-top:0!important}
+#setp .native-icon-choice img{width:68px!important;height:68px!important;border-radius:16px!important;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.4)}
+#setp .native-icon-choice[aria-checked=true] img{box-shadow:0 0 0 3px var(--tint),0 6px 16px rgba(0,0,0,.4)}
+#setp .native-icon-choice[aria-checked=true] .native-icon-label{color:var(--tint)}
+#setp .native-icon-label{flex:none!important;text-align:center}
+#setp .native-icon-mark{position:absolute;top:2px;left:calc(50% + 14px);width:22px;height:22px;border-radius:50%;background:var(--tint);color:#04202b;font-size:13px!important;display:grid;place-items:center;box-shadow:0 0 0 2px #111214}
+#setp .native-icon-mark[hidden]{display:none}
+#setp .native-icon-choice:active{background:rgba(255,255,255,.05)}
+#setp .native-icon-choice,#setp .native-icon-choice::before,#setp .native-icon-choice::after{border:0!important}#setp .native-icon-choice::before{content:none!important}
