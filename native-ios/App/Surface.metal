@@ -30,8 +30,10 @@ float aphFBM(float3 p) {
 fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],constant SurfaceUniforms& u [[buffer(0)]],texture2d<float> map [[texture(0)]]) {
     constexpr sampler tex(coord::normalized,s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
     const float pi = 3.14159265359f;
-    float radius=min(u.viewport.x,u.viewport.y)*0.31f;
-    float2 q=(in.position.xy-u.viewport.xy*.5f)/max(radius,1.0f);
+    bool mapMode = u.options.z > 0.0f;
+    float radius=mapMode?u.options.z:min(u.viewport.x,u.viewport.y)*0.31f;
+    float2 center=mapMode?u.viewport.zw:u.viewport.xy*.5f;
+    float2 q=(in.position.xy-center)/max(radius,1.0f);
     q.y=-q.y;
     float b=length(q);
     float3 axis=normalize(u.axis.xyz);
@@ -62,6 +64,7 @@ fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],constant Surfac
                 rgb+=float3(.31,.51,.82)*g*fade*dz/(.46f+.42f*r*r)*(z<0?1.0f-disc:1.0f);
             }
         }
+        if(mapMode && b>apparent && max(rgb.r,max(rgb.g,rgb.b))<.002f) discard_fragment();
         return float4(clamp(rgb,0.0f,1.0f),1);
     }
     float3 rings=float3(0);
@@ -80,6 +83,7 @@ fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],constant Surfac
     }
     if(b>=1.0f) {
         float halo=u.light.w>0.5f?.12f*exp(-12.0f*(b-1.0f)):0.0f;
+        if(mapMode) discard_fragment();
         return float4(u.color.xyz*halo,1);
     }
     float3 n=float3(q,sqrt(max(0.0f,1.0f-b*b)));

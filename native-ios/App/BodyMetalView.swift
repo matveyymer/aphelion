@@ -95,7 +95,7 @@ struct BodyMetalView: UIViewRepresentable {
             var u = Uniforms(axis:SIMD4(a,Float(input.spin)),
                              light:SIMD4(l,input.emissive ? 1:0),
                              color:SIMD4(color,texture == nil ? 0:1),
-                             options:SIMD4(pulsar ? 1:0,input.radio ? 1:0,Float(elapsed),id == "saturn" ? 1:0),
+                             options:SIMD4(pulsar ? 1:0,input.radio ? 1:0,0,id == "saturn" ? 1:0),
                              viewport:SIMD4(Float(view.drawableSize.width),Float(view.drawableSize.height),0,0))
             encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:0)

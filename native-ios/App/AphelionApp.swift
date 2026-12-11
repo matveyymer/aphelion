@@ -11,6 +11,7 @@ struct AphelionNativeApp: App {
 @MainActor final class SolarModel: ObservableObject {
     @Published private(set) var objects: [Catalog.Body] = []
     @Published private(set) var positions: [String:Vector] = [:]
+    @Published private(set) var beltPositions: [Vector] = []
     @Published private(set) var status = "Загрузка эфемерид…"
     @Published private(set) var date = Date()
     @Published private(set) var diagnostics = ""
@@ -20,6 +21,7 @@ struct AphelionNativeApp: App {
     @Published var j2 = true
     private var engine: Universe?
     private var rotation = RotationModel()
+    private var belts = Belts()
     private var orbitOblateness: [String:NBody.Oblateness] = [:]
 
     func start() async {
@@ -65,6 +67,8 @@ struct AphelionNativeApp: App {
             engine = u
             positions = u.positions
             rotation.update(u)
+            belts.advance(to:u.day,solar:u.solar)
+            beltPositions = belts.positions
             diagnostics = "\(u.solarIDs.count) тел в главной системе · \(u.stellarIDs.count) звёздных тел · \(u.subsystems.count) локальных систем"
         } catch { status = "Ошибка интеграции: \(error)"; engine = nil }
     }
@@ -111,6 +115,7 @@ struct SolarMap: View {
     @GestureState private var drag: CGSize = .zero
     @GestureState private var pinch: CGFloat = 1
     @State private var showOrbits = true
+    @State private var showBelts = true
     @State private var showCatalog = false
     @State private var showDetails = false
     @State private var orbitPaths: [[Vector]] = []
@@ -156,7 +161,10 @@ struct SolarMap: View {
                 Button { scale = min(1e10,scale*2) } label: { Image(systemName:"plus.magnifyingglass") }
                 Button { focus = "sun"; scale = 5; pan = .zero } label: { Image(systemName:"scope") }
             }.padding(.horizontal)
-            Toggle("Орбиты планет (Стэндиш)",isOn:$showOrbits).font(.caption).padding(.horizontal)
+            HStack {
+                Toggle("Орбиты",isOn:$showOrbits)
+                Toggle("Пояса",isOn:$showBelts)
+            }.font(.caption).padding(.horizontal)
         }.background(Color.black)
         .sheet(isPresented:$showCatalog) {
             ObjectCatalog(objects:model.objects) { body in
@@ -181,6 +189,17 @@ struct SolarMap: View {
             ZStack {
                 Color.black
                 Canvas { context,_ in
+                    if showBelts {
+                        let particles = zoom < 0.08 ? Belts.population.oort : model.beltPositions
+                        var dots = Path()
+                        for p in particles {
+                            let pt = project(p-origin,center:center,zoom:zoom)
+                            if pt.x>=0,pt.y>=0,pt.x<=proxy.size.width,pt.y<=proxy.size.height {
+                                dots.addRect(CGRect(x:pt.x,y:pt.y,width:1,height:1))
+                            }
+                        }
+                        context.fill(dots,with:.color(.white.opacity(0.24)))
+                    }
                     if showOrbits {
                         for points in orbitPaths {
                             var path = Path()
@@ -192,16 +211,28 @@ struct SolarMap: View {
                         }
                     }
                 }.allowsHitTesting(false)
-                ForEach(displayed,id:\.body.id) { item in
+                MapMetalView(surfaces:displayed.filter{$0.body.category != "craft" && $0.body.category != "scope" && $0.body.category != "meteor"}.map { item in
+                    MapSurface(id:item.body.id,point:item.point,radius:item.radius,depth:item.depth,
+                               input:model.surface(for:item.body),color:rgb(item.body.color))
+                },side:side).allowsHitTesting(false)
+                ForEach(displayed.sorted(by:{$0.depth<$1.depth}),id:\.body.id) { item in
                     Button { selected = item.body.id } label: {
-                        VStack(spacing:2) {
-                            Circle().fill(color(item.body.color))
-                                .frame(width:item.body.id == "sun" ? 15 : 7,height:item.body.id == "sun" ? 15 : 7)
-                                .overlay(Circle().strokeBorder(.white,lineWidth:selected == item.body.id ? 1 : 0))
-                            if selected == item.body.id || item.body.id == focus || item.body.id == "sun" {
-                                Text(item.body.name).font(.caption2).fixedSize()
+                        ZStack {
+                            Color.clear
+                            if ["craft","scope","meteor"].contains(item.body.category) {
+                                Circle().fill(color(item.body.color)).frame(width:5,height:5)
                             }
-                        }.frame(minWidth:20,minHeight:20)
+                            if selected == item.body.id {
+                                Circle().strokeBorder(.white.opacity(0.7),lineWidth:1)
+                                    .frame(width:item.radius*2+5,height:item.radius*2+5)
+                            }
+                        }.frame(width:max(20,item.radius*2),height:max(20,item.radius*2))
+                            .contentShape(Rectangle())
+                            .overlay(alignment:.bottom) {
+                                if selected == item.body.id || item.body.id == focus || item.body.id == "sun" {
+                                    Text(item.body.name).font(.caption2).fixedSize().offset(y:14).allowsHitTesting(false)
+                                }
+                            }
                     }.buttonStyle(.plain).position(item.point)
                 }
                 if model.loading { ProgressView("Расчёт начального состояния…") }
@@ -213,7 +244,7 @@ struct SolarMap: View {
         }
     }
 
-    private struct MapItem { let body: Catalog.Body; let point: CGPoint }
+    private struct MapItem { let body: Catalog.Body; let point: CGPoint; let radius: CGFloat; let depth: Double }
     private func project(_ p: Vector,center: CGPoint,zoom: Double) -> CGPoint {
         CGPoint(x:center.x+CGFloat(p.x*zoom),y:center.y-CGFloat((side ? p.z : p.y)*zoom))
     }
@@ -223,15 +254,22 @@ struct SolarMap: View {
             if b.id != focus && b.id != selected, let host = b.parent,let h = model.positions[host],
                norm(p-h)*zoom < 12 { return nil }
             let pt = project(p-origin,center:center,zoom:zoom)
-            guard pt.x.isFinite,pt.y.isFinite,pt.x >= -50,pt.y >= -50,pt.x <= size.width+50,pt.y <= size.height+50 else { return nil }
-            return MapItem(body:b,point:pt)
+            let physical = (b.radius ?? 0)/149597870.7*zoom
+            let radius = CGFloat(min(1e8,max(b.id == "sun" ? 4 : 2,physical)))
+            let extent = radius*(b.id == "saturn" ? 2.2 : b.pulsarPeriod != nil ? 7 : 1)
+            guard pt.x.isFinite,pt.y.isFinite,pt.x+extent >= 0,pt.y+extent >= 0,pt.x-extent <= size.width,pt.y-extent <= size.height else { return nil }
+            return MapItem(body:b,point:pt,radius:radius,depth:side ? -(p.y-origin.y) : p.z-origin.z)
         }
     }
     private func fly(to b: Catalog.Body) {
         focus = b.id; pan = .zero
-        if let a = b.axis,a > 0 { scale = min(1e10,100/a) }
-        else if b.category == "star" { scale = 3 }
+        if let r = b.radius,r > 0.1 { scale = min(1e10,90*149597870.7/r) }
+        else if let a = b.axis,a > 0 { scale = min(1e10,100/a) }
         else if let a = b.a,a > 0 { scale = 90/a }
+    }
+    private func rgb(_ hex: String?) -> SIMD3<Float> {
+        guard let hex,hex.hasPrefix("#"),let v = UInt32(hex.dropFirst(),radix:16) else { return SIMD3(repeating:0.7) }
+        return SIMD3(Float((v>>16)&255)/255,Float((v>>8)&255)/255,Float(v&255)/255)
     }
     private func color(_ hex: String?) -> Color {
         guard let hex,hex.hasPrefix("#"),let v = UInt32(hex.dropFirst(),radix:16) else { return .white }
@@ -326,7 +364,7 @@ struct PhysicsSettings: View {
                     Toggle("Релятивистская поправка 1PN",isOn:$model.relativistic)
                     Toggle("Адаптивный шаг Солнечной системы",isOn:$model.adaptive)
                     Toggle("Сплюснутость J2",isOn:$model.j2)
-                    Text("Карта использует реальное время. Масштаб значков условный.").font(.caption)
+                    Text("Карта использует реальное время. Радиусы тел в масштабе карты, с минимальным размером меток.").font(.caption)
                 }
                 Section("Математическая точность") {
                     LabeledContent("Каталог",value:"\(model.objects.count)")
@@ -338,7 +376,7 @@ struct PhysicsSettings: View {
                 }
                 Section("О приложении") {
                     Text("Aphelion Native · перенос v205")
-                    Text("Нативный SwiftUI. Metal-поверхности в карточках. Графика основной карты и остальные симуляции ещё не полностью перенесены.").font(.caption)
+                    Text("Нативный SwiftUI. Metal-поверхности на карте и в карточках. Пояса астероидов и Койпера — пробные частицы; облако Оорта условное.").font(.caption)
                 }
             }.navigationTitle("Настройки")
         }

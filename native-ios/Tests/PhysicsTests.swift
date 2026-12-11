@@ -70,6 +70,19 @@ final class PhysicsTests: XCTestCase {
             XCTAssertLessThan(norm(a-b),1e-12)
         }
     }
+    func testBelts() {
+        XCTAssertEqual(Belts.population.seeds.count,4050)
+        XCTAssertEqual(Belts.population.oort.count,6500)
+        var solar = NBody()
+        solar.add(gm:Gravity.sun,position:.zero,velocity:.zero)
+        var belts = Belts()
+        belts.advance(to:0,solar:solar)
+        let first = belts.positions[0]
+        belts.advance(to:1.0/86400,solar:solar)
+        XCTAssertEqual(belts.positions.count,4050)
+        XCTAssertGreaterThan(norm(belts.positions[0]-first),0)
+        XCTAssertTrue(belts.positions.allSatisfy{$0.x.isFinite && $0.y.isFinite && $0.z.isFinite})
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)
