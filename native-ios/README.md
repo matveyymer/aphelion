@@ -42,4 +42,4 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 - Native SwiftUI design intentionally retained rather than replicating HTML layout. Catalog coverage does not equal full feature or physics parity. This target must not replace the current app until validated.
 - Build unsigned IPA via native-swift branch workflow, install using a suitable signing tool.
 
-On macOS: swift test --package-path native-ios; cd native-ios && xcodegen generate; open AphelionNative.xcodeproj.
+On macOS: swift test --package-path native-ios; bash native-ios/prepare-icon.sh; cd native-ios && xcodegen generate; open AphelionNative.xcodeproj.

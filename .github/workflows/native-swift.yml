@@ -22,10 +22,7 @@ jobs:
           cp www/tex/*.jpg native-ios/Resources/Textures/
           test -s native-ios/Resources/Textures/earth.jpg
       - name: Prepare original Aphelion app icon
-        run: |
-          test -s www/icon-512.png
-          sips -z 1024 1024 www/icon-512.png --out native-ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-          test -s native-ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+        run: bash native-ios/prepare-icon.sh
       - name: Generate Xcode project
         run: |
           brew install xcodegen

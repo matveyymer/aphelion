@@ -28,6 +28,7 @@ struct AphelionNativeApp: App {
         didSet { UserDefaults.standard.set(j2,forKey:"physics.j2") }
     }
     private var engine: Universe?
+    private var surfaceCache:[String:SurfaceInput]=[:]
     private var tickTask: Task<Void,Never>?
     private var rotation = RotationModel()
     private var belts = Belts()
@@ -88,6 +89,7 @@ struct AphelionNativeApp: App {
                 }.value
                 guard let self else{return}
                 self.engine=result.0;self.rotation=result.1;self.belts=result.2
+                self.surfaceCache.removeAll(keepingCapacity:true)
                 self.date=targetDate
                 self.positions=result.0.positions
                 self.beltPositions=result.2.positions
@@ -104,6 +106,7 @@ struct AphelionNativeApp: App {
     }
 
     func surface(for object: Catalog.Body) -> SurfaceInput {
+        if let cached=surfaceCache[object.id]{return cached}
         guard let u = engine else { return SurfaceInput() }
         let axis = rotation.axes[object.id] ?? Vector(0,0,1)
         let source = Illumination.direction(for:object.id,catalog:u.catalog,positions:u.positions) ?? Vector(1,0,0)
@@ -111,13 +114,15 @@ struct AphelionNativeApp: App {
         let phase = (Double(index+1)*2.399963).truncatingRemainder(dividingBy:6.2832)
         let utcDays = (date.timeIntervalSince1970-946728000)/86400
         let spin = object.rotation.flatMap { $0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*utcDays/$0) } ?? 0
-        return SurfaceInput(axis:axis,light:source,spin:spin+phase,period:object.pulsarPeriod ?? 0,
+        let result=SurfaceInput(axis:axis,light:source,spin:spin+phase,period:object.pulsarPeriod ?? 0,
                             radio:object.pulsarRadio ?? false,emissive:object.id == "sun" || object.category == "star",
                             lighting:SurfaceGeometry.lighting(for:object.id,catalog:u.catalog,positions:u.positions),
                             parentDirection:object.parent.flatMap { id in
                                 guard let p=u.positions[object.id],let q=u.positions[id] else{return nil}
                                 return RotationModel.unit(q-p)
                             })
+        surfaceCache[object.id]=result
+        return result
     }
     func label(_ id: String) -> String { engine?.modelLabel(for:id) ?? "Нет расчёта" }
     func distance(_ id: String, from origin: String = "sun") -> Double? {
@@ -183,6 +188,7 @@ struct RootView: View {
             case .settings:PhysicsSettings(model:model,updates:updates).padding(.bottom,66)
             }
         }
+        .frame(maxWidth:.infinity,maxHeight:.infinity)
         .overlay(alignment:.bottom) {
             HStack(spacing:0) {
                 dock("globe.americas","Космос",active:page == .space){page = .space}
@@ -262,8 +268,6 @@ struct SolarMap: View {
                         Spacer()
                         Button{camera.fly(to:current)}label:{HUDIcon(symbol:"location.fill")}
                             .accessibilityLabel(Text("К объекту"))
-                        Button{camera.home()}label:{HUDIcon(symbol:"scope")}
-                            .accessibilityLabel(Text("Вся система"))
                     }
                 }
             }.padding(.horizontal,14).padding(.top,6).padding(.bottom,82)
@@ -322,7 +326,7 @@ struct SolarMap: View {
                             context.stroke(Path(ellipseIn:CGRect(x:item.point.x-marker,y:item.point.y-marker,width:2*marker,height:2*marker)),with:.color(.white.opacity(0.65)),lineWidth:1)
                         }
                         if item.body.id == camera.selected || item.body.id == camera.focus || item.body.id == "sun" {
-                            let label=Text(LocalizedStringKey(item.body.name)).font(.caption2).foregroundStyle(.white)
+                            let label=Text(LocalizedStringKey(item.body.name)).font(.caption2).foregroundColor(.white)
                             context.draw(label,at:CGPoint(x:item.point.x,y:item.point.y+min(r+13,proxy.size.height/3)))
                         }
                     }
@@ -335,8 +339,9 @@ struct SolarMap: View {
                             hypot($0.point.x-point.x,$0.point.y-point.y)<=max(22,$0.radius)
                         }
                         if let item=matches.min(by:{
-                            let x=hypot($0.point.x-point.x,$0.point.y-point.y)/max(22,$0.radius)
-                            let y=hypot($1.point.x-point.x,$1.point.y-point.y)/max(22,$1.radius)
+                            let x=hypot($0.point.x-point.x,$0.point.y-point.y)
+                            let y=hypot($1.point.x-point.x,$1.point.y-point.y)
+                            if abs(x-y)<1{return $0.depth>$1.depth}
                             return x<y
                         }){camera.selected=item.body.id}
                     },
