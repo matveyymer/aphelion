@@ -16,7 +16,7 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Big Bang and Milky Way analytic simulations ported from v205 to Swift with Metal particle rendering. Original postprocessing and exact visual parity remain incomplete.
 
-- Galaxy collision and solar formation models now implemented in Swift with Metal point rendering. Galaxy CPU reference uses 16,000 stars (original mobile GPU uses up to 72,000); formation uses 12,000 grains. Physics equations follow v205 but scheduling, numerical precision, particle counts and rendering differ. All five simulation entries are connected.
+- Galaxy collision and solar formation models now implemented in Swift with Metal point rendering. Galaxy Metal Compute path uses 72,000 test stars with persistent GPU buffers; two massive cores integrated in Double on CPU, kick stages passed to Float32 compute as in v205. CPU fallback uses 16,000 stars; formation uses 12,000 grains. Physics equations follow v205 but scheduling, numerical precision, particle counts and rendering differ. All five simulation entries are connected.
 
 - v205 atmosphere parameters, projected flattening and elongation, approximate per-pixel finite stellar disk occultation (up to four spherical blockers), Saturn ring shadow, and original 452-entry NASA eclipse timestamp calendar. Multiple overlapping blockers and atmospheric radiative transfer are approximated; the rest of the astronomy calendar is not yet ported.
 
@@ -34,7 +34,7 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 ## Important remaining gaps
 - Cross-language regression suite now covers the core integrator; full hierarchical universe parity and device performance have not yet been established. Halo station-keeping convergence, time-varying stellar tides during initialization and spacecraft boundary behavior require additional validation. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
-- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU galaxy integrator, original simulation effects and performance parity, full mathematical accuracy checks, localization, exact music synthesis parity, signed update distribution, accessibility and platform-specific behavior remain incomplete.
+- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU numerical/runtime validation, original simulation effects and performance parity, full mathematical accuracy checks, localization, exact music synthesis parity, signed update distribution, accessibility and platform-specific behavior remain incomplete.
 - Native SwiftUI design intentionally retained rather than replicating HTML layout. Catalog coverage does not equal full feature or physics parity. This target must not replace the current app until validated.
 - Build unsigned IPA via native-swift branch workflow, install using a suitable signing tool.
 

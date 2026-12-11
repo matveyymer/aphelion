@@ -155,6 +155,28 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(String(decoding:data.prefix(4),as:UTF8.self),"RIFF")
         XCTAssertEqual(data.count,44+Int(seq.length*1000)*4)
     }
+    func testGalaxyCoreStages() {
+        var a=GalaxyScene(perGalaxy:2),b=a
+        let stages=a.coreStep(0.06)
+        b.step(0.06)
+        XCTAssertEqual(stages.count,3)
+        XCTAssertEqual(stages.flatMap{$0}.count,6)
+        XCTAssertEqual(a.time,b.time)
+        for i in 0..<2 {
+            XCTAssertLessThan(norm(a.cores[i].p-b.cores[i].p),1e-14)
+            XCTAssertLessThan(norm(a.cores[i].v-b.cores[i].v),1e-14)
+        }
+        let s=a.stars[0]
+        var x=s.p,v=s.v
+        let w1=1.3512071919596578,w0 = -1.7024143839193153,h=0.06
+        let dr=[w1/2,(w0+w1)/2,(w0+w1)/2,w1/2],k=[w1,w0,w1]
+        for i in 0..<4 {
+            x += (h*dr[i])*v
+            if i<3 {v += (h*k[i])*(GalaxyScene.field(x,stages[i][0])+GalaxyScene.field(x,stages[i][1]))}
+        }
+        XCTAssertLessThan(norm(x-b.stars[0].p),1e-14)
+        XCTAssertLessThan(norm(v-b.stars[0].v),1e-14)
+    }
     func testTDBEpoch() {
         let date = Date(timeIntervalSince1970:946728000)
         XCTAssertEqual(AstronomicalTime.tdbDays(date)*86400,64.184,accuracy:0.003)

@@ -2,7 +2,7 @@ import Foundation
 
 // Educational v205 galaxy collision: two massive cores and massless stars.
 // Same softened core/halo field, Yoshida-4 stages and friction law.
-// CPU reference path; the web version's GPU transform feedback is not yet ported.
+// Double-precision CPU reference; Metal Compute uses recorded core kick states.
 struct GalaxyScene {
     struct Core {
         var p,v: Vector
@@ -83,23 +83,21 @@ struct GalaxyScene {
         let k=core.mass/(q*sqrt(q))+0.34*core.mass/((s2+2.56)*(1+s2/49))
         return -k*d
     }
-    mutating func step(_ h:Double) {
-        guard h>0,h.isFinite else{return}
+    // Record the double-precision core states at each kick stage. Both CPU
+    // reference and Metal compute stars use exactly these same core states.
+    mutating func coreStep(_ h:Double)->[[Core]] {
+        guard h>0,h.isFinite else{return []}
         let w1=1.3512071919596578,w0 = -1.7024143839193153
         let drift=[w1/2,(w0+w1)/2,(w0+w1)/2,w1/2],kick=[w1,w0,w1]
+        var stages:[[Core]]=[]
         for stage in 0..<4 {
             let dt=drift[stage]*h
             for i in cores.indices {cores[i].p += dt*cores[i].v}
-            for i in stars.indices {stars[i].p += dt*stars[i].v}
             if stage<3 {
                 let a=cores[0],b=cores[1],dt=kick[stage]*h
+                stages.append([a,b])
                 cores[0].v += dt*Self.field(a.p,b)
                 if !merged {cores[1].v += dt*Self.field(b.p,a)}
-                for i in stars.indices {
-                    let p=stars[i].p
-                    let force=Self.field(p,a)+Self.field(p,b)
-                    stars[i].v += dt*force
-                }
             }
         }
         if !merged {
@@ -113,6 +111,24 @@ struct GalaxyScene {
             }
         }
         time += h
+        return stages
+    }
+    mutating func step(_ h:Double) {
+        let stages=coreStep(h)
+        guard stages.count==3 else{return}
+        let w1=1.3512071919596578,w0 = -1.7024143839193153
+        let drift=[w1/2,(w0+w1)/2,(w0+w1)/2,w1/2],kick=[w1,w0,w1]
+        for i in stars.indices {
+            var s=stars[i]
+            for stage in 0..<4 {
+                s.p += (drift[stage]*h)*s.v
+                if stage<3 {
+                    let a=stages[stage][0],b=stages[stage][1]
+                    s.v += (kick[stage]*h)*(Self.field(s.p,a)+Self.field(s.p,b))
+                }
+            }
+            stars[i]=s
+        }
     }
     mutating func advance(_ dt:Double) {
         guard dt>0,dt.isFinite else{return}

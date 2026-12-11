@@ -59,7 +59,7 @@ struct CosmicSceneView: View {
                 }
                 if kind == .galaxy || kind == .formation {
                     Text(detail).font(.caption.monospacedDigit())
-                    Text(kind == .galaxy ? "Два массивных ядра, пробные звёзды, потенциал гало и динамическое трение. Yoshida-4; пока CPU-расчёт и Metal-отрисовка." : "Коллапс облака, протозвезда, вязкость диска, аккреция, столкновения планетезималей и миграция гигантов.")
+                    Text(kind == .galaxy ? "Два массивных ядра, пробные звёзды, потенциал гало и динамическое трение. Yoshida-4: ядра на CPU, звёзды на Metal Compute при поддержке GPU." : "Коллапс облака, протозвезда, вязкость диска, аккреция, столкновения планетезималей и миграция гигантов.")
                 }
                 Text("Скорость симуляции").font(.caption)
                 Slider(value:$speed,in:0.1...(kind == .formation ? 12:4))
@@ -98,6 +98,7 @@ struct CosmicMetalView: UIViewRepresentable {
         private let bang:BangScene?
         private let milkyWay:MilkyWayScene?
         private var galaxy:GalaxyScene?
+        private var galaxyGPU:GalaxyCompute?
         private var formation:FormationScene?
         private var queue:MTLCommandQueue?
         private var pipeline:MTLRenderPipelineState?
@@ -121,6 +122,7 @@ struct CosmicMetalView: UIViewRepresentable {
             a.sourceRGBBlendFactor = .one;a.destinationRGBBlendFactor = .one
             a.sourceAlphaBlendFactor = .one;a.destinationAlphaBlendFactor = .one
             pipeline=try? d.makeRenderPipelineState(descriptor:p)
+            if galaxy != nil,let gpu=GalaxyCompute(device:d,library:lib) {galaxyGPU=gpu;galaxy=nil}
         }
         func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
         func draw(in v:MTKView){
@@ -131,7 +133,10 @@ struct CosmicMetalView: UIViewRepresentable {
             previous=now
             if lastReset != input.reset {
                 time=0;lastReset=input.reset
-                if input.kind == .galaxy {galaxy=GalaxyScene()}
+                if input.kind == .galaxy {
+                    if galaxyGPU != nil,let lib=device.makeDefaultLibrary() {galaxyGPU=GalaxyCompute(device:device,library:lib)}
+                    galaxy=galaxyGPU == nil ? GalaxyScene():nil
+                }
                 if input.kind == .formation {formation=FormationScene()}
             }
             var detail=""
@@ -144,10 +149,17 @@ struct CosmicMetalView: UIViewRepresentable {
                 if !input.paused {time += dt*input.speed*12}
                 particles=milkyWay?.particles(at:time) ?? []
             case .galaxy:
-                if !input.paused {galaxy?.advance(dt*input.speed*11)}
-                time=galaxy?.time ?? 0
-                particles=galaxy?.particles() ?? []
-                detail="\(Int(time*0.9)) млн лет · \(galaxy?.stars.count ?? 0) звёзд · \(galaxy?.merged == true ? "ядра слились":"сближение")"
+                if let gpu=galaxyGPU {
+                    if !input.paused {gpu.advance(dt*input.speed*11,command:cmd)}
+                    time=gpu.scene.time
+                    particles=gpu.coreParticles()
+                    detail="Metal Compute · \(gpu.count) звёзд · \(Int(time*0.9)) млн лет · \(gpu.scene.merged ? "ядра слились":"сближение")"
+                } else {
+                    if !input.paused {galaxy?.advance(dt*input.speed*11)}
+                    time=galaxy?.time ?? 0
+                    particles=galaxy?.particles() ?? []
+                    detail="CPU · \(galaxy?.stars.count ?? 0) звёзд · \(Int(time*0.9)) млн лет"
+                }
             case .formation:
                 let wc=1-smoothScene((time-130)/40)
                 if !input.paused {formation?.advance(dt*input.speed*(4.5+3.5*wc))}
@@ -173,8 +185,12 @@ struct CosmicMetalView: UIViewRepresentable {
             let w=Float(drawable.texture.width),h=Float(drawable.texture.height)
             var camera=Camera(eye:SIMD4(eye,0),right:SIMD4(right,0),up:SIMD4(up,0),forward:SIMD4(forward,0),viewport:SIMD4(w,h,h/(2*tan(Float(0.4))),0))
             enc.setRenderPipelineState(pipeline)
-            enc.setVertexBuffer(buffer,offset:0,index:0)
             enc.setVertexBytes(&camera,length:MemoryLayout<Camera>.stride,index:1)
+            if let gpu=galaxyGPU,input.kind == .galaxy {
+                enc.setVertexBuffer(gpu.particles,offset:0,index:0)
+                enc.drawPrimitives(type:.point,vertexStart:0,vertexCount:gpu.count)
+            }
+            enc.setVertexBuffer(buffer,offset:0,index:0)
             enc.drawPrimitives(type:.point,vertexStart:0,vertexCount:particles.count)
             enc.endEncoding();cmd.present(drawable);cmd.commit()
         }
