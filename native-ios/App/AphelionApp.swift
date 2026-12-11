@@ -180,7 +180,7 @@ struct RootView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             switch page {
-            case .space:SolarMap(model:model,camera:camera)
+            case .space:SolarMap(model:model,camera:camera,showSearch:{search=true})
             case .simulations:SimulationMenu()
             case .music:NativeMusicView(music:music).padding(.bottom,66)
             case .settings:PhysicsSettings(model:model).padding(.bottom,66)
@@ -190,7 +190,6 @@ struct RootView: View {
         .overlay(alignment:.bottom) {
             HStack(spacing:0) {
                 dock("globe.americas","Космос",active:page == .space){page = .space}
-                dock("magnifyingglass","Поиск",active:search){search=true}
                 dock("sparkles","Симуляции",active:page == .simulations){page = .simulations}
                 dock("music.note","Музыка",active:page == .music){page = .music}
                 dock("gearshape","Настройки",active:page == .settings){page = .settings}
@@ -230,6 +229,7 @@ struct RootView: View {
 struct SolarMap: View {
     @ObservedObject var model: SolarModel
     @ObservedObject var camera: MapCamera
+    let showSearch:()->Void
     @AppStorage("graphics.orbits") private var showOrbits=true
     @AppStorage("graphics.belts") private var showBelts=true
     @AppStorage("graphics.fps") private var mapFPS=30
@@ -243,6 +243,8 @@ struct SolarMap: View {
             VStack {
                 HStack(alignment:.top) {
                     Menu {
+                        Button("Поиск",systemImage:"magnifyingglass",action:showSearch)
+                        Divider()
                         Button("Вся система",systemImage:"scope"){camera.home()}
                         Button("Вид сверху",systemImage:"arrow.down.to.line"){camera.side=false}
                         Button("Вид сбоку",systemImage:"arrow.right.to.line"){camera.side=true}

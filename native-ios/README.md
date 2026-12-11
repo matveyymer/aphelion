@@ -34,7 +34,7 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Russian/English language selection (as exposed by v205), native localized resources for main screens, menus and translated object/track names. Remaining scientific descriptions, some dynamic readouts and untranslated catalogue names still fall back to Russian.
 
-- Full-bleed map and simulation surfaces with floating native dock, bottom search, ellipsis simulation selector, independent info sheets, native touch camera and persistent map display settings. CI generates iOS AppIcon from the original bundled icon and verifies icon metadata before packaging. Device interaction and layout still require validation.
+- Full-bleed map and simulation surfaces with floating four-item native dock, search in the map ellipsis menu, ellipsis simulation selector, independent info sheets, native touch camera and persistent map display settings. CI generates iOS AppIcon from the original bundled icon and verifies icon metadata before packaging. Device interaction and layout still require validation.
 
 ## Important remaining gaps
 - Cross-language regression suite now covers the core integrator; full hierarchical universe parity and device performance have not yet been established. Halo station-keeping convergence, time-varying stellar tides during initialization and spacecraft boundary behavior require additional validation. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
