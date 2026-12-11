@@ -1,19 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct HUDIcon:View {
-    let symbol:String
-    var body:some View {
-        Image(systemName:symbol)
-            .font(.system(size:21,weight:.semibold))
-            .foregroundStyle(.white)
-            .frame(width:46,height:46)
-            .background(.ultraThinMaterial,in:Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.12)))
-            .contentShape(Circle())
-    }
-}
-
 // A dedicated touch surface, independent of Metal and body labels.
 // One-finger pan, two-finger pinch with moving centroid, tap and double tap.
 struct MapGestureSurface:UIViewRepresentable {

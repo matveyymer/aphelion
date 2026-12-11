@@ -32,14 +32,7 @@ private struct SettingsRow:View {
     let title,symbol:String
     init(_ title:String,_ symbol:String){self.title=title;self.symbol=symbol}
     var body:some View {
-        HStack(spacing:13) {
-            Image(systemName:symbol)
-                .font(.system(size:17,weight:.medium))
-                .foregroundStyle(.cyan)
-                .frame(width:32,height:32)
-                .background(Color.cyan.opacity(0.1),in:RoundedRectangle(cornerRadius:8))
-            Text(LocalizedStringKey(title))
-        }.padding(.vertical,2)
+        Label(LocalizedStringKey(title),systemImage:symbol)
     }
 }
 
@@ -54,7 +47,7 @@ private struct GraphicsSettings:View {
                 Toggle("Орбиты",isOn:$orbits)
                 Toggle("Пояса",isOn:$belts)
             }
-            Section("Качество") {
+            Section {
                 Picker("Частота кадров",selection:$fps) {
                     Text("30 FPS").tag(30)
                     Text("60 FPS").tag(60)
@@ -65,6 +58,8 @@ private struct GraphicsSettings:View {
                     Text("4K").tag(4096)
                     Text("8K").tag(8192)
                 }
+            }header:{
+                Text("Качество")
             }footer:{
                 Text("Используются оригинальные текстуры из комплекта; их фактическое разрешение может быть ниже выбранного предела.")
             }

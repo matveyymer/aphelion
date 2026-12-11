@@ -131,7 +131,7 @@ struct AphelionNativeApp: App {
     }
 }
 
-enum MainPage {case space,simulations,music,settings}
+enum MainPage:Hashable {case space,simulations,music,settings}
 
 @MainActor final class MapCamera:ObservableObject {
     @Published var scale=5.0
@@ -168,36 +168,29 @@ enum MainPage {case space,simulations,music,settings}
 }
 
 struct RootView: View {
-    @StateObject private var model = SolarModel()
-    @StateObject private var music = NativeMusic()
-    @StateObject private var camera = MapCamera()
+    @StateObject private var model=SolarModel()
+    @StateObject private var music=NativeMusic()
+    @StateObject private var camera=MapCamera()
     @AppStorage("intro.enabled") private var introEnabled=true
     @State private var introVisible=true
     @State private var page:MainPage = .space
     @State private var search=false
-    private let timer = Timer.publish(every:1,on:.main,in:.common).autoconnect()
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            switch page {
-            case .space:SolarMap(model:model,camera:camera,showSearch:{search=true})
-            case .simulations:SimulationMenu()
-            case .music:NativeMusicView(music:music).padding(.bottom,66)
-            case .settings:PhysicsSettings(model:model).padding(.bottom,66)
-            }
-        }
-        .frame(maxWidth:.infinity,maxHeight:.infinity)
-        .overlay(alignment:.bottom) {
-            HStack(spacing:0) {
-                dock("globe.americas","Космос",active:page == .space){page = .space}
-                dock("sparkles","Симуляции",active:page == .simulations){page = .simulations}
-                dock("music.note","Музыка",active:page == .music){page = .music}
-                dock("gearshape","Настройки",active:page == .settings){page = .settings}
-            }
-            .padding(.vertical,9).padding(.horizontal,5)
-            .background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:26))
-            .overlay(RoundedRectangle(cornerRadius:26).strokeBorder(.white.opacity(0.12)))
-            .padding(.horizontal,12).padding(.bottom,4)
+    private let timer=Timer.publish(every:1,on:.main,in:.common).autoconnect()
+
+    var body:some View {
+        TabView(selection:$page) {
+            SolarMap(model:model,camera:camera,showSearch:{search=true})
+                .tabItem{Label("Космос",systemImage:"globe.americas")}
+                .tag(MainPage.space)
+            SimulationMenu()
+                .tabItem{Label("Симуляции",systemImage:"sparkles")}
+                .tag(MainPage.simulations)
+            NativeMusicView(music:music)
+                .tabItem{Label("Музыка",systemImage:"music.note")}
+                .tag(MainPage.music)
+            PhysicsSettings(model:model)
+                .tabItem{Label("Настройки",systemImage:"gearshape")}
+                .tag(MainPage.settings)
         }
         .sheet(isPresented:$search) {
             ObjectCatalog(objects:model.objects){body in
@@ -206,23 +199,12 @@ struct RootView: View {
         }
         .overlay {
             if introEnabled && introVisible {
-                IntroView { withAnimation(.easeOut(duration:0.25)) {introVisible=false} }
+                IntroView {withAnimation(.easeOut(duration:0.25)){introVisible=false}}
                     .transition(.opacity).zIndex(100)
             }
         }
-        .task { await model.start() }
-        .onReceive(timer) { _ in model.tick() }
-    }
-    private func dock(_ icon:String,_ title:String,active:Bool,action:@escaping ()->Void)->some View {
-        Button(action:action) {
-            VStack(spacing:4) {
-                Image(systemName:icon).font(.system(size:21,weight:.medium))
-                Text(LocalizedStringKey(title)).font(.system(size:10,weight:.medium)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(active ? Color.cyan:Color.white.opacity(0.76))
-            .frame(maxWidth:.infinity,minHeight:43)
-            .contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(Text(LocalizedStringKey(title)))
+        .task{await model.start()}
+        .onReceive(timer){_ in model.tick()}
     }
 }
 
@@ -238,41 +220,51 @@ struct SolarMap: View {
     @State private var orbitPaths:[[Vector]]=[]
     private var current:Catalog.Body? {model.objects.first{$0.id==camera.selected}}
     var body:some View {
-        ZStack {
-            map.ignoresSafeArea()
-            VStack {
-                HStack(alignment:.top) {
-                    Menu {
-                        Button("Поиск",systemImage:"magnifyingglass",action:showSearch)
-                        Divider()
-                        Button("Вся система",systemImage:"scope"){camera.home()}
-                        Button("Вид сверху",systemImage:"arrow.down.to.line"){camera.side=false}
-                        Button("Вид сбоку",systemImage:"arrow.right.to.line"){camera.side=true}
-                        if let current {
-                            Button("К объекту",systemImage:"location.fill"){camera.fly(to:current)}
-                            Button("Система",systemImage:"circle.dotted"){camera.system(of:current,objects:model.objects)}
-                        }
-                    }label:{HUDIcon(symbol:"ellipsis")}
-                    Spacer()
-                    VStack(spacing:3) {
-                        Text(LocalizedStringKey(current?.name ?? "Aphelion")).font(.headline)
-                        Text(model.date,format:.dateTime.hour().minute().second()).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                    }.padding(.horizontal,14).padding(.vertical,9).background(.ultraThinMaterial,in:Capsule()).allowsHitTesting(false)
-                    Spacer()
-                    Button{showDetails=true}label:{HUDIcon(symbol:"info.circle")}.disabled(current==nil)
-                }
-                Spacer()
-                if let current {
-                    HStack {
-                        Spacer()
-                        Button{camera.fly(to:current)}label:{HUDIcon(symbol:"location.fill")}
-                            .accessibilityLabel(Text("К объекту"))
+        NavigationStack {
+            map
+                .ignoresSafeArea(.container,edges:.all)
+                .navigationTitle(LocalizedStringKey(current?.name ?? "Космос"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement:.topBarLeading) {
+                        Menu {
+                            Button("Поиск",systemImage:"magnifyingglass",action:showSearch)
+                            Divider()
+                            Button("Вся система",systemImage:"scope"){camera.home()}
+                            Button("Вид сверху",systemImage:"arrow.down.to.line"){camera.side=false}
+                            Button("Вид сбоку",systemImage:"arrow.right.to.line"){camera.side=true}
+                            if let current {
+                                Button("К объекту",systemImage:"location.fill"){camera.fly(to:current)}
+                                Button("Система",systemImage:"circle.dotted"){camera.system(of:current,objects:model.objects)}
+                            }
+                        }label:{Image(systemName:"ellipsis")}
+                        .accessibilityLabel(Text("Меню"))
+                    }
+                    ToolbarItem(placement:.topBarTrailing) {
+                        Button {
+                            if let current{camera.fly(to:current)}
+                        }label:{Image(systemName:"location.fill")}
+                        .disabled(current==nil)
+                        .accessibilityLabel(Text("К объекту"))
+                    }
+                    ToolbarItem(placement:.topBarTrailing) {
+                        Button{showDetails=true}label:{Image(systemName:"info.circle")}
+                            .disabled(current==nil)
+                            .accessibilityLabel(Text("Объект"))
                     }
                 }
-            }.padding(.horizontal,14).padding(.top,6).padding(.bottom,82)
+                .safeAreaInset(edge:.bottom,spacing:0) {
+                    Text(model.date,format:.dateTime.hour().minute().second())
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth:.infinity)
+                        .padding(.vertical,4)
+                        .background(.bar)
+                        .allowsHitTesting(false)
+                }
         }
         .sheet(isPresented:$showDetails){if let current{BodyDetails(object:current,model:model)}}
-        .task {orbitPaths=OrbitalElements.planets.map{$0.orbit(at:AstronomicalTime.tdbDays(Date()))}}
+        .task{orbitPaths=OrbitalElements.planets.map{$0.orbit(at:AstronomicalTime.tdbDays(Date()))}}
     }
 
     private var map: some View {

@@ -146,8 +146,8 @@ struct NativeTrackBuilder:View {
                                 }label:{
                                     Text(chars[index]=="." ? "·":String(chars[index]))
                                         .font(.caption.monospacedDigit()).frame(maxWidth:.infinity).padding(.vertical,8)
-                                        .background(chars[index]=="." ? Color.gray.opacity(0.15):Color.cyan.opacity(0.4),in:RoundedRectangle(cornerRadius:5))
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.bordered)
+                                    .tint(chars[index]=="." ? Color.secondary:Color.accentColor)
                             }
                         }
                     }

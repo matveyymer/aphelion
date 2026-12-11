@@ -26,7 +26,7 @@ struct SimulationMenu:View {
     @AppStorage("simulation.choice") private var choice=SimulationChoice.blackHole
     @State private var info=false
     var body:some View {
-        ZStack(alignment:.top) {
+        NavigationStack {
             Group {
                 switch choice {
                 case .blackHole:KerrParametersView(showInfo:$info)
@@ -35,28 +35,27 @@ struct SimulationMenu:View {
                 case .milkyWay:CosmicSceneView(kind:.milkyWay,showInfo:$info)
                 case .formation:CosmicSceneView(kind:.formation,showInfo:$info)
                 }
-            }.id(choice)
-            HStack {
-                Menu {
-                    ForEach(SimulationChoice.allCases){item in
-                        Button {
-                            info=false;choice=item
-                        } label: {
-                            if item==choice {Label(LocalizedStringKey(item.title),systemImage:"checkmark")}
-                            else {Label(LocalizedStringKey(item.title),systemImage:item.symbol)}
+            }
+            .id(choice)
+            .navigationTitle(LocalizedStringKey(choice.title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.topBarLeading) {
+                    Menu {
+                        Picker("Выбрать симуляцию",selection:$choice) {
+                            ForEach(SimulationChoice.allCases){item in
+                                Label(LocalizedStringKey(item.title),systemImage:item.symbol).tag(item)
+                            }
                         }
-                    }
-                }label:{HUDIcon(symbol:"ellipsis")}
+                    }label:{Image(systemName:"ellipsis")}
                     .accessibilityLabel(Text("Выбрать симуляцию"))
-                Spacer()
-                Text(LocalizedStringKey(choice.title)).font(.headline)
-                    .lineLimit(1).minimumScaleFactor(0.65)
-                    .padding(.horizontal,12).padding(.vertical,10)
-                    .background(.ultraThinMaterial,in:Capsule()).allowsHitTesting(false)
-                Spacer()
-                Button{info=true}label:{HUDIcon(symbol:"info.circle")}
-                    .accessibilityLabel(Text("О симуляции"))
-            }.padding(.horizontal,14).padding(.top,6)
+                }
+                ToolbarItem(placement:.topBarTrailing) {
+                    Button{info=true}label:{Image(systemName:"info.circle")}
+                        .accessibilityLabel(Text("О симуляции"))
+                }
+            }
+            .onChange(of:choice){_,_ in info=false}
         }
     }
 }
@@ -72,19 +71,18 @@ struct SimulationControls<Extra:View>:View {
             HStack(spacing:14) {
                 Button{paused.toggle()}label:{
                     Image(systemName:paused ? "play.fill":"pause.fill")
-                        .frame(width:36,height:36)
+
                 }.accessibilityLabel(Text(LocalizedStringKey(paused ? "Продолжить":"Пауза")))
                 Slider(value:$speed,in:0.1...maxSpeed)
                     .accessibilityLabel(Text("Скорость симуляции"))
                 Text(speed,format:.number.precision(.fractionLength(1))).font(.caption.monospacedDigit())
-                Button(action:reset){Image(systemName:"arrow.counterclockwise").frame(width:36,height:36)}
+                Button(action:reset){Image(systemName:"arrow.counterclockwise")}
                     .accessibilityLabel(Text("С начала"))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
         }
-        .padding(12).background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:22))
-        .overlay(RoundedRectangle(cornerRadius:22).strokeBorder(.white.opacity(0.1)))
-        .padding(.horizontal,14).padding(.bottom,80)
+        .padding(.horizontal,16).padding(.vertical,10)
+        .background(.bar)
     }
 }
 
@@ -99,8 +97,7 @@ struct KerrParametersView: View {
     @State private var speed = 1.0
     @State private var revision=0
     var body: some View {
-        ZStack(alignment:.bottom) {
-            ZStack {
+        ZStack {
                 BlackHoleMetalView(spin:spin,kerr:kerr,yaw:yaw,pitch:pitch,distance:distance,paused:paused,speed:speed).id(revision)
                 MapGestureSurface(pan:{d in
                     yaw -= Double(d.width)*0.006
@@ -108,7 +105,9 @@ struct KerrParametersView: View {
                 },pinch:{_,_,factor,_ in
                     distance=min(100,max(8,distance/Double(factor)))
                 },tap:{_ in},doubleTap:{_,_ in distance=max(8,distance/1.5)})
-            }.ignoresSafeArea()
+        }
+        .ignoresSafeArea(.container,edges:.all)
+        .safeAreaInset(edge:.bottom,spacing:0) {
             SimulationControls(paused:$paused,speed:$speed,maxSpeed:3,reset:{
                 yaw=0.9;pitch=0.2;distance=26;revision+=1
             }) {

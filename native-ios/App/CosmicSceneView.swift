@@ -29,8 +29,7 @@ struct CosmicSceneView: View {
     @State private var zoom=1.0
 
     var body:some View {
-        ZStack(alignment:.bottom) {
-            ZStack {
+        ZStack {
                 CosmicMetalView(kind:kind,time:$time,detail:$detail,paused:paused,speed:speed,reset:reset,
                                 yaw:yaw,pitch:pitch,zoom:zoom)
                 MapGestureSurface(pan:{d in
@@ -39,7 +38,9 @@ struct CosmicSceneView: View {
                 },pinch:{_,_,factor,_ in
                     zoom=max(0.4,min(4,zoom*Double(factor)))
                 },tap:{_ in},doubleTap:{_,_ in zoom=min(4,zoom*1.5)})
-            }.ignoresSafeArea()
+        }
+        .ignoresSafeArea(.container,edges:.all)
+        .safeAreaInset(edge:.bottom,spacing:0) {
             SimulationControls(paused:$paused,speed:$speed,maxSpeed:kind == .formation || kind == .galaxy ? 12:4,reset:{
                 time=0;detail="";reset+=1;yaw=0.7;pitch=0.35;zoom=1
             }) {
