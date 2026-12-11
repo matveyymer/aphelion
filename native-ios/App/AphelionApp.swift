@@ -170,9 +170,7 @@ enum MainPage {case space,simulations,music,settings}
 struct RootView: View {
     @StateObject private var model = SolarModel()
     @StateObject private var music = NativeMusic()
-    @StateObject private var updates = NativeUpdates()
     @StateObject private var camera = MapCamera()
-    @AppStorage("native.update.auto") private var autoUpdates=true
     @AppStorage("intro.enabled") private var introEnabled=true
     @State private var introVisible=true
     @State private var page:MainPage = .space
@@ -185,7 +183,7 @@ struct RootView: View {
             case .space:SolarMap(model:model,camera:camera)
             case .simulations:SimulationMenu()
             case .music:NativeMusicView(music:music).padding(.bottom,66)
-            case .settings:PhysicsSettings(model:model,updates:updates).padding(.bottom,66)
+            case .settings:PhysicsSettings(model:model).padding(.bottom,66)
             }
         }
         .frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -214,7 +212,6 @@ struct RootView: View {
             }
         }
         .task { await model.start() }
-        .task { if autoUpdates {await updates.check()} }
         .onReceive(timer) { _ in model.tick() }
     }
     private func dock(_ icon:String,_ title:String,active:Bool,action:@escaping ()->Void)->some View {
@@ -460,62 +457,3 @@ struct BodyDetails: View {
     }
 }
 
-struct PhysicsSettings: View {
-    @ObservedObject var model: SolarModel
-    @ObservedObject var updates: NativeUpdates
-    @AppStorage("interface.language") private var language="ru"
-    @AppStorage("intro.enabled") private var introEnabled=true
-    @AppStorage("graphics.fps") private var mapFPS=30
-    @AppStorage("graphics.textureLimit") private var textureLimit=2048
-    @AppStorage("graphics.orbits") private var showOrbits=true
-    @AppStorage("graphics.belts") private var showBelts=true
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Физика") {
-                    Toggle("Релятивистская поправка 1PN",isOn:$model.relativistic)
-                    Toggle("Адаптивный шаг Солнечной системы",isOn:$model.adaptive)
-                    Toggle("Сплюснутость J2",isOn:$model.j2)
-                    Text("Карта использует реальное время. Радиусы тел в масштабе карты, с минимальным размером меток.").font(.caption)
-                }
-                Section("Математическая точность") {
-                    LabeledContent("Каталог",value:"\(model.objects.count)")
-                    LabeledContent("Координат",value:"\(model.positions.count)")
-                    Text(LocalizedStringKey(model.status))
-                    Text(model.diagnostics)
-                    Text("TDB: \(AstronomicalTime.tdbDays(model.date),format:.number.precision(.fractionLength(9))) сут. от J2000")
-                    NavigationLink("Запустить самопроверку") { AccuracyView() }
-                    Text("Проверка полной численной эквивалентности v205 ещё не завершена.").font(.caption).foregroundStyle(.secondary)
-                }
-                Section("Астрономические события") {
-                    NavigationLink("Календарь затмений") { EclipseCalendarView() }
-                }
-                Section("Графика") {
-                    Toggle("Орбиты",isOn:$showOrbits)
-                    Toggle("Пояса",isOn:$showBelts)
-                    Picker("Частота кадров",selection:$mapFPS) {
-                        Text("30 FPS").tag(30);Text("60 FPS").tag(60)
-                    }
-                    Picker("Предел текстур карты",selection:$textureLimit) {
-                        Text("1K").tag(1024);Text("2K").tag(2048);Text("4K").tag(4096);Text("8K").tag(8192)
-                    }
-                    Text("Используются оригинальные текстуры из комплекта; их фактическое разрешение может быть ниже выбранного предела.").font(.caption)
-                }
-                Section("Интерфейс") {
-                    Picker("Язык",selection:$language) {
-                        Text("Русский").tag("ru");Text("English").tag("en")
-                    }
-                    Toggle("Вступительная анимация",isOn:$introEnabled)
-                }
-                Section("Обновления") {
-                    NavigationLink("Обновления приложения") {NativeUpdateView(updates:updates)}
-                    if updates.release != nil {Text("Доступна новая сборка").foregroundStyle(.cyan)}
-                }
-                Section("О приложении") {
-                    Text("Aphelion Native · перенос v205")
-                    Text("Нативный SwiftUI. Metal-поверхности на карте и в карточках. Пояса астероидов и Койпера — пробные частицы; облако Оорта условное.").font(.caption)
-                }
-            }.navigationTitle("Настройки")
-        }
-    }
-}
