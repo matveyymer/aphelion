@@ -102,7 +102,7 @@ private struct PhysicsOptions:View {
                     model.relativistic=true;model.adaptive=true;model.j2=true
                 }
             }footer:{
-                Text("Карта использует реальное время. Ускорение времени недоступно.")
+                Text("Скорость времени и переход к дате выбираются в меню карты.")
             }
         }.navigationTitle("Физика").navigationBarTitleDisplayMode(.inline)
     }

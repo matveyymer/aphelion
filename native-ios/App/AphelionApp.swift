@@ -27,7 +27,10 @@ struct AphelionNativeApp: App {
     @Published var j2 = UserDefaults.standard.object(forKey:"physics.j2") as? Bool ?? true {
         didSet { UserDefaults.standard.set(j2,forKey:"physics.j2") }
     }
+    @Published var timeRate = 1.0
     private var engine: Universe?
+    private var generation = 0
+    private var lastWall = Date()
     private var surfaceCache:[String:SurfaceInput]=[:]
     private var tickTask: Task<Void,Never>?
     private var rotation = RotationModel()
@@ -38,21 +41,12 @@ struct AphelionNativeApp: App {
         guard engine == nil, !loading else { return }
         loading = true
         defer { loading = false }
-        guard let catalogURL = Bundle.main.url(forResource:"catalog",withExtension:"json") else {
+        guard let build = Self.builder(day:AstronomicalTime.tdbDays(Date())) else {
             status = "Каталог не найден"; return
         }
-        let ephemerisURL = Bundle.main.url(forResource:"de",withExtension:"json")
-        let lunarURL = Bundle.main.url(forResource:"moon",withExtension:"bin")
-        let craftURL = Bundle.main.url(forResource:"spacecraft",withExtension:"json")
         do {
-            let target = AstronomicalTime.tdbDays(Date())
-            let result = try await Task.detached(priority:.userInitiated) {
-                let catalog = try Catalog.load(catalogURL)
-                let eph = ephemerisURL.flatMap { try? Ephemeris.load($0) }
-                let lunar = lunarURL.flatMap { try? LunarEphemeris(url:$0) }
-                let craft = craftURL.flatMap { try? SpacecraftEphemeris.load($0) }
-                return try Universe.create(catalog:catalog,ephemeris:eph,lunar:lunar,craft:craft,day:target)
-            }.value
+            let result = try await Task.detached(priority:.userInitiated,operation:build).value
+            lastWall = Date();date = Date()
             engine = result
             objects = result.catalog.objects
             orbitOblateness = Dictionary(uniqueKeysWithValues:result.subsystems.compactMap { s in
@@ -63,12 +57,57 @@ struct AphelionNativeApp: App {
         } catch { status = "Ошибка запуска: \(error)" }
     }
 
+    /// Returns a closure that loads resources and builds the universe for a TDB day, or nil without a catalog.
+    private static func builder(day: Double) -> (@Sendable () throws -> Universe)? {
+        guard let catalogURL = Bundle.main.url(forResource:"catalog",withExtension:"json") else { return nil }
+        let ephemerisURL = Bundle.main.url(forResource:"de",withExtension:"json")
+        let lunarURL = Bundle.main.url(forResource:"moon",withExtension:"bin")
+        let craftURL = Bundle.main.url(forResource:"spacecraft",withExtension:"json")
+        return {
+            let catalog = try Catalog.load(catalogURL)
+            let eph = ephemerisURL.flatMap { try? Ephemeris.load($0) }
+            let lunar = lunarURL.flatMap { try? LunarEphemeris(url:$0) }
+            let craft = craftURL.flatMap { try? SpacecraftEphemeris.load($0) }
+            return try Universe.create(catalog:catalog,ephemeris:eph,lunar:lunar,craft:craft,day:day)
+        }
+    }
+
+    /// Re-initializes the physical model at an arbitrary date (the integrator only moves forward).
+    func jump(to newDate: Date) {
+        guard !loading,let build = Self.builder(day:AstronomicalTime.tdbDays(newDate)) else { return }
+        generation += 1
+        let mine = generation
+        tickTask?.cancel();tickTask = nil
+        loading = true
+        Task { [weak self] in
+            do {
+                let result = try await Task.detached(priority:.userInitiated,operation:build).value
+                guard let self,self.generation == mine else { return }
+                self.engine = result
+                self.rotation = RotationModel();self.belts = Belts()
+                self.surfaceCache.removeAll(keepingCapacity:true)
+                self.date = newDate;self.lastWall = Date()
+                self.status = result.source
+                self.loading = false
+                self.tick()
+            } catch {
+                guard let self,self.generation == mine else { return }
+                self.status = "Ошибка запуска: \(error)"
+                self.loading = false
+            }
+        }
+    }
+
     func tick() {
         // Serialize integration in one detached worker. If a calculation takes
         // longer than one timer interval, the next step covers the elapsed wall
         // time instead of skipping physical time or blocking the UI.
-        guard tickTask == nil,var u=engine else{return}
-        let targetDate=Date(),r=relativistic,a=adaptive,useJ2=j2
+        guard tickTask == nil,!loading,var u=engine else{return}
+        let wall=Date()
+        let targetDate=date.addingTimeInterval(max(0,wall.timeIntervalSince(lastWall))*max(0,timeRate))
+        lastWall=wall
+        let mine=generation
+        let r=relativistic,a=adaptive,useJ2=j2
         let oblateness=orbitOblateness
         var spin=rotation,particles=belts
         tickTask=Task { [weak self] in
@@ -87,7 +126,7 @@ struct AphelionNativeApp: App {
                     })
                     return (u,spin,particles,paths)
                 }.value
-                guard let self else{return}
+                guard let self,self.generation == mine else{return}
                 self.engine=result.0;self.rotation=result.1;self.belts=result.2
                 self.surfaceCache.removeAll(keepingCapacity:true)
                 self.date=targetDate
@@ -98,7 +137,7 @@ struct AphelionNativeApp: App {
                 self.diagnostics="\(model.solarIDs.count) тел в главной системе · \(model.stellarIDs.count) звёздных тел · \(model.subsystems.count) локальных систем"
                 self.tickTask=nil
             } catch {
-                guard let self else{return}
+                guard let self,self.generation == mine else{return}
                 self.status="Ошибка интеграции: \(error)"
                 self.tickTask=nil
             }
@@ -175,11 +214,12 @@ struct RootView: View {
     @State private var introVisible=true
     @State private var page:MainPage = .space
     @State private var search=false
+    @State private var hideUI=false
     private let timer=Timer.publish(every:1,on:.main,in:.common).autoconnect()
 
     var body:some View {
         TabView(selection:$page) {
-            SolarMap(model:model,camera:camera,showSearch:{search=true})
+            SolarMap(model:model,camera:camera,hideUI:$hideUI,showSearch:{search=true})
                 .tabItem{Label("Космос",systemImage:"globe.americas")}
                 .tag(MainPage.space)
             SimulationMenu()
@@ -211,12 +251,17 @@ struct RootView: View {
 struct SolarMap: View {
     @ObservedObject var model: SolarModel
     @ObservedObject var camera: MapCamera
+    @Binding var hideUI:Bool
     let showSearch:()->Void
     @AppStorage("graphics.orbits") private var showOrbits=true
     @AppStorage("graphics.belts") private var showBelts=true
     @AppStorage("graphics.fps") private var mapFPS=30
     @AppStorage("graphics.textureLimit") private var textureLimit=2048
     @State private var showDetails=false
+    @State private var showTrip=false
+    @State private var showDate=false
+    @State private var showEclipses=false
+    @State private var tour:Task<Void,Never>?
     @State private var orbitPaths:[[Vector]]=[]
     private var current:Catalog.Body? {model.objects.first{$0.id==camera.selected}}
     var body:some View {
@@ -233,7 +278,23 @@ struct SolarMap: View {
                             Button("Вся система",systemImage:"scope"){camera.home()}
                             Button("Вид сверху",systemImage:"arrow.down.to.line"){camera.side=false}
                             Button("Вид сбоку",systemImage:"arrow.right.to.line"){camera.side=true}
+                            Divider()
+                            Menu {
+                                Picker("Скорость времени",selection:$model.timeRate) {
+                                    Text("×1 (реальное время)").tag(1.0)
+                                    Text("1 мин/с").tag(60.0)
+                                    Text("1 час/с").tag(3600.0)
+                                    Text("1 сутки/с").tag(86400.0)
+                                    Text("7 суток/с").tag(604800.0)
+                                }
+                            } label: { Label("Скорость времени",systemImage:"speedometer") }
+                            Button("Дата и время",systemImage:"calendar"){showDate=true}
+                            Button("Сколько лететь",systemImage:"airplane"){showTrip=true}
+                            Button("Календарь затмений",systemImage:"moon.stars"){showEclipses=true}
+                            Button(LocalizedStringKey(tour == nil ? "Экскурсия":"Остановить экскурсию"),systemImage:tour == nil ? "play.circle":"stop.circle"){toggleTour()}
+                            Button("Скрыть интерфейс",systemImage:"eye.slash"){stopTour();hideUI=true}
                             if let current {
+                                Divider()
                                 Button("К объекту",systemImage:"location.fill"){camera.fly(to:current)}
                                 Button("Система",systemImage:"circle.dotted"){camera.system(of:current,objects:model.objects)}
                             }
@@ -254,17 +315,50 @@ struct SolarMap: View {
                     }
                 }
                 .safeAreaInset(edge:.bottom,spacing:0) {
-                    Text(model.date,format:.dateTime.hour().minute().second())
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth:.infinity)
-                        .padding(.vertical,4)
-                        .background(.bar)
-                        .allowsHitTesting(false)
+                    if !hideUI {
+                        Text("\(model.date.formatted(.dateTime.year().month().day().hour().minute().second()))\(model.timeRate == 1 ? "":" · ×\(Int(model.timeRate))")")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth:.infinity)
+                            .padding(.vertical,4)
+                            .background(.bar)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .toolbar(hideUI ? .hidden:.visible,for:.navigationBar)
+                .toolbar(hideUI ? .hidden:.visible,for:.tabBar)
+                .statusBarHidden(hideUI)
+                .overlay(alignment:.topTrailing) {
+                    if hideUI {
+                        Button { hideUI=false } label: { Image(systemName:"eye") }
+                            .buttonStyle(.borderedProminent).buttonBorderShape(.circle).controlSize(.regular)
+                            .padding(12)
+                            .accessibilityLabel(Text("Показать интерфейс"))
+                    }
                 }
         }
         .sheet(isPresented:$showDetails){if let current{BodyDetails(object:current,model:model)}}
+        .sheet(isPresented:$showDate){TimeJumpView(model:model)}
+        .sheet(isPresented:$showTrip){TripCalculatorView(model:model)}
+        .sheet(isPresented:$showEclipses){NavigationStack{EclipseCalendarView().toolbar{Button("Готово"){showEclipses=false}}}}
+        .onDisappear{stopTour()}
         .task{orbitPaths=OrbitalElements.planets.map{$0.orbit(at:AstronomicalTime.tdbDays(Date()))}}
+    }
+
+    private func stopTour() { tour?.cancel();tour=nil }
+    private func toggleTour() {
+        if tour != nil { stopTour();return }
+        let stops = model.objects.filter { $0.id == "sun" || $0.category == "planet" }
+        guard !stops.isEmpty else { return }
+        tour = Task { @MainActor in
+            while !Task.isCancelled {
+                for body in stops {
+                    if Task.isCancelled { return }
+                    camera.fly(to:body)
+                    try? await Task.sleep(nanoseconds:6_000_000_000)
+                }
+            }
+        }
     }
 
     private var map: some View {
@@ -323,7 +417,7 @@ struct SolarMap: View {
                     }
                 }.allowsHitTesting(false)
                 MapGestureSurface(
-                    pan:{delta in camera.move(delta)},
+                    pan:{delta in stopTour();camera.move(delta)},
                     pinch:{old,new,factor,size in camera.zoom(by:factor,from:old,to:new,size:size)},
                     tap:{point in
                         let matches=displayed.filter {

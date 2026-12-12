@@ -36,6 +36,8 @@ Separate iOS bundle and branch; no WebView or runtime JavaScript.
 
 - Full-bleed map and simulation surfaces behind standard SwiftUI TabView and NavigationStack toolbars, system ellipsis menus, independent info sheets, native touch camera and persistent map display settings. No handcrafted dock, HUD button backgrounds or floating simulation cards. System appearance follows the iOS SDK and OS version. CI generates iOS AppIcon from the original bundled icon and verifies icon metadata before packaging. Device interaction and layout still require validation.
 
+- Added time speed (up to 7 days/s) and jump-to-date via re-initialization.
+- Added native Form-based travel calculator, tour, hide-interface and eclipse calendar entries in the map menu (system controls only; unbuilt).
 - Review pass (no Swift toolchain was available, so changes are unbuilt): integration errors no longer discard the engine, Metal views skip drawing when detached from a window (hidden tabs), failed texture decodes are not retried each frame, interpolated strings and cosmology/accuracy/music labels have RU/EN localization entries.
 
 ## Important remaining gaps
