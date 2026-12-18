@@ -915,3 +915,17 @@
 "simulation.blackHole.zoom" = "Приближение";
 "simulation.blackHole.resetCamera" = "Сбросить ракурс";
 "simulation.blackHole.gestures" = "На сцене можно приблизить щипком или двойным тапом, а перетаскиванием повернуть камеру.";
+
+"launch.title" = "Вступление";
+"launch.style" = "Анимация";
+"launch.particles" = "Частицы Aphelion";
+"launch.video" = "Видео";
+"launch.import" = "Выбрать MP4 из «Файлов»";
+"launch.replace" = "Заменить видео";
+"launch.loading" = "Импорт видео…";
+"launch.preview" = "Предпросмотр";
+"launch.remove" = "Удалить видео";
+"launch.help" = "Видео хранится на устройстве и играет один раз без звука. Коснитесь экрана, чтобы пропустить.";
+"launch.eyeCredit" = "Исходный ролик «Глаз → чёрная дыра»: @xdnassa (TikTok).";
+"launch.error" = "Не удалось обновить видео";
+"launch.errorDetails" = "Для вступления нужен воспроизводимый MP4 до 15 секунд и 32 МБ.";

@@ -930,3 +930,17 @@
 "simulation.blackHole.zoom" = "Zoom";
 "simulation.blackHole.resetCamera" = "Reset camera";
 "simulation.blackHole.gestures" = "Pinch or double-tap to zoom in the scene. Drag to rotate the camera.";
+
+"launch.title" = "Intro";
+"launch.style" = "Animation";
+"launch.particles" = "Aphelion particles";
+"launch.video" = "Video";
+"launch.import" = "Choose an MP4 from Files";
+"launch.replace" = "Replace video";
+"launch.loading" = "Importing video…";
+"launch.preview" = "Preview";
+"launch.remove" = "Delete video";
+"launch.help" = "The video stays on your device and plays once, without sound. Tap anywhere to skip.";
+"launch.eyeCredit" = "Original eye-to-black-hole video: @xdnassa (TikTok).";
+"launch.error" = "Could not update the video";
+"launch.errorDetails" = "Choose a playable MP4 up to 15 seconds and 32 MB.";

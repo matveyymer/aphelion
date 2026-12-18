@@ -557,6 +557,7 @@ struct RootView: View {
     @StateObject private var liveActivities=EclipseActivityController()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var introReduceMotion
+    @Environment(\.accessibilityDimFlashingLights) private var introDimFlashes
     @State private var mapSheet: MapSheet?
     @State private var skyAREnabled=false
     @State private var pendingBodyLink: String?
@@ -564,6 +565,7 @@ struct RootView: View {
     @State private var pendingSetupRoute: SystemSurfaceRoute?
     @AppStorage(FirstLaunchPreferences.completedKey) private var setupComplete=false
     @AppStorage("intro.enabled") private var introEnabled=true
+    @AppStorage(LaunchVideoStore.styleKey) private var introStyle=LaunchVideoStore.particles
     @State private var introVisible=true
     @State private var page: MainPage = .space
     @State private var hideUI=false
@@ -592,6 +594,11 @@ struct RootView: View {
             page=next
             NativeHaptics.control()
         })
+    }
+
+    private func finishIntro() {
+        if introReduceMotion { introVisible=false }
+        else { withAnimation(.easeOut(duration:0.20)) { introVisible=false } }
     }
 
     private var workspace:some View {
@@ -639,11 +646,15 @@ struct RootView: View {
         }
         .overlay {
             if introEnabled && introVisible {
-                IntroView {
-                    if introReduceMotion { introVisible=false }
-                    else { withAnimation(.easeOut(duration:0.20)) { introVisible=false } }
+                Group {
+                    if introStyle == LaunchVideoStore.video && !introReduceMotion && !introDimFlashes,
+                       let url = LaunchVideoStore.installedURL {
+                        LaunchVideoIntro(url: url, onFinish: finishIntro)
+                    } else {
+                        IntroView(onFinish: finishIntro)
+                    }
                 }
-                    .transition(.opacity).zIndex(100)
+                .transition(.opacity).zIndex(100)
             }
         }
 
