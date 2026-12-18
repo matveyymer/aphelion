@@ -739,6 +739,8 @@ struct SolarMap: View {
     let arEnabled:Bool
     let exitAR:()->Void
     let showCalendar,showSearch,showObject:()->Void
+    @AppStorage(SkyARAppearance.nightKey) private var arNightInterface=false
+    private var arRed:Bool {arEnabled && arNightInterface}
     @AppStorage("graphics.orbits") private var showOrbits=true
     @AppStorage(MapGuideVisibility.preferenceKey) private var orbitBrightness=MapGuideVisibility.defaultBrightness
     @AppStorage("graphics.belts") private var showBelts=true
@@ -763,6 +765,11 @@ struct SolarMap: View {
                 .navigationTitle(arEnabled ? LocalizedStringKey("skyAR.title") : LocalizedStringKey(current?.name ?? "Космос"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    if arRed {
+                        ToolbarItem(placement:.principal) {
+                            Text("skyAR.title").font(.headline).foregroundStyle(SkyARAppearance.red)
+                        }
+                    }
                     ToolbarItem(placement:.topBarLeading) {
                         Menu {
                             if arEnabled {
@@ -834,6 +841,7 @@ struct SolarMap: View {
                 .safeAreaInset(edge:.bottom,spacing:0) {
                     if arEnabled {
                         Text("skyAR.estimated").font(.caption.weight(.medium))
+                            .foregroundStyle(arRed ? SkyARAppearance.red : .primary)
                             .padding(.horizontal,10).padding(.vertical,4)
                             .background(.regularMaterial,in:Capsule()).allowsHitTesting(false)
                     } else if !hideUI {
@@ -852,6 +860,7 @@ struct SolarMap: View {
                         .allowsHitTesting(false)
                     }
                 }
+                .tint(arRed ? SkyARAppearance.red : .accentColor)
                 .toolbar(hideUI ? .hidden:.visible,for:.navigationBar)
                 .toolbar(hideUI ? .hidden:.visible,for:.tabBar)
                 .statusBarHidden(hideUI)

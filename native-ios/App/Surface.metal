@@ -437,6 +437,15 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         return float4(nucleus.rgb,1.0f);
     }
     bool photosphere = u.light.w>.5f && u.procedural.x >= 2.5f;
+    // Displayed close-up optics; the sky map and substellar / compact
+    // body illustrations keep their existing rendering.
+    const bool luminousCloseUp=photosphere && !mapMode &&
+                               (u.procedural.x==3.0f || u.procedural.x==6.0f);
+    float3 starSpectrum=clamp(u.color.xyz,0.0f,1.0f);
+    if(luminousCloseUp) {
+        const float peak=max(starSpectrum.r,max(starSpectrum.g,starSpectrum.b));
+        starSpectrum=peak>.001f ? starSpectrum/peak : float3(1.0f);
+    }
     bool neptuneEnvelope = u.procedural.x==aphExoNeptuneKind;
     bool envelope = neptuneEnvelope || u.procedural.x==aphExoGiantKind;
     bool exoworld = envelope || u.procedural.x==aphExoRockKind;
@@ -521,6 +530,11 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             float corona=(u.procedural.x<3.5f ?.30f:.16f);
             halo=corona*exp(-(b-1.0f)*10.5f)*(1.0f-smoothstep(1.16f,1.48f,b));
         }
+        if(luminousCloseUp) {
+            const float h=b-1.0f;
+            // A tight chromatic rim and broader optical bloom, not surface clouds.
+            halo=(.55f*exp(-19.0f*h)+.19f*exp(-6.2f*h))*(1.0f-smoothstep(1.23f,1.53f,b));
+        }
         if(mapMode && (!photosphere || halo<.004f)) discard_fragment();
         if(transparentPreview) {
             // The close-up surface fills most of its square viewport. Fade the
@@ -532,9 +546,9 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             halo*=fadeEnd>fadeStart ? 1.0f-smoothstep(fadeStart,fadeEnd,r):0.0f;
             if(halo<.001f) discard_fragment();
             float alpha=clamp(halo,0.0f,1.0f);
-            return float4(clamp(u.color.xyz,0.0f,1.0f)*alpha,alpha);
+            return float4(starSpectrum*alpha,alpha);
         }
-        return float4(u.color.xyz*halo,1);
+        return float4((luminousCloseUp ? starSpectrum:u.color.xyz)*halo,1);
     }
     float3 n=float3(q,sqrt(max(0.0f,1.0f-b*b)));
     float3 reference=abs(axis.z)>.99f?float3(0,1,0):float3(0,0,1);
@@ -549,6 +563,17 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     float lonB=longitude;
     float3 fixedPos=float3(cos(latitude)*cos(lonB),cos(latitude)*sin(lonB),sin(latitude));
     float footprint=min(.5f,1.25f/(max(radius,1.0f)*max(.26f,n.z)));
+    if(luminousCloseUp) {
+        const float limb=pow(clamp(n.z,0.0f,1.0f),.62f);
+        const float3 luminousCore=mix(starSpectrum,float3(1.0f),.27f+.50f*limb);
+        // Only subtle fine granulation for ordinary stars; never wide dark spots.
+        float granulation=0.0f;
+        if(u.procedural.x==3.0f) {
+            float3 seed=float3(.51f,2.07f,4.31f)*u.procedural.y;
+            granulation=.030f*limb*(aphResolvedNoise(fixedPos+seed,58.0f,footprint)-.5f);
+        }
+        return float4(clamp(luminousCore*(.82f+.18f*limb+granulation),0.0f,1.0f),1.0f);
+    }
     if(photosphere) {
         float3 photo=aphPhotosphere(fixedPos,footprint,n.z,u.procedural,u.traits,u.color.xyz);
         return float4(aphSignaturePhotosphere(fixedPos,footprint,u.procedural.y,u.signature,photo),1);

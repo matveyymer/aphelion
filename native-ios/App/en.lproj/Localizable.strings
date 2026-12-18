@@ -904,3 +904,12 @@
 "skyAR.noClearSky" = "Point your camera at open sky";
 "skyAR.noVisibleTargets" = "No catalog targets in this part of the sky";
 "credits.skySegmentation" = "Sky mask: SkySeg / melmass (MIT)";
+
+"skyAR.controls" = "AR settings";
+"skyAR.cameraDim" = "Dim camera view";
+"skyAR.nightInterface" = "Red interface";
+"skyAR.cameraDimHint" = "Dims only the camera background to make labels easier to read. It does not change exposure, display brightness, or model color.";
+"skyAR.starLimit" = "Faintest star magnitude";
+"skyAR.starLimitHint" = "Lower numbers keep only brighter stars. Planets and the Moon are unaffected. The catalog limit does not guarantee visibility.";
+"skyAR.resetARControls" = "Reset AR settings";
+"skyAR.done" = "Done";

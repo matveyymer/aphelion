@@ -117,6 +117,12 @@ import simd
     @StateObject private var camera=SkyARSession()
     @StateObject private var classifier=SkyCameraMask()
     @State private var directionOnly=false
+    @State private var showARControls=false
+    @AppStorage(SkyARAppearance.dimmingKey) private var cameraDimming=0.0
+    @AppStorage(SkyARAppearance.nightKey) private var nightInterface=false
+    @AppStorage(SkyARFrame.magnitudePreferenceKey) private var magnitudeLimit=SkyARFrame.defaultMagnitudeLimit
+    private var ink:Color {nightInterface ? SkyARAppearance.red : .white}
+    private var mutedInk:Color {nightInterface ? SkyARAppearance.mutedRed : .secondary}
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @Environment(\.locale) private var locale
@@ -152,7 +158,11 @@ import simd
         GeometryReader { proxy in
             ZStack {
                 Color.black
-                if !directionOnly {SkyARCameraFeed(session:camera)}
+                if !directionOnly {
+                    SkyARCameraFeed(session:camera)
+                    Color.black.opacity(SkyARAppearance.clampedDimming(cameraDimming))
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
                 if camera.status == .cameraReady {
                     if directionOnly {
                         TimelineView(.periodic(from:.now,by:15)) { timeline in
@@ -169,7 +179,7 @@ import simd
                         }
                     }
                     if let focus {
-                        SkyARFocusPane(target:focus,size:proxy.size,canAlign:!directionOnly,onBack:{self.focus=nil},
+                        SkyARFocusPane(target:focus,size:proxy.size,canAlign:!directionOnly,nightInterface:nightInterface,onBack:{self.focus=nil},
                                        onDetails:{details=focus.body},onAlign:{
                             alignTarget=focus
                             alignmentFailed=false
@@ -182,23 +192,21 @@ import simd
                     permissionMessage
                 }
                 if focus == nil && alignTarget == nil {
-                    Button {
-                        classifier.reset()
-                        alignment=nil
-                        directionOnly.toggle()
-                    } label: {
-                        Label(directionOnly ? LocalizedStringKey("skyAR.cameraMode") : "skyAR.directionMode",
-                              systemImage:directionOnly ? "camera" : "location.north.line")
-                            .font(.footnote.weight(.semibold))
-                            .padding(.horizontal,12).padding(.vertical,8)
-                            .background(.regularMaterial,in:Capsule())
+                    ViewThatFits(in:.horizontal) {
+                        HStack(spacing:8) {directionButton; controlsButton}
+                        HStack(spacing:8) {directionButton; controlsButton.labelStyle(.iconOnly)}
                     }
-                    .buttonStyle(.plain)
+                    .padding(.horizontal,12)
                     .position(x:proxy.size.width/2,y:proxy.size.height-143)
                 }
             }.clipped()
         }
         .sheet(item:$details) { body in BodyDetails(object:body,model:model) }
+        .sheet(isPresented:$showARControls) {
+            SkyARControls(cameraDimming:$cameraDimming,nightInterface:$nightInterface,
+                          magnitudeLimit:$magnitudeLimit)
+                .presentationDetents([.medium,.large])
+        }
         .task(id:directionOnly) { await camera.start(cameraWanted:!directionOnly) }
         .task(id:camera.status == .cameraReady) {
             guard camera.status == .cameraReady else {return}
@@ -228,6 +236,31 @@ import simd
         .onDisappear {camera.stop()}
     }
 
+    private var directionButton:some View {
+        Button {
+            classifier.reset()
+            alignment=nil
+            directionOnly.toggle()
+        } label: {
+            Label(directionOnly ? LocalizedStringKey("skyAR.cameraMode") : "skyAR.directionMode",
+                  systemImage:directionOnly ? "camera" : "location.north.line")
+                .font(.footnote.weight(.semibold)).foregroundStyle(ink)
+                .padding(.horizontal,12).padding(.vertical,8)
+                .background(.regularMaterial,in:Capsule())
+        }.buttonStyle(.plain)
+    }
+
+    private var controlsButton:some View {
+        Button {
+            showARControls=true
+        } label: {
+            Label("skyAR.controls",systemImage:"slider.horizontal.3")
+                .font(.footnote.weight(.semibold)).foregroundStyle(ink)
+                .padding(.horizontal,12).padding(.vertical,8)
+                .background(.regularMaterial,in:Capsule())
+        }.buttonStyle(.plain)
+    }
+
     @ViewBuilder private var permissionMessage: some View {
         switch camera.status {
         case .starting: ProgressView("skyAR.starting")
@@ -255,7 +288,7 @@ import simd
                     Button {
                         openTarget(target)
                     } label: {
-                        SkyARLightGuide()
+                        SkyARLightGuide(ink:ink)
                             .frame(width:28,height:28)
                             .contentShape(Rectangle())
                     }
@@ -270,7 +303,7 @@ import simd
                             path.move(to:leader.start)
                             path.addLine(to:leader.end)
                         }
-                        .stroke(.white.opacity(0.53),style:StrokeStyle(lineWidth:1,lineCap:.round))
+                        .stroke(ink.opacity(0.53),style:StrokeStyle(lineWidth:1,lineCap:.round))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     }
@@ -279,7 +312,7 @@ import simd
                     } label: {
                         Text(verbatim:label.target.title)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(ink)
                             .lineLimit(1)
                             .padding(.horizontal,7).padding(.vertical,3)
                             .background(.black.opacity(0.38),in:Capsule())
@@ -291,22 +324,22 @@ import simd
                 }
             }
             if let heading=sky.heading {
-                SkyARCompass(heading:heading).position(x:size.width/2,y:119)
+                SkyARCompass(heading:heading,nightInterface:nightInterface).position(x:size.width/2,y:119)
                     .allowsHitTesting(false)
             }
             if let alignTarget {
                 VStack(spacing:7) {
                     Text(alignmentFailed ? String(localized:"skyAR.alignFailed") :
                          String(format:String(localized:"skyAR.alignInstruction"),alignTarget.title))
-                        .font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
+                        .font(.footnote.weight(.semibold)).foregroundStyle(ink).multilineTextAlignment(.center)
                     Button("skyAR.cancelAlign") {self.alignTarget=nil;alignmentFailed=false}
-                        .font(.footnote)
+                        .font(.footnote).tint(nightInterface ? SkyARAppearance.red : .accentColor)
                 }
                 .padding(10).background(.regularMaterial,in:RoundedRectangle(cornerRadius:16))
                 .frame(maxWidth:min(size.width-20,340))
                 .position(x:size.width/2,y:size.height-158)
             } else if let message=sky.message {
-                Text(message).font(.footnote.weight(.medium))
+                Text(message).font(.footnote.weight(.medium)).foregroundStyle(ink)
                     .padding(8).background(.regularMaterial,in:Capsule())
                     .allowsHitTesting(false)
             }
@@ -421,7 +454,7 @@ import simd
         let back=world(pose.columns.2)
         let sunHeight=sky.positions["sun"].flatMap {horizontal.direction(to:$0,fromEarth:earth)}?.y ?? 0
         let night=sunHeight < -0.104528 // Sun below civil twilight.
-        let ordered=SkyARFrame.planets + (night ? SkyARFrame.brightStars:[])
+        let ordered=SkyARFrame.targetIDs(night:night,magnitudeLimit:magnitudeLimit)
         let bodies=Dictionary(uniqueKeysWithValues:model.objects.map{($0.id,$0)})
         let language=locale.language.languageCode?.identifier ?? "ru"
         let bundle=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
@@ -491,13 +524,13 @@ import simd
             let horizontal=SkyARFrame(latitude:location.latitude,longitude:location.longitude,
                                       altitudeMeters:observer.verticalAccuracy>=0 ? observer.altitude:0,utc:utc)
             let sunHeight=sky.positions["sun"].flatMap{horizontal.direction(to:$0,fromEarth:earth)}?.y ?? 0
-            let ids=SkyARFrame.planets + (sunHeight < -0.104528 ? SkyARFrame.brightStars : [])
+            let ids=SkyARFrame.targetIDs(night:sunHeight < -0.104528,magnitudeLimit:magnitudeLimit)
             let bodies=Dictionary(uniqueKeysWithValues:model.objects.map{($0.id,$0)})
             let language=locale.language.languageCode?.identifier ?? "ru"
             let bundle=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
             ScrollView {
                 VStack(alignment:.leading,spacing:10) {
-                    Text("skyAR.directionHint").font(.footnote).foregroundStyle(.secondary)
+                    Text("skyAR.directionHint").font(.footnote).foregroundStyle(mutedInk)
                     ForEach(ids,id:\.self) { id in
                         if let body=bodies[id],let position=sky.positions[id],
                            let ray=horizontal.direction(to:position,fromEarth:earth),ray.y>0 {
@@ -512,10 +545,10 @@ import simd
                                 focus=Target(body:body,title:name,surface:surface)
                             } label: {
                                 HStack {
-                                    Text(verbatim:name)
+                                    Text(verbatim:name).foregroundStyle(ink)
                                     Spacer()
                                     Text("skyAR.bearing \(Int(azimuth.rounded()) % 360) \(Int(altitude.rounded()))")
-                                        .monospacedDigit().foregroundStyle(.secondary)
+                                        .monospacedDigit().foregroundStyle(mutedInk)
                                 }
                                 .padding(10).background(.thinMaterial,in:RoundedRectangle(cornerRadius:12))
                             }.buttonStyle(.plain)
@@ -536,12 +569,13 @@ import simd
 
 /// A hollow, non-pulsing guide. The camera pixel at its center stays untouched.
 private struct SkyARLightGuide: View {
+    let ink:Color
     var body: some View {
         Circle()
             .strokeBorder(.black.opacity(0.62),lineWidth:2.1)
-            .overlay { Circle().inset(by:0.5).stroke(.white.opacity(0.88),lineWidth:0.9) }
+            .overlay { Circle().inset(by:0.5).stroke(ink.opacity(0.88),lineWidth:0.9) }
             .frame(width:10,height:10)
-            .shadow(color:.white.opacity(0.32),radius:2)
+            .shadow(color:ink.opacity(0.32),radius:2)
     }
 }
 
@@ -549,6 +583,7 @@ private struct SkyARFocusPane: View {
     let target: SkyARView.Target
     let size: CGSize
     let canAlign:Bool
+    let nightInterface:Bool
     let onBack,onDetails,onAlign:()->Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded=false
@@ -578,7 +613,9 @@ private struct SkyARFocusPane: View {
             if expanded {
                 VStack(spacing:13) {
                     Text(target.title).font(.title2.weight(.semibold))
-                    Text("skyAR.dragModel").font(.footnote).foregroundStyle(.secondary)
+                        .foregroundStyle(nightInterface ? SkyARAppearance.red : .white)
+                    Text("skyAR.dragModel").font(.footnote)
+                        .foregroundStyle(nightInterface ? SkyARAppearance.mutedRed : .secondary)
                     HStack(spacing:18) {
                         Button("skyAR.backToSky",systemImage:"arrow.uturn.backward",action:close)
                             .buttonStyle(.borderedProminent)
@@ -587,6 +624,7 @@ private struct SkyARFocusPane: View {
                     }
                     if canAlign {Button("skyAR.alignModel",action:onAlign).font(.footnote)}
                 }
+                .tint(nightInterface ? SkyARAppearance.red : .accentColor)
                 .frame(maxWidth:.infinity)
                 .padding(.horizontal,12)
                 .position(x:size.width/2,y:max(size.height*0.79,size.height-214))
@@ -616,6 +654,7 @@ private struct SkyARFocusPane: View {
 
 private struct SkyARCompass: View {
     let heading: Double
+    let nightInterface:Bool
     @Environment(\.locale) private var locale
     private var direction: String {
         let sector=Int((heading/45).rounded()) % 8
@@ -629,9 +668,11 @@ private struct SkyARCompass: View {
         HStack(spacing:8) {
             Image(systemName:"location.north.line")
                 .rotationEffect(.degrees(-heading))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(nightInterface ? SkyARAppearance.red : .accentColor)
             Text(verbatim:direction).fontWeight(.semibold)
-            Text("\(degrees)°").monospacedDigit().foregroundStyle(.secondary)
+                .foregroundStyle(nightInterface ? SkyARAppearance.red : .white)
+            Text("\(degrees)°").monospacedDigit()
+                .foregroundStyle(nightInterface ? SkyARAppearance.mutedRed : .secondary)
         }
         .font(.caption)
         .padding(.horizontal,12).padding(.vertical,6)

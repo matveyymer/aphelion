@@ -9,6 +9,57 @@ struct SkyARFrame {
         "mimosa","regulus","castor","dubhe","alphard","eltanin","denebola","algol",
         "tauceti","epseri","epsind","cyg61"
     ]
+    // Johnson V, ESA Hipparcos I/239/hip_main. These reference values are
+    // not adjusted for weather, light pollution, or variability (e.g. Algol).
+    static let apparentMagnitude:[String:Double] = [
+        "sirius": -1.44, // HIP 32349
+        "canopus": -0.62, // HIP 30438
+        "arcturus": -0.05, // HIP 69673
+        "vega": 0.03, // HIP 91262
+        "capella": 0.08, // HIP 24608
+        "acA": -0.01, // HIP 71683
+        "acB": 1.35, // HIP 71681
+        "procyon": 0.40, // HIP 37279
+        "achernar": 0.45, // HIP 7588
+        "hadar": 0.61, // HIP 68702
+        "altair": 0.76, // HIP 97649
+        "acrux": 0.77, // HIP 60718
+        "aldebaran": 0.87, // HIP 21421
+        "spica": 0.98, // HIP 65474
+        "pollux": 1.16, // HIP 37826
+        "fomalhaut": 1.17, // HIP 113368
+        "mimosa": 1.25, // HIP 62434
+        "regulus": 1.36, // HIP 49669
+        "castor": 1.58, // HIP 36850
+        "dubhe": 1.81, // HIP 54061
+        "alphard": 1.99, // HIP 46390
+        "eltanin": 2.24, // HIP 87833
+        "denebola": 2.14, // HIP 57632
+        "algol": 2.09, // HIP 14576
+        "tauceti": 3.49, // HIP 8102
+        "epseri": 3.72, // HIP 16537
+        "epsind": 4.69, // HIP 108870
+        "cyg61": 5.20, // HIP 104214
+    ]
+    static let magnitudePreferenceKey="skyAR.maximumStellarMagnitude"
+    static let magnitudeRange=(-1.5)...6.0
+    static let defaultMagnitudeLimit=6.0
+
+    static func clampedMagnitudeLimit(_ limit:Double)->Double {
+        guard limit.isFinite else{return defaultMagnitudeLimit}
+        return min(magnitudeRange.upperBound,max(magnitudeRange.lowerBound,limit))
+    }
+
+    static func targetIDs(night:Bool,magnitudeLimit:Double)->[String] {
+        guard night else{return planets}
+        let limit=clampedMagnitudeLimit(magnitudeLimit)
+        let stars=brightStars.compactMap { id -> (String,Double)? in
+            guard let mag=apparentMagnitude[id],mag<=limit else{return nil}
+            return (id,mag)
+        }.sorted { $0.1<$1.1 }.map { $0.0 }
+        return planets+stars
+    }
+
     static let planets = ["moon","venus","jupiter","saturn","mars","mercury"]
     static let accessWord = "AURORA"
     static func accepts(_ word: String) -> Bool {

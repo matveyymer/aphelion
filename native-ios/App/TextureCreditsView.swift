@@ -138,6 +138,7 @@ struct AppSourceCreditsView:View {
                 Link("NASA/JPL · Horizons",destination:URL(string:"https://ssd.jpl.nasa.gov/horizons/")!)
                 Link("NASA Exoplanet Archive · Caltech/IPAC",destination:URL(string:"https://exoplanetarchive.ipac.caltech.edu/")!)
                 Link("CDS · SIMBAD",destination:URL(string:"https://simbad.cds.unistra.fr/simbad/")!)
+                Link("ESA · Hipparcos (Johnson V)",destination:URL(string:"https://vizier.cfa.harvard.edu/cgi-bin/VizieR-3?-source=I%2F239")!)
                 Link("credits.skySegmentation",destination:URL(string:"https://huggingface.co/melmass/skyseg-coreml")!)
                 Text("credits.details").font(.caption).foregroundStyle(.secondary)
             } header: {
