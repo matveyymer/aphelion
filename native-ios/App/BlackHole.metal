@@ -1,6 +1,19 @@
 #include <metal_stdlib>
 using namespace metal;
 struct BHUniforms { float4 viewport,eye,right,up,forward,options,extra; };
+// The optical camera is unchanged. This invertible, odd mapping only redistributes
+// the finite ray grid toward its central subject when the observer is far away.
+float2 bhRayToScreen(float2 ray,float focus) {
+    return ray/(1.f+focus*(1.f-abs(ray)));
+}
+float2 bhScreenToRay(float2 screen,float focus) {
+    return (1.f+focus)*screen/(1.f+focus*abs(screen));
+}
+float bhRayFootprintScale(float2 ray,float focus,float horizontalAspect) {
+    float2 d=1.f+focus*(1.f-abs(ray));
+    float2 jac=(1.f+focus)/(d*d);
+    return max(jac.x*horizontalAspect,jac.y);
+}
 struct BHVertex { float4 position [[position]]; };
 vertex BHVertex aphBHVertex(uint vid [[vertex_id]]) {
     const float2 p[3] = {float2(-1,-1),float2(3,-1),float2(-1,3)};
@@ -161,12 +174,14 @@ float3 uE=u.eye.xyz,uR=u.right.xyz,uU=u.up.xyz,uF=u.forward.xyz;
 float uTan=u.options.y,uA=u.options.z,uHorizon=u.options.w,uISCO=u.extra.x;
 float2 pixel=float2(in.position.x,uRes.y-in.position.y);
 
-  float2 uv=(pixel-.5f*uRes)/uRes.y;
+  float2 sampleCoord=2.f*pixel/uRes-1.f;
+  float2 uv=bhRayToScreen(sampleCoord,u.viewport.z)*float2(u.viewport.w,1.f)*.5f;
+  float cone=2.f*uTan/uRes.y*bhRayFootprintScale(sampleCoord,u.viewport.z,u.viewport.w*uRes.y/uRes.x);
   float3 eye=2.f*toKS(uE);
   float3 dir=normalize(toKS(uF+2.f*uTan*(uv.x*uR+uv.y*uU)));
   KR s=kray(eye,dir,uA);
   float fobs=kmetric(eye,uA).f,limit=max(98.f,length(eye)+30.f);
-  float3 color=float3(0.f);
+  float3 color=float3(0.f); bool escaped=false;
   for(int i=0;i<200;i++){
     float r=kradius(s.x,uA);
     if(r<=uHorizon+.01f)break;
@@ -177,7 +192,7 @@ float2 pixel=float2(in.position.x,uRes.y-in.position.y);
       float rr=kradius(hit,uA);
       if(rr>uISCO&&rr<30.f){
         float3 momentum=mix(s.p,n.p,w);
-        float footprint=bhFootprint(length(hit-eye),normalize(momentum).z,2.f*uTan/uRes.y);
+        float footprint=bhFootprint(length(hit-eye),normalize(momentum).z,cone);
         const float mu=abs(momentum.z)*rsqrt(max(.0001f,dot(momentum,momentum)));
         return {half4(half(0.f),half(0.f),half(0.f),half(mu)),
                 float4(rr,atan2(hit.y,hit.x),footprint,bhKerrShift(hit,momentum,rr,fobs,uA))};
@@ -185,11 +200,12 @@ float2 pixel=float2(in.position.x,uRes.y-in.position.y);
     }
     s=n;
     if(r>limit&&dot(s.x,s.p)>0.f){
+      escaped=true;
       color=1.1f*stars(normalize(fromKS(s.p)));
       break;
     }
   }
-  return {half4(half3(min(color,float3(30.f))),half(0.f)),float4(0.f)};
+  return {half4(half3(min(color,float3(30.f))),half(escaped ? 1.f : 0.f)),float4(0.f)};
 }
 fragment float4 aphKerrShade(BHVertex in [[stage_in]],constant BHUniforms& u [[buffer(0)]],
                             texture2d<half,access::read> sky [[texture(0)]],
@@ -197,7 +213,7 @@ fragment float4 aphKerrShade(BHVertex in [[stage_in]],constant BHUniforms& u [[b
     uint2 pixel=uint2(in.position.xy);
     float4 hit=disk.read(pixel);
     half4 escape=sky.read(pixel);
-    if(hit.x<=0.f) return float4(float3(escape.xyz),1.f);
+    if(hit.x<=0.f) return float4(float3(escape.xyz),float(escape.w)*.5f);
     float3 color=bhKerrEmission(hit.x,hit.y,hit.z,hit.w,float(escape.w),
                                u.options.z,u.options.x,u.extra.x);
     return float4(min(color,float3(30.f)),1.f);
@@ -219,7 +235,9 @@ float3 uE=u.eye.xyz,uR=u.right.xyz,uU=u.up.xyz,uF=u.forward.xyz;
 float uTan=u.options.y;
 float2 pixel=float2(in.position.x,uRes.y-in.position.y);
 
-  float2 uv=(pixel-.5f*uRes)/uRes.y;
+  float2 sampleCoord=2.f*pixel/uRes-1.f;
+  float2 uv=bhRayToScreen(sampleCoord,u.viewport.z)*float2(u.viewport.w,1.f)*.5f;
+  float cone=2.f*uTan/uRes.y*bhRayFootprintScale(sampleCoord,u.viewport.z,u.viewport.w*uRes.y/uRes.x);
   float3 p=uE,v=normalize(uF+uTan*2.f*(uv.x*uR+uv.y*uU));
   float3 cr=cross(p,v);float h2=dot(cr,cr);
   float tr=1.f;bool escaped=false;
@@ -234,7 +252,7 @@ float2 pixel=float2(in.position.x,uRes.y-in.position.y);
     if(p.y*pn.y<0.f){
       float f=p.y/(p.y-pn.y);float3 hp=mix(p,pn,f);float rr=length(hp.xz);
       if(rr>2.95f&&rr<15.f){
-        float footprint=bhFootprint(length(hp-uE),vn2.y,2.f*uTan/uRes.y);
+        float footprint=bhFootprint(length(hp-uE),vn2.y,cone);
         float vk=sqrt(.5f/rr);float3 tv=normalize(float3(-hp.z,0.f,hp.x));
         float cth=dot(tv,-vn2);float gam=1.f/sqrt(1.f-vk*vk);
         float g=1.f/(gam*(1.f-vk*cth));g*=sqrt(max(.01f,1.f-1.f/rr));
@@ -250,7 +268,7 @@ float2 pixel=float2(in.position.x,uRes.y-in.position.y);
   // No sky is added to captured or unresolved rays, and no synthetic ring
   // is painted over the shadow. Disk intersections still contribute.
   float3 sky=escaped ? tr*stars(normalize(v))*1.1f : float3(0.f);
-  return {half4(half3(min(sky,float3(30.f))),half(0.f)),h1,h2out};
+  return {half4(half3(min(sky,float3(30.f))),half(escaped ? 1.f : 0.f)),h1,h2out};
 }
 float3 bhSchwarzEmission(float4 h,float uT) {
     float rr=h.x;
@@ -269,14 +287,15 @@ fragment float4 aphSchwarzShade(BHVertex in [[stage_in]],constant BHUniforms& u 
                                texture2d<float,access::read> disk1 [[texture(1)]],
                                texture2d<float,access::read> disk2 [[texture(2)]]) {
     uint2 pixel=uint2(in.position.xy);
-    float3 color=float3(sky.read(pixel).xyz);
+    half4 background=sky.read(pixel);
+    float3 color=float3(background.xyz);
     float4 a=disk1.read(pixel);
     if(a.x>0.f) {
         color+=bhSchwarzEmission(a,u.options.x);
         float4 b=disk2.read(pixel);
         if(b.x>0.f) color+=.42f*bhSchwarzEmission(b,u.options.x);
     }
-    return float4(min(color,float3(30.f)),1.f);
+    return float4(min(color,float3(30.f)),a.x>0.f ? 1.f : float(background.w)*.5f);
 }
 
 struct BHCompositeUniforms { float4 viewport; };
@@ -285,18 +304,37 @@ fragment float4 aphBHComposite(BHVertex in [[stage_in]],
                                 texture2d<float,access::sample> rays [[texture(0)]],
                                 constant BHCompositeUniforms& u [[buffer(0)]]) {
     constexpr sampler linearSampler(coord::normalized,address::clamp_to_edge,filter::linear);
-    float2 uv=in.position.xy/u.viewport.xy;
+    float2 screen=2.f*in.position.xy/u.viewport.xy-1.f;
+    float2 uv=.5f+.5f*bhScreenToRay(screen,u.viewport.z);
     float2 texel=1.f/float2(rays.get_width(),rays.get_height());
-    float3 c=rays.sample(linearSampler,uv).rgb;
-    float3 left=rays.sample(linearSampler,uv+float2(-texel.x,0.f)*.8f).rgb;
-    float3 right=rays.sample(linearSampler,uv+float2(texel.x,0.f)*.8f).rgb;
-    float3 up=rays.sample(linearSampler,uv+float2(0.f,-texel.y)*.8f).rgb;
-    float3 down=rays.sample(linearSampler,uv+float2(0.f,texel.y)*.8f).rgb;
-    float3 local=(left+right+up+down)*.25f;
-    float3 lo=min(c,min(min(left,right),min(up,down)));
-    float3 hi=max(c,max(max(left,right),max(up,down)));
-    // Small, non-ringing sharpening to counter bilinear softening of bright ridges.
-    c=clamp(c+.19f*(c-local),lo,hi);
+    float4 c0=rays.sample(linearSampler,uv);
+    float4 left=rays.sample(linearSampler,uv+float2(-texel.x,0.f)*.8f);
+    float4 right=rays.sample(linearSampler,uv+float2(texel.x,0.f)*.8f);
+    float4 up=rays.sample(linearSampler,uv+float2(0.f,-texel.y)*.8f);
+    float4 down=rays.sample(linearSampler,uv+float2(0.f,texel.y)*.8f);
+    float4 lo=min(c0,min(min(left,right),min(up,down)));
+    float4 hi=max(c0,max(max(left,right),max(up,down)));
+    float3 c=c0.rgb;
+    // Shaded alpha encodes captured, escaping and disk-hit rays as 0, 1/2 and 1.
+    // Use it to select a reconstruction tangent, not to light the shadow.
+    if(hi.a-lo.a>.095f) {
+        float2 gradient=float2(right.a-left.a,down.a-up.a);
+        float strength=length(gradient);
+        if(strength>.045f) {
+            float2 tangent=float2(-gradient.y,gradient.x)*texel/strength;
+            // Filter diagonal stair steps; leave clean horizontal/vertical edges alone.
+            float diagonal=2.f*abs(gradient.x*gradient.y)/max(dot(gradient,gradient),.00001f);
+            if(diagonal>.16f) {
+                float3 a=rays.sample(linearSampler,uv-.82f*tangent).rgb;
+                float3 b=rays.sample(linearSampler,uv+.82f*tangent).rgb;
+                float3 along=clamp((a+b)*.5f,lo.rgb,hi.rgb);
+                c=mix(c,along,.58f*smoothstep(.16f,.82f,diagonal));
+            }
+        }
+    } else {
+        float3 local=(left.rgb+right.rgb+up.rgb+down.rgb)*.25f;
+        c=clamp(c+.16f*(c-local),lo.rgb,hi.rgb);
+    }
     float y=bhLuminance(c);
     // Compress peaks without flattening hues or clipping the Doppler-bright side.
     float displayed=1.18f*y/(1.f+1.18f*y);

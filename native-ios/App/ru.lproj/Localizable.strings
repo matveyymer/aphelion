@@ -908,3 +908,10 @@
 "easter.pulsar.body" = "Пульсар посылает импульс, когда его луч пересекает направление на наблюдателя. Скорость анимации условная.";
 "easter.close" = "Готово";
 "easter.source" = "Подробнее на NASA";
+
+"simulation.menu" = "Меню симуляций";
+"simulation.blackHole.settings" = "Настройки чёрной дыры";
+"simulation.blackHole.spin" = "Вращение (a*)";
+"simulation.blackHole.zoom" = "Приближение";
+"simulation.blackHole.resetCamera" = "Сбросить ракурс";
+"simulation.blackHole.gestures" = "На сцене можно приблизить щипком или двойным тапом, а перетаскиванием повернуть камеру.";

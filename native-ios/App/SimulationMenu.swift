@@ -25,11 +25,12 @@ enum SimulationChoice:String,CaseIterable,Identifiable {
 struct SimulationMenu:View {
     @AppStorage("simulation.choice") private var choice=SimulationChoice.blackHole
     @State private var info=false
+    @State private var blackHoleSettings=false
     var body:some View {
         NavigationStack {
             Group {
                 switch choice {
-                case .blackHole:KerrParametersView(showInfo:$info)
+                case .blackHole:KerrParametersView(showInfo:$info,showParameters:$blackHoleSettings)
                 case .bang:CosmicSceneView(kind:.bang,showInfo:$info)
                 case .galaxy:CosmicSceneView(kind:.galaxy,showInfo:$info)
                 case .milkyWay:CosmicSceneView(kind:.milkyWay,showInfo:$info)
@@ -42,20 +43,29 @@ struct SimulationMenu:View {
             .toolbar {
                 ToolbarItem(placement:.topBarLeading) {
                     Menu {
+                        if choice == .blackHole {
+                            Button("simulation.blackHole.settings",systemImage:"slider.horizontal.3") {
+                                blackHoleSettings=true
+                            }
+                            Divider()
+                        }
                         Picker("Выбрать симуляцию",selection:$choice) {
                             ForEach(SimulationChoice.allCases){item in
                                 Label(LocalizedStringKey(item.title),systemImage:item.symbol).tag(item)
                             }
                         }
                     }label:{Image(systemName:"ellipsis")}
-                    .accessibilityLabel(Text("Выбрать симуляцию"))
+                    .accessibilityLabel(Text("simulation.menu"))
                 }
                 ToolbarItem(placement:.topBarTrailing) {
                     Button{info=true}label:{Image(systemName:"info.circle")}
                         .accessibilityLabel(Text("О симуляции"))
                 }
             }
-            .onChange(of:choice){_,_ in info=false}
+            .onChange(of:choice){_,_ in
+                info=false
+                blackHoleSettings=false
+            }
         }
     }
 }
@@ -89,16 +99,36 @@ struct SimulationControls<Extra:View>:View {
 
 struct KerrParametersView: View {
     @Binding var showInfo:Bool
+    @Binding var showParameters:Bool
     @AppStorage(MapFrameMeter.settingKey) private var showFrameMeter=false
     @StateObject private var meter=MapFrameMeter()
     @State private var spin = 0.8
     @State private var kerr = false
-    @State private var yaw = 0.9
-    @State private var pitch = 0.31
-    @State private var distance = 26.0
+    @State private var yaw = KerrParametersView.homeYaw
+    @State private var pitch = KerrParametersView.homePitch
+    @State private var distance = KerrParametersView.homeDistance
     @State private var paused = false
     @State private var speed = 1.0
     @State private var revision=0
+    private static let homeYaw=0.9
+    private static let homePitch=0.31
+    private static let homeDistance=26.0
+    private static let distanceRange=8.0...100.0
+
+    private var magnification:Binding<Double> {
+        Binding(get:{Self.homeDistance/distance},set:{ value in
+            guard value.isFinite,value>0 else{return}
+            distance=Self.clampedDistance(Self.homeDistance/value)
+        })
+    }
+
+    private static func clampedDistance(_ value:Double)->Double {
+        min(distanceRange.upperBound,max(distanceRange.lowerBound,value))
+    }
+
+    private func resetCamera() {
+        yaw=Self.homeYaw;pitch=Self.homePitch;distance=Self.homeDistance
+    }
 
     private func orbit(_ delta: CGSize) {
         guard delta.width.isFinite,delta.height.isFinite else{return}
@@ -108,7 +138,7 @@ struct KerrParametersView: View {
 
     private func zoom(by factor: Double) {
         guard factor.isFinite,factor>0 else{return}
-        distance=min(100,max(8,distance/factor))
+        distance=Self.clampedDistance(distance/factor)
     }
 
     var body: some View {
@@ -121,33 +151,14 @@ struct KerrParametersView: View {
         }
         .ignoresSafeArea(.container,edges:.all)
         .safeAreaInset(edge:.bottom,spacing:0) {
-            SimulationControls(paused:$paused,speed:$speed,maxSpeed:3,reset:{
-                yaw=0.9;pitch=0.31;distance=26;revision+=1
-            }) {
-                HStack {
-                    Button { zoom(by:1/1.25) } label: { Image(systemName:"minus.magnifyingglass") }
-                        .accessibilityLabel(Text("Отдалить")).disabled(distance>=100)
-                    Spacer()
-                    Text((26/distance).formatted(.number.precision(.fractionLength(1)))+"×")
-                        .font(.caption.monospacedDigit())
-                    Spacer()
-                    Button { zoom(by:1.25) } label: { Image(systemName:"plus.magnifyingglass") }
-                        .accessibilityLabel(Text("Приблизить")).disabled(distance<=8)
-                }
-                .buttonStyle(.bordered)
+            SimulationControls(paused:$paused,speed:$speed,maxSpeed:3,reset:{revision+=1}) {
                 if showFrameMeter && !paused { MapFrameReadout(meter:meter) }
-                Picker("Модель",selection:$kerr) {
-                    Text("Шварцшильд").tag(false)
-                    Text("Керр").tag(true)
-                }.pickerStyle(.segmented)
-                if kerr {
-                    HStack {
-                        Text("a*").font(.caption)
-                        Slider(value:$spin,in:0...0.95)
-                        Text(spin,format:.number.precision(.fractionLength(2))).font(.caption.monospacedDigit())
-                    }
-                }
             }
+            .padding(.bottom,6)
+        }
+        .sheet(isPresented:$showParameters) {
+            parameterSheet
+                .presentationDetents([.medium,.large])
         }
         .sheet(isPresented:$showInfo){
             NavigationStack {
@@ -167,4 +178,53 @@ struct KerrParametersView: View {
             }.presentationDetents([.medium,.large])
         }
     }
+
+    private var parameterSheet:some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Модель",selection:$kerr) {
+                        Text("Шварцшильд").tag(false)
+                        Text("Керр").tag(true)
+                    }
+                    .pickerStyle(.inline)
+                    if kerr {
+                        VStack(alignment:.leading,spacing:6) {
+                            HStack {
+                                Text("simulation.blackHole.spin")
+                                Spacer()
+                                Text(spin,format:.number.precision(.fractionLength(2))).monospacedDigit()
+                            }
+                            Slider(value:$spin,in:0...0.95) {Text("simulation.blackHole.spin")}
+                        }
+                    }
+                }
+                Section {
+                    VStack(alignment:.leading,spacing:6) {
+                        HStack {
+                            Text("simulation.blackHole.zoom")
+                            Spacer()
+                            Text(magnification.wrappedValue.formatted(.number.precision(.fractionLength(2)))+"×")
+                                .monospacedDigit()
+                        }
+                        Slider(value:magnification,
+                               in:(Self.homeDistance/Self.distanceRange.upperBound)...(Self.homeDistance/Self.distanceRange.lowerBound)) {
+                            Text("simulation.blackHole.zoom")
+                        }
+                    }
+                    Button("simulation.blackHole.resetCamera",systemImage:"viewfinder",action:resetCamera)
+                } footer: {
+                    Text("simulation.blackHole.gestures")
+                }
+            }
+            .navigationTitle("simulation.blackHole.settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.confirmationAction) {
+                    Button("Готово"){showParameters=false}
+                }
+            }
+        }
+    }
+
 }

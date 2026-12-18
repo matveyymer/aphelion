@@ -923,3 +923,10 @@
 "easter.pulsar.body" = "We detect a pulsar’s pulse when its beam sweeps across our line of sight. The animation is illustrative.";
 "easter.close" = "Done";
 "easter.source" = "More from NASA";
+
+"simulation.menu" = "Simulation menu";
+"simulation.blackHole.settings" = "Black hole settings";
+"simulation.blackHole.spin" = "Spin (a*)";
+"simulation.blackHole.zoom" = "Zoom";
+"simulation.blackHole.resetCamera" = "Reset camera";
+"simulation.blackHole.gestures" = "Pinch or double-tap to zoom in the scene. Drag to rotate the camera.";

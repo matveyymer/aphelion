@@ -170,7 +170,9 @@ struct BlackHoleMetalView: UIViewRepresentable {
             let right = simd_normalize(SIMD3<Float>(-forward.z,0,forward.x))
             let up = simd_cross(right,forward)
             let k = Kerr.Parameters(spin:state.spin)
-            var u = Uniforms(viewport:SIMD4(Float(target.width),Float(target.height),0,0),
+            let focus=Float(BlackHoleRaySampling.focus(at:state.distance))
+            let aspect=Float(drawable.texture.width)/Float(drawable.texture.height)
+            var u = Uniforms(viewport:SIMD4(Float(target.width),Float(target.height),focus,aspect),
                              eye:SIMD4(eye,0),right:SIMD4(right,0),up:SIMD4(up,0),forward:SIMD4(forward,0),
                              options:SIMD4(Float(time),Float(tan(Double(0.4))),Float(k.a),Float(k.horizon)),
                              extra:SIMD4(Float(k.isco),0,0,0))
@@ -207,7 +209,7 @@ struct BlackHoleMetalView: UIViewRepresentable {
             color.endEncoding()
 
             guard let output = command.makeRenderCommandEncoder(descriptor:drawablePass) else { return }
-            var nativeSize = SIMD4(Float(drawable.texture.width),Float(drawable.texture.height),0,0)
+            var nativeSize = SIMD4(Float(drawable.texture.width),Float(drawable.texture.height),focus,0)
             output.setRenderPipelineState(composite)
             output.setFragmentTexture(target,index:0)
             output.setFragmentBytes(&nativeSize,length:MemoryLayout<SIMD4<Float>>.stride,index:0)
