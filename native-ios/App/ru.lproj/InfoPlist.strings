@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Aphelion показывает модели небесных тел поверх изображения с камеры.";
+"NSLocationWhenInUseUsageDescription" = "Aphelion использует твою геопозицию, чтобы вычислить, где на небе находятся объекты.";

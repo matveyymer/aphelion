@@ -1,0 +1,325 @@
+import SwiftUI
+import MetalKit
+import ImageIO
+
+// One GPU view for the entire map. Positions remain Double in the world model
+// and are projected on CPU before conversion to Float pixel coordinates.
+struct MapSurface {
+    let id: String
+    let point: CGPoint
+    let radius: CGFloat
+    let depth: Double
+    let input: SurfaceInput
+    let color: SIMD3<Float>
+}
+struct MapMetalView: UIViewRepresentable {
+    let frame: MapRenderFrame
+    let fps:Int
+    let textureLimit:Int
+    let hdrEnabled:Bool
+    let presentationMeter: MapFrameMeter?
+    var transparent=false
+
+    func makeCoordinator() -> Renderer { Renderer() }
+    func makeUIView(context: Context) -> MTKView {
+        let view = MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
+        view.colorPixelFormat = hdrEnabled ? .rgba16Float : .bgra8Unorm
+        if hdrEnabled,let layer=view.layer as? CAMetalLayer {
+            layer.colorspace=CGColorSpace(name:CGColorSpace.extendedLinearSRGB)
+            layer.wantsExtendedDynamicRangeContent=true
+        }
+        view.clearColor = MTLClearColorMake(0,0,0,transparent ? 0:1)
+        view.isOpaque = !transparent
+        view.backgroundColor = transparent ? .clear:.black
+        view.layer.isOpaque = !transparent
+        view.isUserInteractionEnabled = false
+        view.preferredFramesPerSecond = fps
+        view.framebufferOnly = true
+        context.coordinator.transparent=transparent
+        context.coordinator.configure(view)
+        view.delegate = context.coordinator
+        context.coordinator.frame=frame
+        context.coordinator.textureLimit=textureLimit
+        context.coordinator.setPresentationMeter(presentationMeter)
+        return view
+    }
+    func updateUIView(_ view: MTKView,context: Context) {
+        if view.preferredFramesPerSecond != fps {view.preferredFramesPerSecond=fps}
+        context.coordinator.frame=frame
+        context.coordinator.textureLimit=textureLimit
+        context.coordinator.setPresentationMeter(presentationMeter)
+    }
+    static func dismantleUIView(_ view: MTKView,coordinator: Renderer) {
+        view.isPaused = true;view.delegate = nil
+        coordinator.setPresentationMeter(nil)
+    }
+    final class Renderer: NSObject,MTKViewDelegate {
+        var frame:MapRenderFrame?
+        var textureLimit=2048
+        var transparent=false
+        private var device: MTLDevice?
+        private var queue: MTLCommandQueue?
+        private var pipeline: MTLRenderPipelineState?
+        private var stellarGlarePipeline: MTLRenderPipelineState?
+        private struct StellarGlareUniforms {
+            var geometry,spectral,optics:SIMD4<Float>
+        }
+        private var overlay: MapOverlayRenderer?
+        private var white: MTLTexture?
+        private var coarseCache: [String:MTLTexture] = [:]
+        private var cache: [String:MTLTexture] = [:]
+        private var order: [String] = []
+        private var missing = Set<String>()
+        private var cacheBytes=0
+        private struct IcyTier {
+            let width:Int
+            let pair:TextureStore.Pair
+        }
+        private var icyCoarse: [String:TextureStore.Pair] = [:]
+        private var icyFine: [String:IcyTier] = [:]
+        private var icyOrder: [String] = []
+        private var icyPending = Set<String>()
+        private var icyFailed = Set<String>()
+        private var icyRetry: [String:TimeInterval] = [:]
+        private var icyBytes=0
+        private let icyFineBudget=64*1024*1024
+        private var frameProbe=GPUFrameProbe()
+        private var presentationMeter: MapFrameMeter?
+        private var presentationToken: UInt64 = 0
+
+        func setPresentationMeter(_ meter: MapFrameMeter?) {
+            guard presentationMeter !== meter else { return }
+            _ = presentationMeter?.restart()
+            presentationMeter = meter
+            presentationToken = meter?.restart() ?? 0
+        }
+        private let cacheBudget=96*1024*1024
+
+        func configure(_ view: MTKView) {
+            guard let d = view.device,let library = d.makeDefaultLibrary() else { return }
+            device = d;queue = d.makeCommandQueue()
+            let desc = MTLRenderPipelineDescriptor()
+            desc.vertexFunction = library.makeFunction(name:"aphSurfaceVertex")
+            let usesEDR=view.colorPixelFormat == .rgba16Float
+            desc.fragmentFunction = library.makeFunction(name:usesEDR ? "aphSurfaceFragmentEDR":"aphSurfaceFragment")
+            desc.colorAttachments[0].pixelFormat = view.colorPixelFormat
+            pipeline = try? d.makeRenderPipelineState(descriptor:desc)
+            let glow=MTLRenderPipelineDescriptor()
+            glow.label="Bounded stellar camera glare"
+            glow.vertexFunction=desc.vertexFunction
+            glow.fragmentFunction=library.makeFunction(name:usesEDR ? "aphStellarGlareEDR":"aphStellarGlare")
+            if let attachment=glow.colorAttachments[0] {
+                attachment.pixelFormat=view.colorPixelFormat
+                attachment.isBlendingEnabled=true
+                attachment.sourceRGBBlendFactor = .one
+                attachment.destinationRGBBlendFactor = .one
+                attachment.sourceAlphaBlendFactor = .zero
+                attachment.destinationAlphaBlendFactor = .one
+            }
+            stellarGlarePipeline=try? d.makeRenderPipelineState(descriptor:glow)
+            overlay = MapOverlayRenderer(device:d,library:library,pixelFormat:view.colorPixelFormat)
+            let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:1,height:1,mipmapped:false)
+            td.usage = .shaderRead
+            white = d.makeTexture(descriptor:td)
+            let bytes: [UInt8] = [255,255,255,255]
+            bytes.withUnsafeBytes { p in
+                if let b = p.baseAddress { white?.replace(region:MTLRegionMake2D(0,0,1,1),mipmapLevel:0,withBytes:b,bytesPerRow:4) }
+            }
+        }
+        private func texture(_ id:String,radius:CGFloat)->MTLTexture? {
+            let requested=SurfaceTextureLOD.mapWidth(radiusPixels:Double(radius),maxWidth:textureLimit)
+            if let exact=texture(id,width:requested) {return exact}
+            // If a larger tier cannot load, keep the best resident lower tier
+            // rather than replacing the actual atlas with a procedural surface.
+            for width in SurfaceTextureLOD.fallbackWidths(below:requested) {
+                if width == SurfaceTextureLOD.coarseWidth,let retained=coarseCache[id] {return retained}
+                let key="\(id):\(width)"
+                if let retained=cache[key] {
+                    order.removeAll{$0==key};order.append(key)
+                    return retained
+                }
+            }
+            return requested > SurfaceTextureLOD.coarseWidth ? texture(id,width:SurfaceTextureLOD.coarseWidth):nil
+        }
+
+        private func texture(_ id:String,width requested:Int)->MTLTexture? {
+            let key="\(id):\(requested)"
+            if let t=coarseCache[id],requested==SurfaceTextureLOD.coarseWidth {return t}
+            if let t=cache[key] {order.removeAll{$0==key};order.append(key);return t}
+            guard !missing.contains(key),let device,
+                  let url=TextureStore.url(id:id),
+                  let t=TextureStore.make(device:device,url:url,maxSize:requested) else{missing.insert(key);return nil}
+            // Keep distant disks on the same atlas without evicting their small textures
+            // as the map moves. 32 maps at 128×64 RGBA8 + mips cost about 1.34 MiB.
+            if requested==SurfaceTextureLOD.coarseWidth && coarseCache.count<32 {
+                coarseCache[id]=t
+                return t
+            }
+            // Keep decoded detail levels inside the map's approximate memory budget.
+            let bytes=t.width*t.height*4*4/3
+            trimRegularCache(adding:bytes)
+            cache[key]=t;order.append(key);cacheBytes+=bytes
+            return t
+        }
+
+        private func trimRegularCache(adding bytes:Int) {
+            while !order.isEmpty && (cacheBytes+bytes+icyBytes>cacheBudget || order.count>=12) {
+                if let old=cache.removeValue(forKey:order.removeFirst()) {cacheBytes-=old.width*old.height*4*4/3}
+            }
+        }
+
+        private func icyTexture(_ id:String,radius:CGFloat,nativeWidth:Int,now:TimeInterval)->TextureStore.Pair? {
+            let cap=SurfaceTextureLOD.icyMapLimit(maxWidth:textureLimit,nativeWidth:nativeWidth)
+            if let resident=icyFine[id],resident.width>cap {
+                icyBytes-=resident.pair.estimatedBytes
+                icyFine.removeValue(forKey:id);icyOrder.removeAll{$0==id}
+            }
+            let resident=icyFine[id]
+            if resident != nil {
+                icyOrder.removeAll{$0==id};icyOrder.append(id)
+            }
+            let base=icyCoarse[id]
+            // Bootstrap with a cheap pair; later tiers can decode while the
+            // settled smaller pair remains visible. No new decode on downzoom.
+            guard let requested=SurfaceTextureLOD.icyRequestWidth(radiusPixels:Double(radius),maxWidth:textureLimit,
+                      nativeWidth:nativeWidth,hasCoarsePair:base != nil,loadedFineWidth:resident?.width)
+            else{return resident?.pair ?? base}
+            let key="\(id):\(requested)"
+            if !icyPending.contains(id), !icyFailed.contains(key),
+                now >= (icyRetry[id] ?? 0), let device {
+                icyPending.insert(id)
+                TextureStore.loadPair(id:id,device:device,width:requested) { [weak self] pair in
+                    guard let self else{return}
+                    self.icyPending.remove(id)
+                    guard let pair else{self.icyFailed.insert(key);return}
+                    self.storeIcyPair(id:id,nativeWidth:nativeWidth,width:requested,pair:pair)
+                }
+            }
+            return resident?.pair ?? base
+        }
+
+        private func storeIcyPair(id:String,nativeWidth:Int,width:Int,pair:TextureStore.Pair) {
+            if width == SurfaceTextureLOD.coarseWidth {icyCoarse[id]=pair;return}
+            guard width<=SurfaceTextureLOD.icyMapLimit(maxWidth:textureLimit,nativeWidth:nativeWidth) else{return}
+            if let old=icyFine.removeValue(forKey:id) {icyBytes-=old.pair.estimatedBytes}
+            icyOrder.removeAll{$0==id}
+            // Bound the extra residency. Retain the coarse coverage pair
+            // even on eviction, so distant bodies never switch to raw gaps.
+            while icyBytes+pair.estimatedBytes>icyFineBudget,!icyOrder.isEmpty {
+                let key=icyOrder.removeFirst()
+                if let old=icyFine.removeValue(forKey:key) {icyBytes-=old.pair.estimatedBytes}
+                // Prevent immediate re-decodes if two huge disks contend.
+                icyRetry[key]=ProcessInfo.processInfo.systemUptime+1.5
+            }
+            icyFine[id]=IcyTier(width:width,pair:pair);icyOrder.append(id)
+            icyBytes+=pair.estimatedBytes
+            trimRegularCache(adding:0)
+        }
+        func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
+        func draw(in view: MTKView) {
+            guard view.window != nil,let frame else { return }
+            guard let pipeline,let queue,let white,let drawable = view.currentDrawable,
+                  let pass = view.currentRenderPassDescriptor,let command = queue.makeCommandBuffer(),
+                  let encoder = command.makeRenderCommandEncoder(descriptor:pass) else { return }
+            let width = Int(drawable.texture.width),height = Int(drawable.texture.height)
+            let size=frame.projection.size
+            guard size.x>0,size.y>0,width>0,height>0 else {
+                encoder.endEncoding();command.commit();return
+            }
+            let usesEDR=view.colorPixelFormat == .rgba16Float
+            let screenHeadroom=view.window?.windowScene?.screen.currentEDRHeadroom ?? 1
+            var headroom=MapEDR.usableHeadroom(Double(screenHeadroom))
+            let now=ProcessInfo.processInfo.systemUptime
+            let sx=CGFloat(Double(width)/size.x),sy=CGFloat(Double(height)/size.y)
+            let full=MTLScissorRect(x:0,y:0,width:width,height:height)
+            encoder.setScissorRect(full)
+            overlay?.prepare(frame,width:width,height:height,traits:view.traitCollection)
+            if !transparent { overlay?.drawBackdrop(encoder) }
+            encoder.setRenderPipelineState(pipeline)
+            func screen(_ v: Vector) -> SIMD3<Float> {
+                let p=frame.projection.viewCoordinates(v)
+                return SIMD3(Float(p.x),Float(p.y),Float(p.z))
+            }
+            for s in frame.surfaces {
+                let r = s.radius*min(sx,sy),cx=s.point.x*sx,cy=s.point.y*sy
+                let pulsar = s.input.period>0
+                let geometry = SurfaceRenderGeometry.make(id:s.id,input:s.input,project:screen)
+                let halo: CGFloat = s.input.emissive && !s.input.usesAtlas ? 0.5 : 0
+                let isComet=s.input.procedural.x == ProceduralAppearance.Kind.comet.rawValue
+                let extentMultiplier:CGFloat
+                if isComet {extentMultiplier=CGFloat(CometAppearance.maximumExtent)}
+                else if pulsar {extentMultiplier=s.input.radio ? 6.5 : 2.2}
+                else if s.id == "saturn" {extentMultiplier=2.37}
+                else {extentMultiplier=CGFloat(geometry.shape.x)*(1+max(halo,CGFloat(geometry.atmosphere.w)))}
+                let kind=s.input.procedural.x
+                let glare=s.input.emissive && !pulsar
+                    ? StellarGlareStyle.strength(kind:kind,radius:Double(s.radius))*frame.tuning.value(.glow):0
+                let glareExtent=glare>0 && stellarGlarePipeline != nil
+                    ? CGFloat(StellarGlareStyle.extent(radius:Double(r),shortEdge:Double(min(width,height)),pointsToPixels:Double(min(sx,sy)),spread:frame.tuning.value(.glowSize))):0
+                let extent=max(r*extentMultiplier,glareExtent)+2
+                let x0=max(0,Int(floor(max(-1,cx-extent)))),y0=max(0,Int(floor(max(-1,cy-extent))))
+                let x1=min(width,Int(ceil(min(CGFloat(width)+1,cx+extent))))
+                let y1=min(height,Int(ceil(min(CGFloat(height)+1,cy+extent))))
+                guard x1>x0,y1>y0 else { continue }
+                let nativeWidth=TextureStore.pairedAtlasWidths[s.id]
+                let paired=nativeWidth.flatMap { s.input.usesAtlas ? icyTexture(s.id,radius:r,nativeWidth:$0,now:now):nil }
+                let tx = nativeWidth != nil ? paired?.albedo : (s.input.usesAtlas ? texture(s.id,radius:r):nil)
+                let hasEarthAtlas = s.id == "earth" && tx != nil
+                let clouds = hasEarthAtlas ? texture("clouds",radius:r) : nil
+                let night = hasEarthAtlas ? texture("earthnight",radius:r) : nil
+                let relief = paired?.relief
+                var procedural = s.input.procedural
+                if tx != nil { procedural.z = Float((clouds != nil ? 1:0) + (night != nil ? 2:0)) }
+                let pulse=s.input.pulsarFrame(at:now)
+                let a=pulse?.magneticAxis ?? s.input.axis
+                let axis = pulsar ? SIMD3<Float>(Float(a.x),Float(a.y),Float(a.z)) : screen(a)
+                var u = SurfaceShaderUniforms(axis:SIMD4(axis,pulse.map{Float($0.phase.x)} ?? s.input.projectedSpin(axis:axis,project:screen)),
+                    light:SIMD4(screen(s.input.light),s.input.emissive ? 1:0),
+                    color:SIMD4(s.input.tint ?? s.color,tx == nil ? 0:(relief == nil ? 1:2)),
+                    options:SIMD4(pulsar ? 1:0,s.input.radio ? 1:0,Float(r),s.id == "saturn" ? 1:0),
+                    viewport:SIMD4(Float(width),Float(height),Float(cx),Float(cy)),
+                    atmosphere:geometry.atmosphere,shape:geometry.shape,source:geometry.source,
+                    occluder0:geometry.occluders[0],occluder1:geometry.occluders[1],occluder2:geometry.occluders[2],occluder3:geometry.occluders[3],procedural:procedural,
+                    traits:s.input.renderTraits(fps:view.preferredFramesPerSecond),
+                    sourceTint:SIMD4(s.input.sourceTint,pulse.map { Float($0.phase.y) } ?? s.input.appearanceStyle),
+                    extraLight0:geometry.extraLight0,extraTint0:geometry.extraTint0,
+                    extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
+                    planetshine:geometry.planetshine,
+                    display:SIMD4(s.id == "io" ? 0.065 : 0,0,0,0),signature:s.input.signature)
+                encoder.setScissorRect(MTLScissorRect(x:x0,y:y0,width:x1-x0,height:y1-y0))
+                encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)
+                if usesEDR {
+                    encoder.setFragmentBytes(&headroom,length:MemoryLayout<Float>.stride,index:1)
+                }
+                encoder.setFragmentTexture(tx ?? white,index:0)
+                encoder.setFragmentTexture(relief ?? clouds ?? white,index:1)
+                encoder.setFragmentTexture(night ?? white,index:2)
+                encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+                if !transparent,let stellarGlarePipeline,glareExtent>r {
+                    let color=s.input.tint ?? s.color
+                    let neutral=SIMD3<Float>(repeating:max(color.x,max(color.y,color.z)))
+                    let spectral=neutral+Float(frame.tuning.value(.starColor))*(color-neutral)
+                    var glow=StellarGlareUniforms(geometry:SIMD4(Float(cx),Float(cy),Float(r),Float(glareExtent)),
+                                                   spectral:SIMD4(spectral,Float(glare)),
+                                                   optics:SIMD4(Float(frame.tuning.value(.rays)),0,0,0))
+                    encoder.setRenderPipelineState(stellarGlarePipeline)
+                    encoder.setFragmentBytes(&glow,length:MemoryLayout<StellarGlareUniforms>.stride,index:0)
+                    encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+                    encoder.setRenderPipelineState(pipeline)
+                }
+            }
+            encoder.setScissorRect(full)
+            overlay?.drawForeground(encoder)
+            encoder.endEncoding()
+            if let meter = presentationMeter {
+                let token = presentationToken
+                drawable.addPresentedHandler { [weak meter] shown in
+                    meter?.didPresent(at: shown.presentedTime, token: token)
+                }
+            }
+            command.present(drawable)
+            frameProbe.sample(command,tag:"map",start:now)
+            command.commit()
+        }
+    }
+}

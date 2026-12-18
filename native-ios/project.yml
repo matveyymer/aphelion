@@ -1,0 +1,104 @@
+name: AphelionNative
+options:
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  AphelionNative:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Core
+      - Shared
+      - path: ../ephemerides/de.json
+        buildPhase: resources
+      - path: ../ephemerides/moon.bin
+        buildPhase: resources
+      - path: ../ephemerides/spacecraft.json
+        buildPhase: resources
+      - path: Resources/catalog.json
+        buildPhase: resources
+      - path: Resources/body-evidence.json
+        buildPhase: resources
+      - path: Resources/Textures
+        type: folder
+        buildPhase: resources
+      - path: Resources/texture-manifest.json
+        buildPhase: resources
+      - path: Resources/TextureSources.md
+        buildPhase: resources
+    dependencies:
+      - target: AphelionWidgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.aphelion.sim.native
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "205.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        APHELION_SOURCE_COMMIT: ""
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Aphelion
+        CFBundleName: Aphelion
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AphelionSourceCommit: $(APHELION_SOURCE_COMMIT)
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        NSCameraUsageDescription: Aphelion uses the camera to place sky models over the live view.
+        NSLocationWhenInUseUsageDescription: Aphelion needs your location to calculate where objects appear in your sky.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.aphelion.sim.native
+            CFBundleURLSchemes: [aphelion-native]
+  AphelionWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+      - Core/EclipseCatalog.swift
+      - Core/SystemSurfaces.swift
+      - Core/PlanetWidgetOrbit.swift
+      - Core/OrbitalElements.swift
+      - Core/Ephemeris.swift
+      - Core/NBody.swift
+      - path: ../ephemerides/de.json
+        buildPhase: resources
+      - path: Resources/Textures/mercury.jpg
+        buildPhase: resources
+      - path: Resources/Textures/venus.jpg
+        buildPhase: resources
+      - path: Resources/Textures/earth.jpg
+        buildPhase: resources
+      - path: Resources/Textures/mars.jpg
+        buildPhase: resources
+      - path: Resources/Textures/jupiter.jpg
+        buildPhase: resources
+      - path: Resources/Textures/saturn.jpg
+        buildPhase: resources
+      - path: Resources/Textures/uranus.jpg
+        buildPhase: resources
+      - path: Resources/Textures/neptune.jpg
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.aphelion.sim.native.widgets
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+        SKIP_INSTALL: "YES"
+        MARKETING_VERSION: "205.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Aphelion
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

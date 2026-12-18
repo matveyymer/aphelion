@@ -1,0 +1,85 @@
+name: Aphelion Native iOS
+on:
+  push:
+    branches: [main]
+    paths: ['native-ios/**', 'ephemerides/**', '.github/workflows/native-swift.yml']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish unsigned native IPA as a GitHub release'
+        type: boolean
+        default: false
+jobs:
+  native:
+    runs-on: macos-latest
+    env:
+      APHELION_VERSION_BASE: "205"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set version in the v205 series
+        run: echo "APHELION_RELEASE_VERSION=$((APHELION_VERSION_BASE + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Test Swift physics
+        run: swift test --package-path native-ios -c release
+      - name: Validate native texture atlas
+        run: python3 native-ios/tools/validate_texture_atlas.py
+      - name: Prepare Icon Composer artwork
+        run: bash native-ios/prepare-icon.sh
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd native-ios
+          xcodegen generate
+          grep -F 'AppIcon.icon in Resources' AphelionNative.xcodeproj/project.pbxproj
+      - name: Build iPhone app
+        run: |
+          set -o pipefail
+          xcodebuild -project native-ios/AphelionNative.xcodeproj -scheme AphelionNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/NativeBuild" MARKETING_VERSION="${APHELION_RELEASE_VERSION}.0.0" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" APHELION_SOURCE_COMMIT="$GITHUB_SHA" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package unsigned IPA
+        run: |
+          APP="$RUNNER_TEMP/NativeBuild/Build/Products/Release-iphoneos/AphelionNative.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP/Info.plist" | grep -x AppIcon
+          test -s "$APP/Assets.car"
+          for retired in AppIconNight AppIconSaturn; do
+            if /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$retired" "$APP/Info.plist" >/dev/null 2>&1; then
+              echo "Unexpected retired alternate icon: $retired" >&2
+              exit 1
+            fi
+          done
+          echo "Verified compiled Icon Composer app icon"
+          python3 native-ios/tools/validate_texture_atlas.py --bundle "$APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP/Info.plist" | grep -x Aphelion
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "$GITHUB_RUN_NUMBER"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :AphelionSourceCommit' "$APP/Info.plist")" = "$GITHUB_SHA"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")"
+          test "$VERSION" = "${APHELION_RELEASE_VERSION}.0.0"
+          echo "Verified installed Aphelion version: $APHELION_RELEASE_VERSION (bundle $VERSION; CI build $GITHUB_RUN_NUMBER)"
+          cmp native-ios/Resources/body-evidence.json "$APP/body-evidence.json"
+          python3 native-ios/tools/verify_ios_surfaces.py "$APP"
+          cmp native-ios/App/body-gallery.json "$APP/body-gallery.json"
+          echo "Verified curated body gallery bundled in IPA"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$RUNNER_TEMP/NativeBuild/Build/Products/Release-iphoneos/AphelionNative.app" "$RUNNER_TEMP/ipa/Payload/AphelionNative.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$GITHUB_WORKSPACE/AphelionNative.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aphelion-Native-unsigned-IPA
+          path: AphelionNative.ipa
+          if-no-files-found: error
+
+  publish:
+    needs: native
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aphelion-Native-unsigned-IPA
+      - name: Publish optional native release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s AphelionNative.ipa
+          gh release create "native-$GITHUB_RUN_NUMBER" AphelionNative.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Aphelion Native $GITHUB_RUN_NUMBER" --notes "Unsigned IPA. Sign and install using your iOS sideloading tool."

@@ -1,0 +1,13 @@
+/node_modules/
+/android/
+/ios/
+/build/
+/src-tauri/target/
+
+# Свои треки — только локально, в репозиторий не загружаются (авторские права)
+/www/music/*.mp3
+/www/music/*.m4a
+/www/music/*.flac
+/www/music/*.wav
+/www/music/*.ogg
+/www/music/*.aac

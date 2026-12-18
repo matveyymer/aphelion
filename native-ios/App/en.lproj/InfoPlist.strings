@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Aphelion places sky models over the live camera view.";
+"NSLocationWhenInUseUsageDescription" = "Aphelion uses your location to calculate where objects appear in your sky.";

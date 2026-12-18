@@ -1,0 +1,643 @@
+{
+  "schema": 1,
+  "bodies": {
+    "bepi": [
+      {
+        "id": "bepi-1",
+        "kind": "hardware",
+        "titleRU": "Модули BepiColombo перед стартом",
+        "titleEN": "BepiColombo’s stacked modules before launch",
+        "credit": "ESA–C. Carreau · CC BY-SA 3.0 IGO",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2017/07/bepicolombo_spacecraft_stack/17057039-1-eng-GB/201384/image-thumb__201384__social_share/BepiColombo_spacecraft_stack.a5743bb1.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2017/07/BepiColombo_spacecraft_stack"
+      },
+      {
+        "id": "bepi-2",
+        "kind": "hardware",
+        "titleRU": "BepiColombo перед отправкой в космос",
+        "titleEN": "BepiColombo before departure",
+        "credit": "ESA–A. Le Floch · ESA Standard Licence",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2020/04/bepi_before_space/21924159-1-eng-GB/236656/image-thumb__236656__social_share/Bepi_before_space.8210036c.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2020/04/Bepi_before_space"
+      }
+    ],
+    "callisto": [
+      {
+        "id": "callisto-1",
+        "kind": "surface",
+        "titleRU": "Кратеры Каллисто",
+        "titleEN": "Callisto’s cratered terrain",
+        "credit": "NASA/JPL",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia02/pia02253/PIA02253.jpg?w=800&h=800&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/callisto/"
+      }
+    ],
+    "ceres": [
+      {
+        "id": "ceres-1",
+        "kind": "processed",
+        "titleRU": "Кратер Оккатор на снимках Dawn",
+        "titleEN": "Occator crater from Dawn",
+        "credit": "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA/PSI",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia20/pia20350/figures/PIA20350_fig1_thumb.jpg?w=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/occator-crater-and-ceres-brightest-spots/"
+      }
+    ],
+    "chandra": [
+      {
+        "id": "chandra-1",
+        "kind": "flight",
+        "titleRU": "Развёртывание обсерватории с шаттла",
+        "titleEN": "Shuttle deployment of the observatory",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/sts093-322-017.jpg",
+        "source": "https://www.nasa.gov/image-article/fifteen-years-ago-chandra-x-ray-observatory-deployed-by-space-shuttle-crew/"
+      },
+      {
+        "id": "chandra-2",
+        "kind": "flight",
+        "titleRU": "«Чандра» в грузовом отсеке перед отделением",
+        "titleEN": "Chandra before release from the shuttle bay",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/648700main_1999-07-23-2_full.jpg",
+        "source": "https://www.nasa.gov/image-article/july-23-1999-chandra-x-ray-observatory-awaits-deployment/"
+      }
+    ],
+    "charon": [
+      {
+        "id": "charon-1",
+        "kind": "processed",
+        "titleRU": "Харон в усиленных цветах",
+        "titleEN": "Charon in enhanced color",
+        "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia19/pia19968/PIA19968.jpg?w=1024&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/charon-in-enhanced-color/"
+      }
+    ],
+    "earth": [
+      {
+        "id": "earth-1",
+        "kind": "surface",
+        "titleRU": "Земля на снимке «Аполлона‑17»",
+        "titleEN": "Earth from Apollo 17",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/as17-148-22727_lrg_0.jpg",
+        "source": "https://www.nasa.gov/image-article/blue-marble-view-from-apollo-17/"
+      }
+    ],
+    "enceladus": [
+      {
+        "id": "enceladus-1",
+        "kind": "surface",
+        "titleRU": "Ледяной рельеф Энцелада",
+        "titleEN": "Enceladus’s icy terrain",
+        "credit": "NASA/JPL-Caltech/Space Science Institute",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia17/pia17204/PIA17204.jpg?w=510&h=510&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/enceladus-up-close/"
+      }
+    ],
+    "euclid": [
+      {
+        "id": "euclid-1",
+        "kind": "hardware",
+        "titleRU": "Телескоп Euclid перед стартом",
+        "titleEN": "Euclid before launch",
+        "credit": "ESA (work performed by ATG under contract to ESA) · CC BY-SA 3.0 IGO",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2023/05/euclid_spacecraft/24866491-7-eng-GB/264149/image-thumb__264149__social_share/Euclid_spacecraft.63373530.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2023/05/Euclid_spacecraft"
+      },
+      {
+        "id": "euclid-2",
+        "kind": "hardware",
+        "titleRU": "Euclid под головным обтекателем",
+        "titleEN": "Euclid inside the payload fairing",
+        "credit": "SpaceX (via ESA Standard Licence)",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2023/06/euclid_encapsulated_in_falcon_9_fairing2/24960589-1-eng-GB/266275/image-thumb__266275__social_share/Euclid_encapsulated_in_Falcon_9_fairing.056d82a9.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2023/06/Euclid_encapsulated_in_Falcon_9_fairing2"
+      }
+    ],
+    "europa": [
+      {
+        "id": "europa-1",
+        "kind": "surface",
+        "titleRU": "Ледяные трещины Европы",
+        "titleEN": "Fractures in Europa’s ice",
+        "credit": "NASA/JPL-Caltech",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia25/pia25498/PIA25498.jpg?w=400&h=400&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/europa-close-up/"
+      }
+    ],
+    "ganymede": [
+      {
+        "id": "ganymede-1",
+        "kind": "surface",
+        "titleRU": "Детали рельефа Ганимеда",
+        "titleEN": "Close-up views of Ganymede’s terrain",
+        "credit": "NASA/JPL",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia02/pia02282/PIA02282.jpg?w=467&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/ganymede-close-up-photos/"
+      }
+    ],
+    "hubble": [
+      {
+        "id": "hubble-1",
+        "kind": "flight",
+        "titleRU": "Телескоп после обслуживания шаттлом",
+        "titleEN": "Hubble after shuttle servicing",
+        "credit": "NASA",
+        "image": "https://science.nasa.gov/wp-content/uploads/2024/03/hubble-released-at-end-of-sm4.jpg",
+        "source": "https://science.nasa.gov/image-detail/hubble-released-at-end-of-sm4/"
+      },
+      {
+        "id": "hubble-2",
+        "kind": "flight",
+        "titleRU": "«Хаббл» у шаттла Atlantis",
+        "titleEN": "Hubble at Space Shuttle Atlantis",
+        "credit": "NASA",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/servicing-missions/sm4/STScI-01EVVGJWHR6J4STZRWG1MKNHRZ.tif?w=1024&h=680&fit=clip",
+        "source": "https://science.nasa.gov/asset/hubble/grappling-hubble-2009/"
+      }
+    ],
+    "io": [
+      {
+        "id": "io-1",
+        "kind": "processed",
+        "titleRU": "Цветные детали поверхности Ио",
+        "titleEN": "Color detail of Io’s surface",
+        "credit": "NASA/JPL/University of Arizona",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia01/pia01604/PIA01604.jpg?w=581&h=900&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/close-up-color-view-of-io/"
+      }
+    ],
+    "iss": [
+      {
+        "id": "iss-1",
+        "kind": "flight",
+        "titleRU": "МКС с корабля Crew Dragon",
+        "titleEN": "The ISS from Crew Dragon",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/iss066e081189.jpg",
+        "source": "https://www.nasa.gov/image-article/dragons-eye-view/"
+      },
+      {
+        "id": "iss-2",
+        "kind": "flight",
+        "titleRU": "Станция на фоне Земли",
+        "titleEN": "The station with Earth in the background",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/iss066e079893.jpg",
+        "source": "https://www.nasa.gov/image-article/station-pictured-from-spacex-crew-dragon-5/"
+      }
+    ],
+    "jupiter": [
+      {
+        "id": "jupiter-1",
+        "kind": "clouds",
+        "titleRU": "Облачные полосы в мозаике «Кассини»",
+        "titleEN": "Cassini mosaic of the cloud bands",
+        "credit": "NASA/JPL/Space Science Institute",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia04/pia04866/PIA04866.jpg?w=819&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/cassini-jupiter-portrait/"
+      }
+    ],
+    "jwst": [
+      {
+        "id": "jwst-1",
+        "kind": "hardware",
+        "titleRU": "Монтаж последнего сегмента зеркала",
+        "titleEN": "Installation of the last primary mirror segment",
+        "credit": "NASA, Chris Gunn (NASA)",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/webb/outreach/migrated/2016/STScI-01EVSZGAY7WNXQ9RRQCQ90WE2W.jpg?w=985&h=738&fit=clip",
+        "source": "https://science.nasa.gov/asset/webb/webbs-primary-mirror-gets-final-segment/"
+      },
+      {
+        "id": "jwst-2",
+        "kind": "hardware",
+        "titleRU": "Зеркало в чистой комнате",
+        "titleEN": "Webb’s mirror in the clean room",
+        "credit": "NASA/Chris Gunn",
+        "image": "https://science.nasa.gov/wp-content/uploads/2023/04/webb_4.jpg",
+        "source": "https://science.nasa.gov/image-detail/webb_4/"
+      }
+    ],
+    "mars": [
+      {
+        "id": "mars-1",
+        "kind": "surface",
+        "titleRU": "Первый цветной снимок Perseverance",
+        "titleEN": "Perseverance’s first color view",
+        "credit": "NASA/JPL-Caltech",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia24/pia24430/PIA24430.jpg?w=1024&h=768&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/perseverances-first-full-color-look-at-mars/"
+      }
+    ],
+    "mercury": [
+      {
+        "id": "mercury-1",
+        "kind": "processed",
+        "titleRU": "Мозаика снимков MESSENGER",
+        "titleEN": "MESSENGER global mosaic",
+        "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Smithsonian Institution/Carnegie Institution of Washington",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia12/pia12051/PIA12051.jpg?w=499&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/a-global-view-of-mercurys-surface/"
+      }
+    ],
+    "moon": [
+      {
+        "id": "moon-1",
+        "kind": "surface",
+        "titleRU": "Лунная поверхность и оборудование «Аполлона‑15»",
+        "titleEN": "The lunar surface and Apollo 15 equipment",
+        "credit": "NASA/JSC",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/lunar-science/2023/08/detail_as15-85-11471_orig.jpg?w=999&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/resource/apollo-15-mission-image-view-of-the-apollo-lunar-surface-experiments-package-alsep/"
+      }
+    ],
+    "mro": [
+      {
+        "id": "mro-1",
+        "kind": "hardware",
+        "titleRU": "MRO во время сборки",
+        "titleEN": "MRO during assembly",
+        "credit": "NASA/JPL/Lockheed Martin/Pat Corkery",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia06/pia06756/PIA06756.jpg?w=678&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/mars-reconnaissance-orbiter-taking-shape/"
+      },
+      {
+        "id": "mro-2",
+        "kind": "hardware",
+        "titleRU": "Аппарат в сборочном зале",
+        "titleEN": "The orbiter in the assembly bay",
+        "credit": "NASA/JPL/Lockheed Martin",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia07/pia07212/PIA07212.jpg?w=500&h=767&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/mars-reconnaissance-orbiter-in-high-bay/"
+      }
+    ],
+    "neptune": [
+      {
+        "id": "neptune-1",
+        "kind": "clouds",
+        "titleRU": "Облака Нептуна: усиленные цвета «Вояджера‑2»",
+        "titleEN": "Neptune’s clouds: enhanced Voyager 2 colours",
+        "credit": "NASA/JPL",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia00/pia00046/PIA00046.jpg?w=1000&h=1000&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/neptune-full-disk/"
+      }
+    ],
+    "newhorizons": [
+      {
+        "id": "newhorizons-1",
+        "kind": "hardware",
+        "titleRU": "New Horizons в чистой комнате",
+        "titleEN": "New Horizons in the clean room",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/05pd2411.jpg",
+        "source": "https://www.nasa.gov/image-article/new-horizons-spacecraft-clean-room-nasas-kennedy-space-center/"
+      },
+      {
+        "id": "newhorizons-2",
+        "kind": "launch",
+        "titleRU": "Старт New Horizons",
+        "titleEN": "New Horizons launch",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/new_horizons_launch.jpg",
+        "source": "https://www.nasa.gov/image-article/january-19-2006-new-horizons-launches-pluto/"
+      }
+    ],
+    "parker": [
+      {
+        "id": "parker-1",
+        "kind": "hardware",
+        "titleRU": "Тепловой экран Parker Solar Probe",
+        "titleEN": "Parker Solar Probe’s heat shield",
+        "credit": "NASA/Johns Hopkins University Applied Physics Laboratory",
+        "image": "https://www.nasa.gov/wp-content/uploads/2023/03/41411513760_f73452c628_o.jpg",
+        "source": "https://www.nasa.gov/image-article/heatshield-installed-parker-solar-probe/"
+      },
+      {
+        "id": "parker-2",
+        "kind": "hardware",
+        "titleRU": "Установка солнечных панелей",
+        "titleEN": "Solar array installation",
+        "credit": "NASA/Johns Hopkins University Applied Physics Laboratory",
+        "image": "https://science.nasa.gov/wp-content/uploads/2025/04/1-1024x683-1.webp",
+        "source": "https://science.nasa.gov/blogs/parker-solar-probe/2018/06/06/power-up-solar-arrays-installed-on-nasas-mission-to-touch-the-sun/"
+      }
+    ],
+    "pioneer10": [
+      {
+        "id": "pioneer10-1",
+        "kind": "launch",
+        "titleRU": "Старт «Пионера‑10»",
+        "titleEN": "Pioneer 10 launch",
+        "credit": "NASA",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/7/72402main_AC72-2143.jpg?w=819&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/resource/pioneer-10-launch/"
+      },
+      {
+        "id": "pioneer10-2",
+        "kind": "hardware",
+        "titleRU": "Сборка «Пионера‑10»",
+        "titleEN": "Pioneer 10 under construction",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2022/03/pioneer_10_launch_1_during_construction_dec_12_1971-1.jpg",
+        "source": "https://www.nasa.gov/history/50-years-ago-pioneer-10-launches-to-explore-jupiter/"
+      }
+    ],
+    "pioneer11": [
+      {
+        "id": "pioneer11-1",
+        "kind": "hardware",
+        "titleRU": "«Пионер‑11» перед запуском",
+        "titleEN": "Pioneer 11 before launch",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2019/12/pioneer_11_at_ksc_before_launch.jpg",
+        "source": "https://www.nasa.gov/history/45-years-ago-pioneer-11-explores-jupiter/"
+      },
+      {
+        "id": "pioneer11-2",
+        "kind": "launch",
+        "titleRU": "Старт «Пионера-11»",
+        "titleEN": "Launch of Pioneer 11",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2019/12/pioneer_11_launch_apr_5_1973_0.jpg",
+        "source": "https://www.nasa.gov/history/45-years-ago-pioneer-11-explores-jupiter/"
+      }
+    ],
+    "pluto": [
+      {
+        "id": "pluto-1",
+        "kind": "surface",
+        "titleRU": "Ледяная равнина Спутника на снимке New Horizons",
+        "titleEN": "Sputnik Planitia from New Horizons",
+        "credit": "NASA/JHUAPL/Southwest Research Institute",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia19/pia19714/PIA19714.jpg?w=1024&h=576&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/portion-of-plutos-sputnik-planum-sputnik-plain/"
+      }
+    ],
+    "rhea": [
+      {
+        "id": "rhea-1",
+        "kind": "surface",
+        "titleRU": "Ночная сторона в отражённом свете Сатурна",
+        "titleEN": "Rhea’s night side in Saturnshine",
+        "credit": "NASA/JPL/Space Science Institute",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia08/pia08986/PIA08986.jpg?w=512&h=512&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/rhea-in-saturnshine/"
+      }
+    ],
+    "roman": [
+      {
+        "id": "roman-1",
+        "kind": "hardware",
+        "titleRU": "Телескоп перед объединением модулей",
+        "titleEN": "The telescope before integration",
+        "credit": "NASA/Sophia Roberts and Scott Wiessinger",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/svs/a010000/a014900/a014961/Romans_Two_Halves_ready_for_Integration-00001_print.jpg?w=1024&h=576&fit=clip",
+        "source": "https://science.nasa.gov/svs/the-roman-space-telescope-just-before-integration-beauty-shots/"
+      },
+      {
+        "id": "roman-2",
+        "kind": "hardware",
+        "titleRU": "Собранный телескоп Роман",
+        "titleEN": "The assembled Roman Space Telescope",
+        "credit": "NASA",
+        "image": "https://www.nasa.gov/wp-content/uploads/2025/12/54963276156-ab4f24f068-o.jpg",
+        "source": "https://www.nasa.gov/image-article/nasas-nancy-grace-roman-space-telescope-completed/"
+      }
+    ],
+    "saturn": [
+      {
+        "id": "saturn-1",
+        "kind": "clouds",
+        "titleRU": "Сатурн и его кольца на мозаике «Кассини»",
+        "titleEN": "Cassini’s mosaic of Saturn and its rings",
+        "credit": "NASA/JPL/Space Science Institute",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia05/pia05389/jpeg/PIA05389.jpg?w=1024&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/saturn-in-color/"
+      }
+    ],
+    "soho": [
+      {
+        "id": "soho-1",
+        "kind": "hardware",
+        "titleRU": "SOHO перед запуском",
+        "titleEN": "SOHO ready for launch",
+        "credit": "ESA/Dieter Boch · ESA Standard Licence",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/1998/01/soho_ready_for_launch/9103903-5-eng-GB/14637/image-thumb__14637__social_share/Soho_ready_for_launch.9ef8068f.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/1998/01/Soho_ready_for_launch"
+      },
+      {
+        "id": "soho-2",
+        "kind": "launch",
+        "titleRU": "SOHO на ракете Atlas II-AS",
+        "titleEN": "SOHO aboard its Atlas II-AS launch vehicle",
+        "credit": "ESA / NASA · SOHO",
+        "image": "https://soho.nascom.nasa.gov/gallery/Spacecraft/large/PL95C-11589_prev.jpg",
+        "source": "https://soho.nascom.nasa.gov/gallery/Spacecraft/PL95C-11589.html"
+      }
+    ],
+    "tess": [
+      {
+        "id": "tess-1",
+        "kind": "hardware",
+        "titleRU": "Проверка раскрытия солнечных панелей",
+        "titleEN": "Solar array deployment test",
+        "credit": "NASA/Douglas Powell (Orbital ATK)",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/svs/a010000/a012700/a012749/TESS_SA_Deploy_Test_-_119_print.jpg?w=1024&h=680&fit=clip",
+        "source": "https://science.nasa.gov/svs/tess-solar-array-deployment-photos/"
+      },
+      {
+        "id": "tess-2",
+        "kind": "launch",
+        "titleRU": "Старт миссии TESS",
+        "titleEN": "Launch of the TESS mission",
+        "credit": "NASA / SpaceX",
+        "image": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a012900/a012933/Launch_Shots-00_13_51_28-Still002.jpg",
+        "source": "https://science.nasa.gov/svs/tess-launch-footage/"
+      }
+    ],
+    "tethys": [
+      {
+        "id": "tethys-1",
+        "kind": "surface",
+        "titleRU": "Тефия в отражённом свете Сатурна",
+        "titleEN": "Tethys illuminated by Saturnshine",
+        "credit": "NASA/JPL-Caltech/Space Science Institute",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia21/pia21342/PIA21342.jpg?w=1020&h=1020&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/saturn-lit-tethys/"
+      }
+    ],
+    "tiangong": [
+      {
+        "id": "tiangong-1",
+        "kind": "archive",
+        "titleRU": "Вид станции с корабля «Шэньчжоу‑16»",
+        "titleEN": "Space station seen from Shenzhou 16",
+        "credit": "China Manned Space Agency",
+        "source": "https://www.cmse.gov.cn/dmt/tj/tkyxz/202311/t20231127_54719.html"
+      },
+      {
+        "id": "tiangong-2",
+        "kind": "archive",
+        "titleRU": "Второй вид станции с «Шэньчжоу-16»",
+        "titleEN": "Another view of the station from Shenzhou-16",
+        "credit": "China Manned Space Agency",
+        "source": "https://www.cmse.gov.cn/dmt/tj/tkyxz/202311/t20231127_54720.html"
+      }
+    ],
+    "titan": [
+      {
+        "id": "titan-1",
+        "kind": "surface",
+        "titleRU": "Поверхность после посадки «Гюйгенса»",
+        "titleEN": "Surface after Huygens touchdown",
+        "credit": "NASA/JPL/ESA/University of Arizona",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia07/pia07232/PIA07232.jpg?w=546&h=693&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/first-color-view-of-titans-surface/"
+      },
+      {
+        "id": "titan-2",
+        "kind": "processed",
+        "titleRU": "Поверхность Титана в инфракрасном диапазоне",
+        "titleEN": "Titan’s surface in infrared",
+        "credit": "NASA/JPL/University of Arizona",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia06/pia06983/PIA06983.jpg?w=720&h=540&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/titans-complex-surface/"
+      }
+    ],
+    "triton": [
+      {
+        "id": "triton-1",
+        "kind": "surface",
+        "titleRU": "Тритон на снимках «Вояджера‑2»",
+        "titleEN": "Triton from Voyager 2",
+        "credit": "NASA/JPL",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia02/pia02208/PIA02208.jpg?w=935&h=772&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/triton/"
+      }
+    ],
+    "uranus": [
+      {
+        "id": "uranus-1",
+        "kind": "clouds",
+        "titleRU": "Уран: естественные цвета слева, условные справа",
+        "titleEN": "Uranus: natural colour on the left, false colour on the right",
+        "credit": "NASA/JPL",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia00/pia00032/PIA00032.jpg?w=1024&h=512&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/uranus-in-true-and-false-color/"
+      }
+    ],
+    "venus": [
+      {
+        "id": "venus-1",
+        "kind": "radar",
+        "titleRU": "Рельеф по радарным данным «Магеллана»",
+        "titleEN": "Terrain from Magellan radar data",
+        "credit": "NASA/JPL/USGS",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/i/a/0/PIA00159.jpg?w=1024&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/resource/hemispheric-view-of-venus/"
+      }
+    ],
+    "voyager1": [
+      {
+        "id": "voyager1-1",
+        "kind": "launch",
+        "titleRU": "Старт «Вояджера‑1»",
+        "titleEN": "Voyager 1 launch",
+        "credit": "NASA/JPL-Caltech/KSC",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia21/pia21746/PIA21746.jpg?w=809&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/voyager-1-launch/"
+      },
+      {
+        "id": "voyager1-2",
+        "kind": "launch",
+        "titleRU": "Другой ракурс старта «Вояджера‑1»",
+        "titleEN": "Another view of the Voyager 1 launch",
+        "credit": "NASA/KSC",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia17/pia17464/PIA17464.jpg?w=803&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/voyager-1-launch-1977/"
+      }
+    ],
+    "voyager2": [
+      {
+        "id": "voyager2-1",
+        "kind": "launch",
+        "titleRU": "Старт «Вояджера‑2»",
+        "titleEN": "Voyager 2 launch",
+        "credit": "NASA/JPL",
+        "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia01/pia01480/PIA01480.jpg?w=688&h=1024&fit=clip",
+        "source": "https://science.nasa.gov/photojournal/voyager-2-launch/"
+      },
+      {
+        "id": "voyager2-2",
+        "kind": "hardware",
+        "titleRU": "Испытания аппарата перед запуском",
+        "titleEN": "Prelaunch spacecraft testing",
+        "credit": "NASA/JPL-Caltech",
+        "image": "https://science.nasa.gov/wp-content/uploads/2024/04/pia21736.jpg",
+        "source": "https://science.nasa.gov/image-detail/pia21736/"
+      }
+    ],
+    "europaclipper": [
+      {
+        "id": "official",
+        "kind": "archive",
+        "titleRU": "Официальная страница миссии",
+        "titleEN": "Official mission site",
+        "credit": "NASA",
+        "source": "https://science.nasa.gov/mission/europa-clipper/"
+      }
+    ],
+    "psychecraft": [
+      {
+        "id": "official",
+        "kind": "archive",
+        "titleRU": "Официальная страница миссии",
+        "titleEN": "Official mission site",
+        "credit": "NASA",
+        "source": "https://science.nasa.gov/mission/psyche/"
+      }
+    ],
+    "lucy": [
+      {
+        "id": "official",
+        "kind": "archive",
+        "titleRU": "Официальная страница миссии",
+        "titleEN": "Official mission site",
+        "credit": "NASA",
+        "source": "https://science.nasa.gov/mission/lucy/"
+      }
+    ],
+    "juice": [
+      {
+        "id": "official",
+        "kind": "archive",
+        "titleRU": "Официальная страница миссии",
+        "titleEN": "Official mission site",
+        "credit": "ESA",
+        "source": "https://www.esa.int/Science_Exploration/Space_Science/Juice"
+      }
+    ],
+    "cheops": [
+      {
+        "id": "official",
+        "kind": "archive",
+        "titleRU": "Официальная страница миссии",
+        "titleEN": "Official mission site",
+        "credit": "ESA",
+        "source": "https://www.esa.int/ESA_Multimedia/Videos/2018/11/The_orbit_of_Cheops"
+      }
+    ],
+    "xmmnewton": [
+      {
+        "id": "official",
+        "kind": "archive",
+        "titleRU": "Официальная страница миссии",
+        "titleEN": "Official mission site",
+        "credit": "ESA",
+        "source": "https://www.esa.int/articles/about-us/directorates/science/xmm-newton/xmm-newton-factsheet"
+      }
+    ]
+  }
+}

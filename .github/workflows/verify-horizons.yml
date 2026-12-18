@@ -1,0 +1,25 @@
+name: Independent Horizons verification
+on:
+  push:
+    branches: [main]
+    paths: ['tools/verify-horizons.mjs','tools/fetch-ephemeris.mjs','ephemerides/de.json','ephemerides/horizons.json','.github/workflows/verify-horizons.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare fresh JPL vectors
+        run: node tools/verify-horizons.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Horizons-verification
+          path: horizons-verification.json
+          if-no-files-found: warn

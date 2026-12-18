@@ -1,0 +1,114 @@
+import Foundation
+
+enum MapCameraEase {
+    /// Zero velocity and acceleration at both ends, no stops in the middle.
+    static func value(_ progress:Double)->Double {
+        let t=max(0,min(1,progress))
+        return t*t*t*(10+t*(-15+6*t))
+    }
+}
+
+/// Short moves preserve the surrounding view. Long flights deliberately
+/// show the wider area before translating, then approach the target.
+struct MapCameraFlight {
+    struct Pose {
+        let center:Vector
+        let scale:Double
+        let pan:SIMD2<Double>
+    }
+
+    enum Mode:Equatable { case nearby,distant }
+
+    let start:Pose
+    let goal,duration:Double
+    let mode:Mode
+    let retreatTime,travelTime,approachTime:Double
+    private let fromLog,toLog,wideLog:Double
+
+    init(start:Pose,target:Vector,goal:Double,viewport:SIMD2<Double> = SIMD2(390,760),side:Bool=false) {
+        self.start=start;self.goal=goal
+        let a=log(start.scale),b=log(goal)
+        fromLog=a;toLog=b
+        let delta=target-start.center
+        let worldOffset=SIMD2(delta.x,-(side ? delta.z:delta.y))+start.pan/start.scale
+        let horizontal=max(24,viewport.x/2-28)
+        let vertical=max(24,viewport.y/2-52)
+        let screenExtent=max(abs(worldOffset.x)*start.scale/horizontal,abs(worldOffset.y)*start.scale/vertical)
+        if screenExtent<=1 {
+            mode = .nearby
+            wideLog=a
+            retreatTime=0;travelTime=0;approachTime=0
+            duration=min(1.74,max(0.72,0.78+0.16*abs(a-b)/log(10.0)+0.24*screenExtent))
+        } else {
+            mode = .distant
+            let fit=start.scale*(0.72/screenExtent)
+            let wide=min(a,b,log(fit))
+            wideLog=wide
+            let retreatOrders=(a-wide)/log(10.0)
+            let approachOrders=(b-wide)/log(10.0)
+            let out=retreatOrders>1e-5 ? min(1.85,0.46+0.25*retreatOrders):0
+            let across=0.84
+            let inward=approachOrders>1e-5 ? min(1.80,0.46+0.24*approachOrders):0
+            retreatTime=out;travelTime=across;approachTime=inward
+            duration=out+across+inward
+        }
+    }
+
+    func pose(progress t:Double,target:Vector)->Pose {
+        guard t>0 else{return start}
+        if t>=1 {return Pose(center:target,scale:goal,pan:.zero)}
+        let level,travel:Double
+        if mode == .nearby {
+            if toLog-fromLog>log(4.0) {
+                // For a large close-up, glide onto the object before most of
+                // the zoom. The two motions overlap slightly, without a snap.
+                travel=MapCameraEase.value(t/0.60)
+                level=fromLog+(toLog-fromLog)*MapCameraEase.value((t-0.36)/0.64)
+            } else {
+                travel=MapCameraEase.value(t)
+                level=fromLog+(toLog-fromLog)*travel
+            }
+        } else {
+            let elapsed=t*duration
+            if elapsed<retreatTime {
+                travel=0
+                level=fromLog+(wideLog-fromLog)*MapCameraEase.value(elapsed/retreatTime)
+            } else if elapsed<retreatTime+travelTime {
+                travel=MapCameraEase.value((elapsed-retreatTime)/travelTime)
+                level=wideLog
+            } else {
+                travel=1
+                let ratio=approachTime>0 ? (elapsed-retreatTime-travelTime)/approachTime:1
+                level=wideLog+(toLog-wideLog)*MapCameraEase.value(ratio)
+            }
+        }
+        let scale=exp(level)
+        return Pose(center:start.center+(target-start.center)*travel,
+                    scale:scale,pan:start.pan*(scale/start.scale*(1-travel)))
+    }
+}
+
+struct MapPointZoom {
+    let scale,targetScale:Double
+    let pan,anchor:SIMD2<Double>
+
+    func pose(progress:Double)->(scale:Double,pan:SIMD2<Double>) {
+        if progress<=0 {return (scale,pan)}
+        let next=progress>=1 ? targetScale : scale*exp(log(targetScale/scale)*MapCameraEase.value(progress))
+        return (next,anchor-(anchor-pan)*(next/scale))
+    }
+}
+
+enum MapLabelPlacement {
+    /// A caption may move above a disk if the bottom is clipped. If neither
+    /// side has room, the navigation title already names the selected object.
+    static func verticalCenter(bodyY:Double,radius:Double,viewportHeight:Double)->Double? {
+        guard bodyY.isFinite,radius.isFinite,viewportHeight.isFinite,radius>=0 else{return nil}
+        let gap=max(4,radius)+13
+        let below=bodyY+gap,above=bodyY-gap
+        let margin=10.0
+        if below>=margin && below<=viewportHeight-margin {return below}
+        if above>=margin && above<=viewportHeight-margin {return above}
+        return nil
+    }
+}

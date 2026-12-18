@@ -1,0 +1,56 @@
+import SwiftUI
+
+/// Native search is confined to the overlay; the main tabs never inherit its search field.
+struct CatalogSearchSheet:View {
+    let objects:[Catalog.Body]
+    let choose:(Catalog.Body)->Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var query=""
+    @State private var searchPresented=true
+    private let categories=["planet","dwarf","moon","star","exo","comet","craft","scope","meteor"]
+    private let names=["Планеты","Карликовые планеты","Спутники","Звёзды","Экзопланеты","Кометы","Аппараты","Телескопы","Метеоры"]
+
+    var body:some View {
+        let term=query.trimmingCharacters(in:.whitespacesAndNewlines)
+        let matches=objects.filter {
+            term.isEmpty || $0.name.localizedCaseInsensitiveContains(term) || $0.id.localizedCaseInsensitiveContains(term)
+        }
+        let grouped=Dictionary(grouping:matches,by:{ $0.category })
+        NavigationStack {
+            List {
+                ForEach(categories.indices,id:\.self) { i in
+                    if let entries=grouped[categories[i]],!entries.isEmpty {
+                        Section(LocalizedStringKey(names[i])) {
+                            ForEach(entries) { body in
+                                Button {
+                                    choose(body)
+                                } label: {
+                                    VStack(alignment:.leading,spacing:3) {
+                                        Text(LocalizedStringKey(body.name)).foregroundStyle(.primary)
+                                        if let type=body.type {
+                                            Text(LocalizedStringKey(type)).font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .overlay {
+                if matches.isEmpty,!term.isEmpty { ContentUnavailableView.search(text:term) }
+            }
+            .searchable(text:$query,isPresented:$searchPresented,prompt:"Небесное тело")
+            .navigationTitle("Поиск").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !searchPresented {
+                    ToolbarItem(placement:.confirmationAction) { Button("Готово") { dismiss() } }
+                }
+            }
+            .onChange(of:searchPresented) { wasActive,isActive in
+                if wasActive && !isActive { dismiss() }
+            }
+        }
+    }
+}

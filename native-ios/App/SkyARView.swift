@@ -1,0 +1,458 @@
+import ARKit
+import AVFoundation
+import CoreLocation
+import SceneKit
+import SwiftUI
+import UIKit
+import simd
+
+@MainActor private final class SkyARSession: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
+    enum Status: Equatable { case starting, unsupported, cameraDenied, locationDenied, cameraReady }
+    @Published private(set) var status: Status = .starting
+    @Published private(set) var observer: CLLocation?
+    private let location = CLLocationManager()
+    weak var view: ARSCNView?
+    private var enabled = false
+    private var running = false
+
+    override init() {
+        super.init()
+        location.delegate=self
+        location.desiredAccuracy=kCLLocationAccuracyKilometer
+    }
+
+    func start() async {
+        guard AROrientationTrackingConfiguration.isSupported else {status = .unsupported;return}
+        let cameraAllowed: Bool
+        switch AVCaptureDevice.authorizationStatus(for:.video) {
+        case .authorized: cameraAllowed=true
+        case .notDetermined: cameraAllowed=await AVCaptureDevice.requestAccess(for:.video)
+        default: cameraAllowed=false
+        }
+        guard !Task.isCancelled else {return}
+        guard cameraAllowed else {status = .cameraDenied;return}
+        enabled=true
+        updateAuthorization()
+    }
+
+    private func updateAuthorization() {
+        guard enabled else {return}
+        switch location.authorizationStatus {
+        case .authorizedAlways,.authorizedWhenInUse:
+            location.startUpdatingLocation()
+            status = .cameraReady
+            runIfReady()
+        case .notDetermined:
+            location.requestWhenInUseAuthorization()
+        default:
+            status = .locationDenied
+            observer=nil
+            pause()
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {updateAuthorization()}
+    func locationManager(_ manager: CLLocationManager,didUpdateLocations values: [CLLocation]) {
+        guard enabled,let fix=values.last,fix.horizontalAccuracy>=0 else {return}
+        observer=fix
+    }
+    func locationManager(_ manager: CLLocationManager,didFailWithError error: Error) {
+        if (error as? CLError)?.code == .denied {updateAuthorization()}
+    }
+
+    func attach(_ view: ARSCNView) {self.view=view;runIfReady()}
+    func runIfReady() {
+        guard enabled,status == .cameraReady,!running,let view else {return}
+        let configuration=AROrientationTrackingConfiguration()
+        configuration.worldAlignment = .gravityAndHeading
+        configuration.isLightEstimationEnabled=false
+        view.session.run(configuration,options:[.resetTracking,.removeExistingAnchors])
+        running=true
+    }
+    func pause() {
+        view?.session.pause()
+        running=false
+    }
+    func stop() {
+        enabled=false
+        location.stopUpdatingLocation()
+        observer=nil
+        pause()
+    }
+}
+
+@MainActor private struct SkyARCameraFeed: UIViewRepresentable {
+    let session: SkyARSession
+    func makeUIView(context: Context) -> ARSCNView {
+        let view=ARSCNView(frame:.zero,options:nil)
+        view.scene=SCNScene()
+        view.isUserInteractionEnabled=false
+        session.attach(view)
+        return view
+    }
+    func updateUIView(_ view: ARSCNView,context: Context) {}
+    static func dismantleUIView(_ view: ARSCNView,coordinator: ()) {view.session.pause()}
+}
+
+@MainActor struct SkyARView: View {
+    @ObservedObject var model: SolarModel
+    @StateObject private var camera=SkyARSession()
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
+    @Environment(\.locale) private var locale
+    @AppStorage("graphics.labels") private var labels=true
+    @AppStorage("graphics.textureLimit") private var textureLimit=2048
+    @State private var sky: (day: Double, positions: [String:Vector])?
+    @State private var details: Catalog.Body?
+    @State private var focus:Target?
+    @State private var alignTarget:Target?
+    @State private var alignment:SkyARAlignment?
+    @State private var alignmentFailed=false
+    @State private var calculationFailed=false
+
+    struct Target {
+        let body:Catalog.Body
+        let title:String
+        let surface:MapSurface
+    }
+    private struct Presentation {
+        let frame:MapRenderFrame
+        var targets:[Target]=[]
+        var message:LocalizedStringKey?=nil
+        var heading:Double?=nil
+        var expectedRay:Vector?=nil
+        var screenToCamera:simd_float4x4?=nil
+        var cameraToWorld:simd_float4x4?=nil
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Color.black
+                SkyARCameraFeed(session:camera)
+                if camera.status == .cameraReady {
+                    TimelineView(.animation(minimumInterval:1.0/30,paused:phase != .active || focus != nil)) { timeline in
+                        let skyFrame=render(size:proxy.size,utc:timeline.date)
+                        skyOverlay(skyFrame,size:proxy.size)
+                            .opacity(focus == nil ? 1:0)
+                            .allowsHitTesting(focus == nil)
+                    }
+                    if let focus {
+                        SkyARFocusPane(target:focus,size:proxy.size,onBack:{self.focus=nil},
+                                       onDetails:{details=focus.body},onAlign:{
+                            alignTarget=focus
+                            alignmentFailed=false
+                            self.focus=nil
+                        })
+                        .id(focus.body.id)
+                        .zIndex(2)
+                    }
+                } else {
+                    permissionMessage
+                }
+            }.clipped()
+        }
+        .sheet(item:$details) { body in BodyDetails(object:body,model:model) }
+        .task { await camera.start() }
+        .task(id:camera.status == .cameraReady) {
+            guard camera.status == .cameraReady else {return}
+            while !Task.isCancelled {
+                let utc=Date()
+                guard let build=SolarModel.builder(day:AstronomicalTime.tdbDays(utc)) else {
+                    calculationFailed=true;return
+                }
+                do {
+                    let current=try await Task.detached(priority:.utility,operation:build).value
+                    guard !Task.isCancelled else {return}
+                    sky=(current.day,current.positions)
+                    calculationFailed=false
+                } catch {
+                    calculationFailed=sky == nil
+                }
+                do {try await Task.sleep(for:.seconds(60))} catch {return}
+            }
+        }
+        .onChange(of:phase) { _,state in
+            if state == .active {
+                if camera.status == .cameraDenied {Task {await camera.start()}}
+                else {camera.runIfReady()}
+            }
+            else if state == .background {camera.pause();alignment=nil;alignTarget=nil}
+        }
+        .onDisappear {camera.stop()}
+    }
+
+    @ViewBuilder private var permissionMessage: some View {
+        switch camera.status {
+        case .starting: ProgressView("skyAR.starting")
+        case .unsupported: Text("skyAR.unsupported")
+        case .cameraDenied,.locationDenied:
+            VStack(spacing:12) {
+                Text(camera.status == .cameraDenied ? LocalizedStringKey("skyAR.cameraDenied") : "skyAR.locationDenied")
+                Button("skyAR.settings") {
+                    if let url=URL(string:UIApplication.openSettingsURLString) {openURL(url)}
+                }.buttonStyle(.bordered)
+            }.multilineTextAlignment(.center).padding()
+        case .cameraReady: EmptyView()
+        }
+    }
+
+    @ViewBuilder private func skyOverlay(_ sky:Presentation,size:CGSize)->some View {
+        ZStack {
+            MapMetalView(frame:sky.frame,fps:30,textureLimit:textureLimit,hdrEnabled:false,
+                         presentationMeter:nil,transparent:true)
+                .allowsHitTesting(false)
+            if alignTarget != nil {
+                Color.clear.contentShape(Rectangle()).gesture(SpatialTapGesture().onEnded { tap in
+                    align(at:tap.location,in:size,sky:sky)
+                })
+            } else {
+                ForEach(sky.targets,id:\.body.id) { target in
+                    // A real Button above Metal gives a reliable hit target, without a drawn reticle.
+                    let diameter=max(44,2*target.surface.radius+12)
+                    Button {
+                        NativeHaptics.selection()
+                        focus=target
+                    } label: {
+                        Color.clear.frame(width:diameter,height:diameter).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim:target.title))
+                    .position(target.surface.point)
+                }
+            }
+            if labels && alignTarget == nil {
+                ForEach(labelLayout(targets:sky.targets,size:size),id:\.id) { label in
+                    Text(verbatim:label.title).font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white).lineLimit(1).truncationMode(.tail)
+                        .padding(.horizontal,6).padding(.vertical,2)
+                        .background(.black.opacity(0.48),in:Capsule())
+                        .frame(maxWidth:135)
+                        .position(label.point)
+                        .accessibilityHidden(true)
+                }
+                .allowsHitTesting(false)
+            }
+            if let heading=sky.heading {
+                SkyARCompass(heading:heading).position(x:size.width/2,y:119)
+                    .allowsHitTesting(false)
+            }
+            if let alignTarget {
+                VStack(spacing:7) {
+                    Text(alignmentFailed ? String(localized:"skyAR.alignFailed") :
+                         String(format:String(localized:"skyAR.alignInstruction"),alignTarget.title))
+                        .font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
+                    Button("skyAR.cancelAlign") {self.alignTarget=nil;alignmentFailed=false}
+                        .font(.footnote)
+                }
+                .padding(10).background(.regularMaterial,in:RoundedRectangle(cornerRadius:16))
+                .frame(maxWidth:min(size.width-20,340))
+                .position(x:size.width/2,y:size.height-158)
+            } else if let message=sky.message {
+                Text(message).font(.footnote.weight(.medium))
+                    .padding(8).background(.regularMaterial,in:Capsule())
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private struct LabelSpot {let id,title:String;let point:CGPoint}
+    private func labelLayout(targets:[Target],size:CGSize)->[LabelSpot] {
+        var occupied:[CGRect]=[]
+        var spots:[LabelSpot]=[]
+        for target in targets {
+            let s=target.surface
+            let width=min(135,max(38,CGFloat(target.title.count)*6.3+12))
+            let x=min(max(s.point.x,width/2+8),size.width-width/2-8)
+            let offset=s.radius+15
+            for y in [s.point.y+offset,s.point.y-offset] {
+                let rect=CGRect(x:x-width/2,y:y-10,width:width,height:20)
+                guard rect.minY>139,rect.maxY<size.height-122,
+                      !occupied.contains(where:{$0.intersects(rect.insetBy(dx:-2,dy:-2))}),
+                      !targets.contains(where:{other in
+                          guard other.body.id != target.body.id else{return false}
+                          let p=other.surface.point,r=other.surface.radius+2
+                          return rect.intersects(CGRect(x:p.x-r,y:p.y-r,width:2*r,height:2*r))
+                      }) else {continue}
+                spots.append(LabelSpot(id:target.body.id,title:target.title,point:CGPoint(x:x,y:y)))
+                occupied.append(rect)
+                break
+            }
+        }
+        return spots
+    }
+
+    private func align(at point:CGPoint,in size:CGSize,sky:Presentation) {
+        guard size.width>0,size.height>0,let expected=sky.expectedRay,
+              let inverse=sky.screenToCamera,let pose=sky.cameraToWorld else{alignmentFailed=true;return}
+        let ndc=SIMD4(Float(point.x/size.width*2-1),Float(1-point.y/size.height*2),Float(0.5),Float(1))
+        let p=inverse*ndc
+        guard abs(p.w)>1e-7 else {alignmentFailed=true;return}
+        let world=pose*SIMD4(p.x/p.w,p.y/p.w,p.z/p.w,0)
+        guard let correction=SkyARAlignment(expected:expected,observed:Vector(Double(world.x),Double(world.y),Double(world.z)))
+        else {alignmentFailed=true;return}
+        alignment=correction
+        alignTarget=nil;alignmentFailed=false
+        NativeHaptics.selection()
+    }
+
+    private func distance(_ a:CGPoint,_ b:CGPoint)->CGFloat {hypot(a.x-b.x,a.y-b.y)}
+
+    private func render(size: CGSize,utc: Date) -> Presentation {
+        var projection=MapProjection(origin:Vector(0,0,0),size:SIMD2(Double(size.width),Double(size.height)),
+                                     center:SIMD2(Double(size.width)/2,Double(size.height)/2),scale:1,side:false)
+        func empty(_ message:LocalizedStringKey)->Presentation {
+            Presentation(frame:MapRenderFrame(projection:projection,orbits:[],belts:[],surfaces:[],markers:[],captions:[]),
+                         message:message)
+        }
+        guard let observer=camera.observer else {return empty("skyAR.waitingLocation")}
+        guard let sky,let earth=sky.positions["earth"] else {
+            return empty(calculationFailed ? "skyAR.ephemerisFailed" : "skyAR.calculating")
+        }
+        guard let view=camera.view, let frame=view.session.currentFrame,size.width>0,size.height>0 else {
+            return empty("skyAR.waitingCamera")
+        }
+        let trackingMessage: LocalizedStringKey?
+        switch frame.camera.trackingState {
+        case .normal: trackingMessage=nil
+        case .limited(.insufficientFeatures): trackingMessage="skyAR.trackingLimited"
+        default: return empty("skyAR.waitingCamera")
+        }
+        let location=observer.coordinate
+        let horizontal=SkyARFrame(latitude:location.latitude,longitude:location.longitude,
+                                  altitudeMeters:observer.verticalAccuracy>=0 ? observer.altitude:0,utc:utc)
+        let observedOrientation=view.window?.windowScene?.interfaceOrientation ?? .unknown
+        let orientation=observedOrientation == .unknown ? .portrait : observedOrientation
+        let pose=simd_inverse(frame.camera.viewMatrix(for:orientation))
+        func world(_ v: SIMD4<Float>)->Vector {Vector(Double(v.x),Double(v.y),Double(v.z))}
+        func correctedBasis(_ v:SIMD4<Float>)->Vector {
+            let raw=world(v)
+            return horizontal.ecliptic(alignment?.inverse(raw) ?? raw)
+        }
+        projection.eventView=EventViewingBasis(right:correctedBasis(pose.columns.0),
+                                               up:correctedBasis(pose.columns.1),
+                                               towardViewer:correctedBasis(pose.columns.2))
+        let t=pose.columns.3
+        let eye=SIMD3(t.x,t.y,t.z)
+        let back=world(pose.columns.2)
+        let sunHeight=sky.positions["sun"].flatMap {horizontal.direction(to:$0,fromEarth:earth)}?.y ?? 0
+        let night=sunHeight < -0.104528 // Sun below civil twilight.
+        let ordered=SkyARFrame.planets + (night ? SkyARFrame.brightStars:[])
+        let bodies=Dictionary(uniqueKeysWithValues:model.objects.map{($0.id,$0)})
+        let language=locale.language.languageCode?.identifier ?? "ru"
+        let bundle=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
+        var surfaces:[MapSurface]=[],targets:[Target]=[]
+        var points:[CGPoint]=[]
+        for id in ordered {
+            guard surfaces.count<10,let body=bodies[id],let position=sky.positions[id],
+                  let expected=horizontal.direction(to:position,fromEarth:earth),expected.y>0 else {continue}
+            let d=alignment?.apply(expected) ?? expected
+            guard dot(d,back)<0 else{continue}
+            let ray=SIMD3(Float(d.x),Float(d.y),Float(d.z))
+            let point=frame.camera.projectPoint(eye+100*ray,orientation:orientation,viewportSize:size)
+            guard point.x.isFinite,point.y.isFinite,point.x>=0,point.y>=0,
+                  point.x<=size.width,point.y<=size.height,
+                  !points.contains(where:{distance($0,point)<19}) else {continue}
+            points.append(point)
+            let radius:CGFloat=id == "moon" ? 18:(body.category == "star" ? 9:13)
+            let input=model.mapSurface(for:body,day:sky.day,positions:sky.positions,detail:true)
+            let surface=MapSurface(id:id,point:point,radius:radius,depth:0,input:input,
+                                   color:BodyColor.rgb(body.color) ?? SIMD3<Float>(repeating:0.7))
+            surfaces.append(surface)
+            targets.append(Target(body:body,title:bundle.localizedString(forKey:body.name,value:body.name,table:nil),surface:surface))
+        }
+        let actualForward=alignment?.inverse(-back) ?? -back
+        let hasHeading=hypot(actualForward.x,actualForward.z)>0.15
+        var heading=atan2(actualForward.x,-actualForward.z)*180/Double.pi
+        if heading<0 {heading+=360}
+        let alignmentRay=alignTarget.flatMap{sky.positions[$0.body.id]}.flatMap{horizontal.direction(to:$0,fromEarth:earth)}
+        let rayMatrix=alignTarget == nil ? nil : simd_inverse(frame.camera.projectionMatrix(for:orientation,
+                                                                                            viewportSize:size,
+                                                                                            zNear:0.01,zFar:500))
+        return Presentation(frame:MapRenderFrame(projection:projection,orbits:[],belts:[],surfaces:surfaces,markers:[],captions:[]),
+                            targets:targets,message:trackingMessage,heading:hasHeading ? heading:nil,
+                            expectedRay:alignmentRay,screenToCamera:rayMatrix,cameraToWorld:pose)
+    }
+}
+
+private struct SkyARFocusPane: View {
+    let target: SkyARView.Target
+    let size: CGSize
+    let onBack,onDetails,onAlign:()->Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var expanded=false
+    @State private var closing=false
+
+    var body: some View {
+        let edge=min(size.width,size.height)
+        let stableCenter=CGPoint(x:size.width/2,y:size.height*0.47)
+        let center=expanded ? stableCenter:target.surface.point
+        let factor=expanded ? 1:max(0.025,2*target.surface.radius/(edge*0.88))
+        ZStack {
+            Color.black.opacity(expanded ? 0.94:0)
+            BodySurfacePreview(id:target.body.id,input:target.surface.input,color:target.surface.color,
+                               canOrbit:true,liveClock:false,sampleSurface:{ _ in target.surface.input },
+                               previewScale:target.body.id == "saturn" ? 1:1.40)
+                .frame(width:edge,height:edge)
+                .clipShape(Rectangle())
+                .scaleEffect(factor)
+                .position(center)
+                .allowsHitTesting(expanded && !closing)
+                .opacity(closing && reduceMotion ? 0:1)
+            if expanded {
+                VStack(spacing:13) {
+                    Text(target.title).font(.title2.weight(.semibold))
+                    Text("skyAR.dragModel").font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing:18) {
+                        Button("skyAR.backToSky",systemImage:"arrow.uturn.backward",action:close)
+                            .buttonStyle(.borderedProminent)
+                        Button("skyAR.aboutModel",systemImage:"info.circle",action:onDetails)
+                            .labelStyle(.iconOnly).buttonStyle(.bordered)
+                    }
+                    Button("skyAR.alignModel",action:onAlign).font(.footnote)
+                }
+                .frame(maxWidth:.infinity)
+                .padding(.horizontal,12)
+                .position(x:size.width/2,y:max(size.height*0.79,size.height-214))
+                .transition(.opacity)
+            }
+        }
+        .task(id:target.body.id) {
+            if reduceMotion {expanded=true}
+            else {
+                try? await Task.sleep(for:.milliseconds(28))
+                guard !Task.isCancelled else{return}
+                withAnimation(.spring(response:0.53,dampingFraction:0.85)) {expanded=true}
+            }
+        }
+        .accessibilityAction(.escape) { close() }
+    }
+
+    private func close() {
+        guard !closing else{return}
+        if reduceMotion {onBack();return}
+        closing=true
+        withAnimation(.easeInOut(duration:0.25),completionCriteria:.logicallyComplete) {
+            expanded=false
+        } completion: {onBack()}
+    }
+}
+
+private struct SkyARCompass: View {
+    let heading: Double
+    private var direction: Int {Int((heading/45).rounded()) % 8}
+    private var degrees: Int {Int(heading.rounded()) % 360}
+    var body: some View {
+        HStack(spacing:8) {
+            Image(systemName:"location.north.line")
+                .rotationEffect(.degrees(-heading))
+                .foregroundStyle(Color.accentColor)
+            Text(LocalizedStringKey("skyAR.direction.\(direction)")).fontWeight(.semibold)
+            Text("\(degrees)°").monospacedDigit().foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .padding(.horizontal,12).padding(.vertical,6)
+        .background(.regularMaterial,in:Capsule())
+        .accessibilityElement(children:.combine)
+    }
+}
