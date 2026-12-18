@@ -2,9 +2,9 @@
 
 Карта неба для iPhone. От колец Сатурна до орбит спутников Урана.
 
-![Скриншоты Aphelion в рамках iPhone 18 Pro: Солнечная система, Сатурн крупным планом и орбиты спутников Урана](docs/gallery/aphelion-iphone-18-pro.webp)
+![Скриншоты Aphelion в рамках iPhone 18 Pro: Солнечная система, Сатурн крупным планом и орбиты спутников Урана](docs/gallery/aphelion-iphone-18-pro-hd.webp)
 
-*Скриншоты из приложения. [О рамках](docs/gallery/README.md).*
+В полном размере: [Солнечная система](docs/gallery/solar-system.webp) · [Сатурн](docs/gallery/saturn.webp) · [Уран](docs/gallery/uranus.webp). [О рамках](docs/gallery/README.md).
 
 ## Что внутри
 
