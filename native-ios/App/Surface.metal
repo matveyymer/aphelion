@@ -409,6 +409,8 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     constexpr sampler tex(coord::normalized,s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
     const float pi = 3.14159265359f;
     bool mapMode = u.options.z > 0.0f;
+    // The AR detail preview uses premultiplied color over live video; the globe itself stays opaque.
+    bool transparentPreview = u.display.z > .5f;
     bool isPulsar=u.options.x>.5f, radio=u.options.y>.5f;
     float radius=mapMode?u.options.z:min(u.viewport.x,u.viewport.y)*(isPulsar ? (radio?.155f:.305f):(u.options.w>.5f?.203f:.31f))*clamp(u.display.y,1.0f,1.42f);
     float2 center=mapMode?u.viewport.zw:u.viewport.xy*.5f;
@@ -418,16 +420,20 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     float3 axis=normalize(u.axis.xyz);
     if(isPulsar) {
         if(b>(radio?6.4f:2.15f)) {
-            if(mapMode) discard_fragment();
+            if(mapMode || transparentPreview) discard_fragment();
             return float4(0,0,0,1);
         }
         float3 rgb=aphNeutronStar(q,b,radius,axis,u);
         if(mapMode && max(rgb.r,max(rgb.g,rgb.b))<.002f) discard_fragment();
+        if(transparentPreview && b>=1.0f) {
+            float3 premultiplied=clamp(rgb,0.0f,1.0f);
+            return float4(premultiplied,max(premultiplied.r,max(premultiplied.g,premultiplied.b)));
+        }
         return float4(rgb,1);
     }
     if (u.procedural.x==aphCometKind && u.color.w<.5f) {
         float4 nucleus=aphCometSurface(q,radius,axis,u.axis.w,normalize(u.light.xyz),u.procedural,u.traits,u.signature);
-        if(mapMode && nucleus.a<.5f) discard_fragment();
+        if((mapMode || transparentPreview) && nucleus.a<.5f) discard_fragment();
         return float4(nucleus.rgb,1.0f);
     }
     bool photosphere = u.light.w>.5f && u.procedural.x >= 2.5f;
@@ -475,7 +481,7 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
                     float cleanIce=smoothstep(.06f,1.10f,depth);
                     float3 color=mix(float3(.48f,.40f,.30f),float3(.89f,.80f,.65f),cleanIce);
                     float3 rgb=color*(.085f+.915f*shade);
-                    if(b>=1.0f) return float4(rgb*opacity,1);
+                    if(b>=1.0f) return float4(rgb*opacity,transparentPreview ? opacity:1);
                     ringOverDisk=float4(rgb,opacity);
                 }
             }
@@ -502,7 +508,13 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
                 float cool=smoothstep(.37f,.84f,h)*(.37f+.44f*pow(max(0.0f,-l.z),3.0f));
                 hazeTint=mix(hazeTint,float3(.35f,.47f,.73f),cool);
             }
-            return float4(hazeTint*u.sourceTint.xyz*I*aphShadow(float3(originalQ,0),u),1);
+            float haze=I*aphShadow(float3(originalQ,0),u);
+            float3 tint=hazeTint*u.sourceTint.xyz;
+            if(transparentPreview) {
+                float alpha=clamp(haze,0.0f,1.0f);
+                return float4(clamp(tint,0.0f,1.0f)*alpha,alpha);
+            }
+            return float4(tint*haze,1);
         }
         float halo=u.light.w>0.5f?.12f*exp(-12.0f*(b-1.0f)):0.0f;
         if(photosphere) {
@@ -510,6 +522,11 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             halo=corona*exp(-(b-1.0f)*10.5f)*(1.0f-smoothstep(1.16f,1.48f,b));
         }
         if(mapMode && (!photosphere || halo<.004f)) discard_fragment();
+        if(transparentPreview) {
+            if(halo<.004f) discard_fragment();
+            float alpha=clamp(halo,0.0f,1.0f);
+            return float4(clamp(u.color.xyz,0.0f,1.0f)*alpha,alpha);
+        }
         return float4(u.color.xyz*halo,1);
     }
     float3 n=float3(q,sqrt(max(0.0f,1.0f-b*b)));

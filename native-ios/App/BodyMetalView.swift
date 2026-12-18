@@ -68,13 +68,17 @@ struct BodyMetalView: UIViewRepresentable {
     let sampleSurface: @MainActor (Double)->SurfaceInput
     let onOrbit: ((CGSize) -> Void)?
     var previewScale:Float=1
+    var transparentBackground=false
 
     func makeCoordinator() -> Renderer { Renderer() }
 
     func makeUIView(context: Context) -> MTKView {
         let view = BodyCanvasView(frame:.zero,device:MTLCreateSystemDefaultDevice())
         view.colorPixelFormat = .bgra8Unorm
-        view.clearColor = MTLClearColorMake(0,0,0,1)
+        view.clearColor = MTLClearColorMake(0,0,0,transparentBackground ? 0:1)
+        view.backgroundColor = transparentBackground ? .clear:.black
+        view.isOpaque = !transparentBackground
+        view.layer.isOpaque = !transparentBackground
         view.framebufferOnly = true
         view.preferredFramesPerSecond = fps>=60 ? 60:30
         context.coordinator.configure(view)
@@ -86,7 +90,8 @@ struct BodyMetalView: UIViewRepresentable {
 
     func updateUIView(_ view: MTKView,context: Context) {
         context.coordinator.update(id:id,input:input,color:baseColor,camera:camera,
-                                   sampleSurface:sampleSurface,onOrbit:onOrbit,previewScale:previewScale)
+                                   sampleSurface:sampleSurface,onOrbit:onOrbit,previewScale:previewScale,
+                                   transparentBackground:transparentBackground)
         let cadence=fps>=60 ? 60:30
         if view.preferredFramesPerSecond != cadence {view.preferredFramesPerSecond=cadence}
         // Accelerated time and independent pulsar animation use display cadence.
@@ -117,6 +122,7 @@ struct BodyMetalView: UIViewRepresentable {
         private var color = SIMD3<Float>(repeating:0.7)
         private var camera=BodyPreviewCamera()
         private var previewScale:Float=1
+        private var transparentBackground=false
         private var onOrbit: ((CGSize) -> Void)?
         private weak var orbitGesture: UIPanGestureRecognizer?
         private weak var canvas: MTKView?
@@ -176,11 +182,13 @@ struct BodyMetalView: UIViewRepresentable {
         }
 
         func update(id:String,input:SurfaceInput,color:SIMD3<Float>,camera:BodyPreviewCamera,
-                    sampleSurface:@escaping @MainActor (Double)->SurfaceInput,onOrbit:((CGSize)->Void)?,previewScale:Float) {
+                    sampleSurface:@escaping @MainActor (Double)->SurfaceInput,onOrbit:((CGSize)->Void)?,previewScale:Float,
+                    transparentBackground:Bool) {
             let reload = self.id != id || self.input.usesAtlas != input.usesAtlas
             self.input=input;self.color=color;self.camera=camera;self.onOrbit=onOrbit
             self.sampleSurface=sampleSurface
             self.previewScale=previewScale
+            self.transparentBackground=transparentBackground
             if orbitGesture?.isEnabled != (onOrbit != nil) { orbitGesture?.isEnabled=onOrbit != nil }
             guard reload else { return }
             self.id = id;texture = nil
@@ -240,7 +248,7 @@ struct BodyMetalView: UIViewRepresentable {
                              sourceTint:SIMD4(input.sourceTint,pulse.map { Float($0.phase.y) } ?? input.appearanceStyle),
                              extraLight0:geometry.extraLight0,extraTint0:geometry.extraTint0,
                              extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
-                             planetshine:geometry.planetshine,display:SIMD4(0,previewScale,0,0),signature:input.signature)
+                             planetshine:geometry.planetshine,display:SIMD4(0,previewScale,transparentBackground ? 1:0,0),signature:input.signature)
             encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)
             encoder.setFragmentTexture(tx,index:0)

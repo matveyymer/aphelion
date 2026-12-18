@@ -24,6 +24,8 @@ jobs:
         run: python3 native-ios/tools/validate_texture_atlas.py
       - name: Prepare Icon Composer artwork
         run: bash native-ios/prepare-icon.sh
+      - name: Prepare on-device sky mask model
+        run: bash native-ios/tools/prepare_sky_model.sh
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -39,6 +41,8 @@ jobs:
           APP="$RUNNER_TEMP/NativeBuild/Build/Products/Release-iphoneos/AphelionNative.app"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP/Info.plist" | grep -x AppIcon
           test -s "$APP/Assets.car"
+          test -d "$APP/SkySegmentation.mlmodelc"
+          cmp native-ios/Resources/SkySegmentation-LICENSE.txt "$APP/SkySegmentation-LICENSE.txt"
           for retired in AppIconNight AppIconSaturn; do
             if /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$retired" "$APP/Info.plist" >/dev/null 2>&1; then
               echo "Unexpected retired alternate icon: $retired" >&2

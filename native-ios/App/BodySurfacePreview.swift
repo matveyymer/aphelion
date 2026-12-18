@@ -9,6 +9,7 @@ struct BodySurfacePreview: View {
     let liveClock: Bool
     let sampleSurface: @MainActor (Double)->SurfaceInput
     var previewScale:Float=1
+    var transparentBackground=false
     @State private var camera=BodyPreviewCamera()
     @State private var visible=false
     @Environment(\.scenePhase) private var scenePhase
@@ -33,7 +34,7 @@ struct BodySurfacePreview: View {
             BodyMetalView(id:id,input:input,baseColor:color,camera:camera,fps:fps,animate:animate,
                           sampleSurface:sampleSurface,onOrbit:{ delta in
                 camera.drag(x:Double(delta.width),y:Double(delta.height))
-            },previewScale:previewScale)
+            },previewScale:previewScale,transparentBackground:transparentBackground)
             .accessibilityElement(children:.ignore)
             .accessibilityLabel(Text("preview.model"))
             .accessibilityHint(Text("preview.actions"))
@@ -59,7 +60,8 @@ struct BodySurfacePreview: View {
             }
         } else {
             BodyMetalView(id:id,input:input,baseColor:color,camera:BodyPreviewCamera(),fps:fps,animate:animate,
-                          sampleSurface:sampleSurface,onOrbit:nil,previewScale:previewScale)
+                          sampleSurface:sampleSurface,onOrbit:nil,previewScale:previewScale,
+                          transparentBackground:transparentBackground)
         }
     }
 }

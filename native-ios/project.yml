@@ -25,6 +25,11 @@ targets:
         buildPhase: resources
       - path: Resources/texture-manifest.json
         buildPhase: resources
+      - path: Resources/SkySegmentation.mlpackage
+        optional: true
+        type: file
+      - path: Resources/SkySegmentation-LICENSE.txt
+        buildPhase: resources
       - path: Resources/TextureSources.md
         buildPhase: resources
     dependencies:

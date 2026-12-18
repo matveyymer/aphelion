@@ -881,3 +881,11 @@
 "credits.contributors" = "Вклад в проект";
 "credits.claude.contribution" = "Идеи, лежащие в основе Aphelion, и работа над приложением.";
 "credits.dot.contribution" = "Помощь в разработке, проверках и исправлениях.";
+
+"skyAR.cameraMode" = "Камера";
+"skyAR.directionMode" = "По направлению";
+"skyAR.directionHint" = "Азимут отсчитывается от севера, высота — от горизонта. Это расчёт, не наблюдение.";
+"skyAR.bearing %lld %lld" = "Аз. %1$lld° · выс. %2$lld°";
+"skyAR.noClearSky" = "Наведи камеру на открытое небо";
+"skyAR.noVisibleTargets" = "В этом участке неба нет объектов из каталога";
+"credits.skySegmentation" = "Маска неба: SkySeg / melmass (MIT)";

@@ -11,3 +11,6 @@
 /www/music/*.wav
 /www/music/*.ogg
 /www/music/*.aac
+
+# Downloaded and checksum-verified; run the native model preparation script.
+/native-ios/Resources/SkySegmentation.mlpackage/

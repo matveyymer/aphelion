@@ -896,3 +896,11 @@
 "credits.contributors" = "Project contributions";
 "credits.claude.contribution" = "Ideas behind Aphelion and work on the app.";
 "credits.dot.contribution" = "Development assistance, testing, and fixes.";
+
+"skyAR.cameraMode" = "Camera";
+"skyAR.directionMode" = "By direction";
+"skyAR.directionHint" = "Azimuth is measured from north, altitude from the horizon. These are calculated positions.";
+"skyAR.bearing %lld %lld" = "Az %1$lld° · Alt %2$lld°";
+"skyAR.noClearSky" = "Point your camera at open sky";
+"skyAR.noVisibleTargets" = "No catalog targets in this part of the sky";
+"credits.skySegmentation" = "Sky mask: SkySeg / melmass (MIT)";
