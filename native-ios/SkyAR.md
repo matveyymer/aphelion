@@ -1,6 +1,6 @@
 # Experimental AR sky
 
-Settings → About → Code → AURORA. AR requires a supported iPhone and camera/while-in-use location permission. The camera and location session starts only while entering and using this view; images and location are not recorded or uploaded by Aphelion. The ordinary simulator clock is independent.
+Open Space → ⋯ → Sky in AR. The former AURORA code remains a shortcut, not a requirement. AR requires a supported iPhone and camera/while-in-use location permission. The camera and location session starts only while entering and using this view; images and location are not recorded or uploaded by Aphelion. The ordinary simulator clock is independent.
 
 Camera mode requires a confident on-device sky mask before showing position guides and names; stale or uncertain masks hide overlays. On LiDAR devices close, high-confidence depth also vetoes overlays. The model can mistake dim skies, glass, or sky-like surfaces, and does not verify that a specific star is visible. The separate By direction list shows calculated azimuth and altitude without the camera, even indoors.
 

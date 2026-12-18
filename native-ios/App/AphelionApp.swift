@@ -601,7 +601,7 @@ struct RootView: View {
                     Color.black.ignoresSafeArea()
                 } else {
                     SolarMap(model:model,camera:camera,hideUI:$hideUI,arEnabled:skyAREnabled && page == .space,
-                             exitAR:{skyAREnabled=false},
+                             openAR:openSkyAR,exitAR:{skyAREnabled=false},
                              showCalendar:{mapSheet = .eclipses},showSearch:{mapSheet = .search},
                              showObject:{mapSheet = .details})
                         .transition(.identity)
@@ -611,11 +611,7 @@ struct RootView: View {
                 SimulationMenu()
             }
             Tab("Настройки",systemImage:"gearshape",value:MainPage.settings) {
-                PhysicsSettings(model:model,liveActivities:liveActivities,openEvent:openEvent) {
-                    hideUI=false
-                    skyAREnabled=true
-                    page = .space
-                }
+                PhysicsSettings(model:model,liveActivities:liveActivities,openEvent:openEvent,openSkyAR:openSkyAR)
             }
         }
         .sheet(item:$mapSheet) { sheet in
@@ -680,6 +676,12 @@ struct RootView: View {
         }
     }
 
+    private func openSkyAR() {
+        hideUI=false
+        skyAREnabled=true
+        page = .space
+    }
+
     private func finishSetup(_ name:String?,_ preferences:FirstLaunchPreferences?) {
         // The welcome screen already introduces the app; don't replay the intro
         // in this session. The user's intro preference is not changed.
@@ -737,7 +739,7 @@ struct SolarMap: View {
     @ObservedObject var camera: MapCamera
     @Binding var hideUI:Bool
     let arEnabled:Bool
-    let exitAR:()->Void
+    let openAR,exitAR:()->Void
     let showCalendar,showSearch,showObject:()->Void
     @State private var arDirectionOnly=false
     @State private var arControlsPresented=false
@@ -784,6 +786,8 @@ struct SolarMap: View {
                                     arDirectionOnly.toggle()
                                 }
                             } else {
+                            Button("skyAR.title",systemImage:"camera.viewfinder",action:openAR)
+                            Divider()
                             Button("Вся система",systemImage:"scope"){
                                 NativeHaptics.control()
                                 camera.home()

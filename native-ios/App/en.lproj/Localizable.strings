@@ -913,3 +913,13 @@
 "skyAR.starLimitHint" = "Lower numbers keep only brighter stars. Planets and the Moon are unaffected. The catalog limit does not guarantee visibility.";
 "skyAR.resetARControls" = "Reset AR settings";
 "skyAR.done" = "Done";
+
+"easter.codeHint" = "Some words open hidden scenes.";
+"easter.voyager.title" = "Voyager’s message";
+"easter.voyager.body" = "The Golden Record carried sounds and images from Earth aboard both Voyager spacecraft. This is an original illustration.";
+"easter.transit.title" = "Europa crosses Jupiter";
+"easter.transit.body" = "The moon passes in front of Jupiter’s disk. The illustration is not to scale and time is compressed.";
+"easter.pulsar.title" = "Cosmic lighthouse";
+"easter.pulsar.body" = "We detect a pulsar’s pulse when its beam sweeps across our line of sight. The animation is illustrative.";
+"easter.close" = "Done";
+"easter.source" = "More from NASA";

@@ -239,6 +239,8 @@ private struct AboutSettings:View {
     let openSkyAR:()->Void
     @State private var code=""
     @State private var wrongCode=false
+    @State private var easterEgg:AphelionEasterEgg?
+    @FocusState private var codeFocused:Bool
     var body:some View {
         List {
             Section {
@@ -264,17 +266,35 @@ private struct AboutSettings:View {
             Section {
                 TextField("skyAR.code",text:$code)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .focused($codeFocused)
+                    .onChange(of:code) {_,_ in wrongCode=false}
                     .submitLabel(.go).onSubmit(submit)
                 Button("skyAR.activate",action:submit)
                     .disabled(code.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                 if wrongCode { Text("skyAR.wrongCode").font(.footnote).foregroundStyle(.secondary) }
+            } footer: {
+                Text("easter.codeHint")
             }
-        }.navigationTitle("О приложении").navigationBarTitleDisplayMode(.inline)
+        }
+        .navigationTitle("О приложении").navigationBarTitleDisplayMode(.inline)
+        .sheet(item:$easterEgg) { kind in
+            AphelionEasterEggView(kind:kind)
+        }
     }
     private func submit() {
-        guard SkyARFrame.accepts(code) else {wrongCode=true;return}
-        wrongCode=false
-        code=""
-        openSkyAR()
+        if let kind=AphelionEasterEgg.match(code) {
+            codeFocused=false
+            wrongCode=false
+            code=""
+            easterEgg=kind
+        } else if SkyARFrame.accepts(code) {
+            // Keep the old shortcut working, even though AR no longer needs a code.
+            codeFocused=false
+            wrongCode=false
+            code=""
+            openSkyAR()
+        } else if !code.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
+            wrongCode=true
+        }
     }
 }
