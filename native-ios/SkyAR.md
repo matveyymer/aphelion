@@ -15,3 +15,5 @@ The camera shows tappable names and small, open position guides, not 3D models. 
 Test indoors against a wall, at a window with the frame visible, panning across a roof/tree boundary, and under dark/cloudy sky. Compare against By direction, verify the camera indicator turns off in that mode, and inspect the transparent close-up over the blurred camera.
 
 AR settings provide display-only camera dimming, an optional muted red interface, and a stellar brightness cutoff based on [Hipparcos Johnson V](https://vizier.cfa.harvard.edu/cgi-bin/VizieR-3?-source=I%2F239). The Moon and planets are unaffected. The cutoff uses catalog reference brightness, not measured light in the camera or predicted variability. Changing the dimming or red interface does not change the sky mask or the capture exposure.
+
+Open the upper-left menu for AR settings or to switch between Camera and By direction. The top-right X is the only AR exit; the calculated-position notice now sits with the compass rather than the bottom tab bar.

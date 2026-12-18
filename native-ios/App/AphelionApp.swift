@@ -739,6 +739,8 @@ struct SolarMap: View {
     let arEnabled:Bool
     let exitAR:()->Void
     let showCalendar,showSearch,showObject:()->Void
+    @State private var arDirectionOnly=false
+    @State private var arControlsPresented=false
     @AppStorage(SkyARAppearance.nightKey) private var arNightInterface=false
     private var arRed:Bool {arEnabled && arNightInterface}
     @AppStorage("graphics.orbits") private var showOrbits=true
@@ -758,8 +760,9 @@ struct SolarMap: View {
     var body:some View {
         NavigationStack {
             Group {
-                if arEnabled { SkyARView(model:model) }
-                else { map }
+                if arEnabled {
+                    SkyARView(model:model,directionOnly:$arDirectionOnly,showARControls:$arControlsPresented)
+                } else { map }
             }
                 .ignoresSafeArea(.container,edges:.all)
                 .navigationTitle(arEnabled ? LocalizedStringKey("skyAR.title") : LocalizedStringKey(current?.name ?? "Космос"))
@@ -773,7 +776,13 @@ struct SolarMap: View {
                     ToolbarItem(placement:.topBarLeading) {
                         Menu {
                             if arEnabled {
-                                Button("skyAR.exit",systemImage:"xmark",action:exitAR)
+                                Button("skyAR.controls",systemImage:"slider.horizontal.3") {
+                                    arControlsPresented=true
+                                }
+                                Button(arDirectionOnly ? LocalizedStringKey("skyAR.cameraMode") : "skyAR.directionMode",
+                                       systemImage:arDirectionOnly ? "camera" : "location.north.line") {
+                                    arDirectionOnly.toggle()
+                                }
                             } else {
                             Button("Вся система",systemImage:"scope"){
                                 NativeHaptics.control()
@@ -810,7 +819,7 @@ struct SolarMap: View {
                             }
                             }
                         }label:{Image(systemName:"ellipsis")}
-                        .accessibilityLabel(Text("Меню"))
+                        .accessibilityLabel(arEnabled ? Text("skyAR.controls") : Text("Меню"))
                     }
                     ToolbarItemGroup(placement:.topBarTrailing) {
                         if arEnabled {
@@ -839,12 +848,7 @@ struct SolarMap: View {
                     }
                 }
                 .safeAreaInset(edge:.bottom,spacing:0) {
-                    if arEnabled {
-                        Text("skyAR.estimated").font(.caption.weight(.medium))
-                            .foregroundStyle(arRed ? SkyARAppearance.red : .primary)
-                            .padding(.horizontal,10).padding(.vertical,4)
-                            .background(.regularMaterial,in:Capsule()).allowsHitTesting(false)
-                    } else if !hideUI {
+                    if !arEnabled && !hideUI {
                         let rate=Int(model.effectiveRate)
                         let requested=Int(model.timeRate)
                         let speed=rate==requested ? (rate<=1 ? "" : " · ×\(rate)") : " · ×\(requested) → ×\(rate)"
@@ -858,6 +862,12 @@ struct SolarMap: View {
                         .frame(maxWidth:.infinity)
                         .padding(.vertical,4)
                         .allowsHitTesting(false)
+                    }
+                }
+                .onChange(of:arEnabled) { _,active in
+                    if !active {
+                        arControlsPresented=false
+                        arDirectionOnly=false
                     }
                 }
                 .tint(arRed ? SkyARAppearance.red : .accentColor)
