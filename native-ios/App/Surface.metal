@@ -523,7 +523,14 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         }
         if(mapMode && (!photosphere || halo<.004f)) discard_fragment();
         if(transparentPreview) {
-            if(halo<.004f) discard_fragment();
+            // The close-up surface fills most of its square viewport. Fade the
+            // off-disk halo to zero before it can hit a straight canvas edge.
+            const float limit=.5f*min(u.viewport.x,u.viewport.y);
+            const float fadeEnd=max(radius,limit-3.0f);
+            const float fadeStart=mix(radius,fadeEnd,.26f);
+            const float r=length(in.position.xy-center);
+            halo*=fadeEnd>fadeStart ? 1.0f-smoothstep(fadeStart,fadeEnd,r):0.0f;
+            if(halo<.001f) discard_fragment();
             float alpha=clamp(halo,0.0f,1.0f);
             return float4(clamp(u.color.xyz,0.0f,1.0f)*alpha,alpha);
         }

@@ -250,7 +250,30 @@ import simd
                     align(at:tap.location,in:size,sky:sky)
                 })
             } else {
-                ForEach(labelLayout(targets:sky.targets,size:size,mask:sky.mask),id:\.target.body.id) { label in
+                let spots=labelLayout(targets:sky.targets,size:size,mask:sky.mask)
+                ForEach(sky.targets.filter { $0.point.y>139 && $0.point.y<size.height-165 },id:\.body.id) { target in
+                    Button {
+                        openTarget(target)
+                    } label: {
+                        SkyARLightGuide()
+                            .frame(width:28,height:28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim:target.title))
+                    .accessibilityHidden(spots.contains(where:{$0.target.body.id==target.body.id}))
+                    .position(target.point)
+                }
+                ForEach(spots,id:\.target.body.id) { label in
+                    if let leader=label.leader {
+                        Path { path in
+                            path.move(to:leader.start)
+                            path.addLine(to:leader.end)
+                        }
+                        .stroke(.white.opacity(0.53),style:StrokeStyle(lineWidth:1,lineCap:.round))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
                     Button {
                         openTarget(label.target)
                     } label: {
@@ -259,7 +282,7 @@ import simd
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .padding(.horizontal,7).padding(.vertical,3)
-                            .background(.black.opacity(0.48),in:Capsule())
+                            .background(.black.opacity(0.38),in:Capsule())
                             .frame(width:label.width,height:44)
                             .contentShape(Rectangle())
                     }
@@ -290,7 +313,12 @@ import simd
         }
     }
 
-    private struct LabelSpot {let target:SkyLabelTarget;let point:CGPoint;let width:CGFloat}
+    private struct LabelSpot {
+        let target:SkyLabelTarget
+        let point:CGPoint
+        let width:CGFloat
+        let leader:(start:CGPoint,end:CGPoint)?
+    }
 
     private func labelLayout(targets:[SkyLabelTarget],size:CGSize,mask:SkyVisibility?)->[LabelSpot] {
         guard let mask,size.width>70,size.height>320 else {return []}
@@ -301,9 +329,10 @@ import simd
         for target in targets {
             let width=min(174,max(44,ceil((target.title as NSString).size(withAttributes:[.font:font]).width)+18))
             let p=target.point
-            let offset=halfHeight+10
+            let gap:CGFloat=19
+            let offset=halfHeight+gap
             let clampedX=min(max(p.x,width/2+8),size.width-width/2-8)
-            let candidates=[CGPoint(x:p.x+width/2+9,y:p.y),CGPoint(x:p.x-width/2-9,y:p.y),
+            let candidates=[CGPoint(x:p.x+width/2+gap,y:p.y),CGPoint(x:p.x-width/2-gap,y:p.y),
                             CGPoint(x:clampedX,y:p.y+offset),CGPoint(x:clampedX,y:p.y-offset)]
             for c in candidates {
                 let tap=CGRect(x:c.x-width/2,y:c.y-22,width:width,height:44)
@@ -312,8 +341,22 @@ import simd
                       mask.allows(x:Double(c.x/size.width),y:Double(c.y/size.height),
                                   marginX:Double(width/2/size.width),marginY:Double(halfHeight/size.height)),
                       !occupied.contains(where:{$0.intersects(tap.insetBy(dx:-2,dy:-2))}),
-                      !targets.contains(where:{text.insetBy(dx:-3,dy:-3).contains($0.point)}) else {continue}
-                spots.append(LabelSpot(target:target,point:c,width:width))
+                      !targets.contains(where:{text.insetBy(dx:-10,dy:-10).contains($0.point)}) else {continue}
+                let edge=CGPoint(x:min(max(p.x,text.minX),text.maxX),y:min(max(p.y,text.minY),text.maxY))
+                let length=distance(p,edge)
+                var leader:(start:CGPoint,end:CGPoint)?
+                if length>12 {
+                    let dx=(edge.x-p.x)/length,dy=(edge.y-p.y)/length
+                    let end=CGPoint(x:edge.x-dx*2,y:edge.y-dy*2)
+                    let start=CGPoint(x:p.x+dx*7,y:p.y+dy*7)
+                    let clear=(0...4).allSatisfy { sample in
+                        let t=CGFloat(sample)/4
+                        return mask.allows(x:Double((start.x+(end.x-start.x)*t)/size.width),
+                                           y:Double((start.y+(end.y-start.y)*t)/size.height))
+                    }
+                    if clear {leader=(start,end)}
+                }
+                spots.append(LabelSpot(target:target,point:c,width:width,leader:leader))
                 occupied.append(tap)
                 break
             }
@@ -395,8 +438,8 @@ import simd
                   point.x<=size.width,point.y<=size.height,
                   !points.contains(where:{distance($0,point)<19}) else {continue}
             let u=point.x/size.width,v=point.y/size.height
-            guard mask?.allows(x:Double(u),y:Double(v),marginX:Double(2/size.width),
-                               marginY:Double(2/size.height)) == true,
+            guard mask?.allows(x:Double(u),y:Double(v),marginX:Double(8/size.width),
+                               marginY:Double(8/size.height)) == true,
                   !Self.blockedByNearDepth(frame, imagePoint:CGPoint(x:u,y:v).applying(imageTransform))
             else {continue}
             points.append(point)
@@ -489,6 +532,17 @@ import simd
         camera.observer == nil ? "skyAR.waitingLocation" : (calculationFailed ? "skyAR.ephemerisFailed" : "skyAR.calculating")
     }
 
+}
+
+/// A hollow, non-pulsing guide. The camera pixel at its center stays untouched.
+private struct SkyARLightGuide: View {
+    var body: some View {
+        Circle()
+            .strokeBorder(.black.opacity(0.62),lineWidth:2.1)
+            .overlay { Circle().inset(by:0.5).stroke(.white.opacity(0.88),lineWidth:0.9) }
+            .frame(width:10,height:10)
+            .shadow(color:.white.opacity(0.32),radius:2)
+    }
 }
 
 private struct SkyARFocusPane: View {
