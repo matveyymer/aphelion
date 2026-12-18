@@ -120,8 +120,6 @@ import simd
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @Environment(\.locale) private var locale
-    @AppStorage("graphics.labels") private var labels=true
-    @AppStorage("graphics.textureLimit") private var textureLimit=2048
     @State private var sky: (day: Double, positions: [String:Vector])?
     @State private var details: Catalog.Body?
     @State private var focus:Target?
@@ -135,9 +133,13 @@ import simd
         let title:String
         let surface:MapSurface
     }
+    private struct SkyLabelTarget {
+        let body:Catalog.Body
+        let title:String
+        let point:CGPoint
+    }
     private struct Presentation {
-        let frame:MapRenderFrame
-        var targets:[Target]=[]
+        var targets:[SkyLabelTarget]=[]
         var message:LocalizedStringKey?=nil
         var heading:Double?=nil
         var expectedRay:Vector?=nil
@@ -182,6 +184,7 @@ import simd
                 if focus == nil && alignTarget == nil {
                     Button {
                         classifier.reset()
+                        alignment=nil
                         directionOnly.toggle()
                     } label: {
                         Label(directionOnly ? LocalizedStringKey("skyAR.cameraMode") : "skyAR.directionMode",
@@ -242,39 +245,27 @@ import simd
 
     @ViewBuilder private func skyOverlay(_ sky:Presentation,size:CGSize)->some View {
         ZStack {
-            MapMetalView(frame:sky.frame,fps:30,textureLimit:textureLimit,hdrEnabled:false,
-                         presentationMeter:nil,transparent:true)
-                .allowsHitTesting(false)
             if alignTarget != nil {
                 Color.clear.contentShape(Rectangle()).gesture(SpatialTapGesture().onEnded { tap in
                     align(at:tap.location,in:size,sky:sky)
                 })
             } else {
-                ForEach(sky.targets,id:\.body.id) { target in
-                    // A real Button above Metal gives a reliable hit target, without a drawn reticle.
-                    let diameter=max(44,2*target.surface.radius+12)
+                ForEach(labelLayout(targets:sky.targets,size:size,mask:sky.mask),id:\.target.body.id) { label in
                     Button {
-                        NativeHaptics.selection()
-                        focus=target
+                        openTarget(label.target)
                     } label: {
-                        Color.clear.frame(width:diameter,height:diameter).contentShape(Rectangle())
+                        Text(verbatim:label.target.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .padding(.horizontal,7).padding(.vertical,3)
+                            .background(.black.opacity(0.48),in:Capsule())
+                            .frame(width:label.width,height:44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim:target.title))
-                    .position(target.surface.point)
+                    .position(label.point)
                 }
-            }
-            if labels && alignTarget == nil {
-                ForEach(labelLayout(targets:sky.targets,size:size,mask:sky.mask),id:\.id) { label in
-                    Text(verbatim:label.title).font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white).lineLimit(1).truncationMode(.tail)
-                        .padding(.horizontal,6).padding(.vertical,2)
-                        .background(.black.opacity(0.48),in:Capsule())
-                        .frame(maxWidth:135)
-                        .position(label.point)
-                        .accessibilityHidden(true)
-                }
-                .allowsHitTesting(false)
             }
             if let heading=sky.heading {
                 SkyARCompass(heading:heading).position(x:size.width/2,y:119)
@@ -299,33 +290,45 @@ import simd
         }
     }
 
-    private struct LabelSpot {let id,title:String;let point:CGPoint}
-    private func labelLayout(targets:[Target],size:CGSize,mask:SkyVisibility?)->[LabelSpot] {
+    private struct LabelSpot {let target:SkyLabelTarget;let point:CGPoint;let width:CGFloat}
+
+    private func labelLayout(targets:[SkyLabelTarget],size:CGSize,mask:SkyVisibility?)->[LabelSpot] {
+        guard let mask,size.width>70,size.height>320 else {return []}
         var occupied:[CGRect]=[]
         var spots:[LabelSpot]=[]
+        let font=UIFont.preferredFont(forTextStyle:.caption1)
+        let halfHeight=max(10,font.lineHeight/2+4)
         for target in targets {
-            let s=target.surface
-            let width=min(135,max(38,CGFloat(target.title.count)*6.3+12))
-            let x=min(max(s.point.x,width/2+8),size.width-width/2-8)
-            let offset=s.radius+15
-            for y in [s.point.y+offset,s.point.y-offset] {
-                let rect=CGRect(x:x-width/2,y:y-10,width:width,height:20)
-                guard rect.minY>139,rect.maxY<size.height-165,
-                      mask?.allows(x:Double(rect.midX/size.width),y:Double(rect.midY/size.height),
-                                   marginX:Double(rect.width/2/size.width),
-                                   marginY:Double(rect.height/2/size.height)) == true,
-                      !occupied.contains(where:{$0.intersects(rect.insetBy(dx:-2,dy:-2))}),
-                      !targets.contains(where:{other in
-                          guard other.body.id != target.body.id else{return false}
-                          let p=other.surface.point,r=other.surface.radius+2
-                          return rect.intersects(CGRect(x:p.x-r,y:p.y-r,width:2*r,height:2*r))
-                      }) else {continue}
-                spots.append(LabelSpot(id:target.body.id,title:target.title,point:CGPoint(x:x,y:y)))
-                occupied.append(rect)
+            let width=min(174,max(44,ceil((target.title as NSString).size(withAttributes:[.font:font]).width)+18))
+            let p=target.point
+            let offset=halfHeight+10
+            let clampedX=min(max(p.x,width/2+8),size.width-width/2-8)
+            let candidates=[CGPoint(x:p.x+width/2+9,y:p.y),CGPoint(x:p.x-width/2-9,y:p.y),
+                            CGPoint(x:clampedX,y:p.y+offset),CGPoint(x:clampedX,y:p.y-offset)]
+            for c in candidates {
+                let tap=CGRect(x:c.x-width/2,y:c.y-22,width:width,height:44)
+                let text=CGRect(x:c.x-width/2,y:c.y-halfHeight,width:width,height:halfHeight*2)
+                guard tap.minX>=8,tap.maxX<=size.width-8,tap.minY>139,tap.maxY<size.height-165,
+                      mask.allows(x:Double(c.x/size.width),y:Double(c.y/size.height),
+                                  marginX:Double(width/2/size.width),marginY:Double(halfHeight/size.height)),
+                      !occupied.contains(where:{$0.intersects(tap.insetBy(dx:-2,dy:-2))}),
+                      !targets.contains(where:{text.insetBy(dx:-3,dy:-3).contains($0.point)}) else {continue}
+                spots.append(LabelSpot(target:target,point:c,width:width))
+                occupied.append(tap)
                 break
             }
         }
         return spots
+    }
+
+    private func openTarget(_ target:SkyLabelTarget) {
+        guard let sky else {return}
+        NativeHaptics.selection()
+        let body=target.body
+        let surface=MapSurface(id:body.id,point:target.point,radius:8,depth:0,
+                               input:model.mapSurface(for:body,day:sky.day,positions:sky.positions,detail:true),
+                               color:BodyColor.rgb(body.color) ?? SIMD3<Float>(repeating:0.7))
+        focus=Target(body:body,title:target.title,surface:surface)
     }
 
     private func align(at point:CGPoint,in size:CGSize,sky:Presentation) {
@@ -347,12 +350,7 @@ import simd
     private func distance(_ a:CGPoint,_ b:CGPoint)->CGFloat {hypot(a.x-b.x,a.y-b.y)}
 
     private func render(size: CGSize,utc: Date) -> Presentation {
-        var projection=MapProjection(origin:Vector(0,0,0),size:SIMD2(Double(size.width),Double(size.height)),
-                                     center:SIMD2(Double(size.width)/2,Double(size.height)/2),scale:1,side:false)
-        func empty(_ message:LocalizedStringKey)->Presentation {
-            Presentation(frame:MapRenderFrame(projection:projection,orbits:[],belts:[],surfaces:[],markers:[],captions:[]),
-                         message:message)
-        }
+        func empty(_ message:LocalizedStringKey)->Presentation {Presentation(message:message)}
         guard let observer=camera.observer else {return empty("skyAR.waitingLocation")}
         guard let sky,let earth=sky.positions["earth"] else {
             return empty(calculationFailed ? "skyAR.ephemerisFailed" : "skyAR.calculating")
@@ -375,13 +373,6 @@ import simd
         let mask=classifier.refresh(frame,size:size,orientation:orientation)
         let imageTransform=frame.displayTransform(for:orientation,viewportSize:size).inverted()
         func world(_ v: SIMD4<Float>)->Vector {Vector(Double(v.x),Double(v.y),Double(v.z))}
-        func correctedBasis(_ v:SIMD4<Float>)->Vector {
-            let raw=world(v)
-            return horizontal.ecliptic(alignment?.inverse(raw) ?? raw)
-        }
-        projection.eventView=EventViewingBasis(right:correctedBasis(pose.columns.0),
-                                               up:correctedBasis(pose.columns.1),
-                                               towardViewer:correctedBasis(pose.columns.2))
         let t=pose.columns.3
         let eye=SIMD3(t.x,t.y,t.z)
         let back=world(pose.columns.2)
@@ -391,10 +382,10 @@ import simd
         let bodies=Dictionary(uniqueKeysWithValues:model.objects.map{($0.id,$0)})
         let language=locale.language.languageCode?.identifier ?? "ru"
         let bundle=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
-        var surfaces:[MapSurface]=[],targets:[Target]=[]
+        var targets:[SkyLabelTarget]=[]
         var points:[CGPoint]=[]
         for id in ordered {
-            guard surfaces.count<10,let body=bodies[id],let position=sky.positions[id],
+            guard targets.count<10,let body=bodies[id],let position=sky.positions[id],
                   let expected=horizontal.direction(to:position,fromEarth:earth),expected.y>0 else {continue}
             let d=alignment?.apply(expected) ?? expected
             guard dot(d,back)<0 else{continue}
@@ -403,18 +394,14 @@ import simd
             guard point.x.isFinite,point.y.isFinite,point.x>=0,point.y>=0,
                   point.x<=size.width,point.y<=size.height,
                   !points.contains(where:{distance($0,point)<19}) else {continue}
-            let radius:CGFloat=id == "moon" ? 18:(body.category == "star" ? 9:13)
             let u=point.x/size.width,v=point.y/size.height
-            guard mask?.allows(x:Double(u),y:Double(v),marginX:Double(radius/size.width),
-                               marginY:Double(radius/size.height)) == true,
+            guard mask?.allows(x:Double(u),y:Double(v),marginX:Double(2/size.width),
+                               marginY:Double(2/size.height)) == true,
                   !Self.blockedByNearDepth(frame, imagePoint:CGPoint(x:u,y:v).applying(imageTransform))
             else {continue}
             points.append(point)
-            let input=model.mapSurface(for:body,day:sky.day,positions:sky.positions,detail:true)
-            let surface=MapSurface(id:id,point:point,radius:radius,depth:0,input:input,
-                                   color:BodyColor.rgb(body.color) ?? SIMD3<Float>(repeating:0.7))
-            surfaces.append(surface)
-            targets.append(Target(body:body,title:bundle.localizedString(forKey:body.name,value:body.name,table:nil),surface:surface))
+            targets.append(SkyLabelTarget(body:body,
+                title:bundle.localizedString(forKey:body.name,value:body.name,table:nil),point:point))
         }
         let actualForward=alignment?.inverse(-back) ?? -back
         let hasHeading=hypot(actualForward.x,actualForward.z)>0.15
@@ -424,8 +411,7 @@ import simd
         let rayMatrix=alignTarget == nil ? nil : simd_inverse(frame.camera.projectionMatrix(for:orientation,
                                                                                             viewportSize:size,
                                                                                             zNear:0.01,zFar:500))
-        return Presentation(frame:MapRenderFrame(projection:projection,orbits:[],belts:[],surfaces:surfaces,markers:[],captions:[]),
-                            targets:targets,message:targets.isEmpty
+        return Presentation(targets:targets,message:targets.isEmpty
                                 ? (mask?.hasSky == true ? "skyAR.noVisibleTargets" : "skyAR.noClearSky") : trackingMessage,
                             heading:hasHeading ? heading:nil,
                             expectedRay:alignmentRay,screenToCamera:rayMatrix,cameraToWorld:pose,mask:mask)
