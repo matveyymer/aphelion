@@ -929,3 +929,14 @@
 "launch.eyeCredit" = "Исходный ролик «Глаз → чёрная дыра»: @xdnassa (TikTok).";
 "launch.error" = "Не удалось обновить видео";
 "launch.errorDetails" = "Для вступления нужен воспроизводимый MP4 до 15 секунд и 32 МБ.";
+
+"settings.group.app" = "Приложение";
+"settings.group.space" = "Космос и симуляции";
+"settings.group.info" = "Справка";
+"settings.graphics.map" = "Карта неба";
+"settings.graphics.markers" = "Метки";
+"settings.graphics.labels" = "Подписи объектов";
+"settings.graphics.restore" = "Восстановить по умолчанию";
+"settings.graphics.resetNote" = "Сбросятся только графика и внешний вид карты.";
+"settings.about.codes" = "Пасхалки";
+"settings.cancel" = "Отмена";

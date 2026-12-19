@@ -11,16 +11,14 @@ struct PhysicsSettings:View {
     var body:some View {
         NavigationStack {
             List {
-                Section {
+                Section("settings.group.app") {
                     NavigationLink { LocalProfileSettings() } label:{SettingsRow("profile.title","person.crop.circle")}
-                }
-                Section {
-                    NavigationLink { GraphicsSettings() } label:{SettingsRow("Графика","sparkles")}
-                    NavigationLink { InterfaceSettings() } label:{SettingsRow("Интерфейс","slider.horizontal.3")}
                     NavigationLink { AppearanceSettings() } label:{SettingsRow("custom.title","paintpalette")}
-                    NavigationLink { PhysicsOptions(model:model) } label:{SettingsRow("Физика","atom")}
+                    NavigationLink { InterfaceSettings() } label:{SettingsRow("Интерфейс","slider.horizontal.3")}
                 }
-                Section {
+                Section("settings.group.space") {
+                    NavigationLink { GraphicsSettings() } label:{SettingsRow("Графика","sparkles")}
+                    NavigationLink { PhysicsOptions(model:model) } label:{SettingsRow("Физика","atom")}
                     NavigationLink { AccuracyView(model:model) } label:{SettingsRow("Математическая точность","function")}
                     NavigationLink {
                         EclipseCalendarView(liveActivities:liveActivities,canOpen:!model.loading && !model.objects.isEmpty,openEvent:openEvent)
@@ -28,9 +26,9 @@ struct PhysicsSettings:View {
                         SettingsRow("event.calendar.title","moon.stars")
                     }
                 }
-                Section {
-                    NavigationLink { DiagnosticsSettings(model:model) } label:{SettingsRow("Диагностика","waveform.path.ecg")}
+                Section("settings.group.info") {
                     NavigationLink { AboutSettings(openSkyAR:openSkyAR) } label:{SettingsRow("О приложении","info.circle")}
+                    NavigationLink { DiagnosticsSettings(model:model) } label:{SettingsRow("Диагностика","waveform.path.ecg")}
                 }
             }
             .listStyle(.insetGrouped)
@@ -47,6 +45,28 @@ private struct SettingsRow:View {
     }
 }
 
+private enum GraphicsCategory: CaseIterable, Hashable {
+    case stars, orbits, markers, labels
+
+    var title: String {
+        switch self {
+        case .stars: return "graphics.map.section.stars"
+        case .orbits: return "graphics.map.section.orbits"
+        case .markers: return "settings.graphics.markers"
+        case .labels: return "settings.graphics.labels"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .stars: return "sparkles"
+        case .orbits: return "circle.dotted"
+        case .markers: return "mappin"
+        case .labels: return "textformat"
+        }
+    }
+}
+
 private struct GraphicsSettings:View {
     @AppStorage(FirstLaunchPreferences.frameRateKey) private var fps=30
     @AppStorage("graphics.textureLimit") private var textureLimit=2048
@@ -56,54 +76,10 @@ private struct GraphicsSettings:View {
     @AppStorage("graphics.labels") private var labels=true
     @AppStorage(MapVisualTuning.key) private var mapTuning=Data()
     @AppStorage(MapEDR.preferenceKey) private var mapHDR=false
+    @State private var confirmReset=false
+
     var body:some View {
         Form {
-            Section {
-                Toggle("graphics.map.hdr",isOn:$mapHDR)
-            } footer: {
-                Text("graphics.map.hdr.note")
-            }
-            Section("graphics.map.section.stars") {
-                mapSlider(.glow)
-                mapSlider(.glowSize)
-                mapSlider(.rays)
-                mapSlider(.starColor)
-            }
-            Section("graphics.map.section.orbits") {
-                Toggle("Орбиты",isOn:$orbits)
-                VStack(alignment:.leading,spacing:6) {
-                    LabeledContent {
-                        Text(orbitBrightness,format:.percent.precision(.fractionLength(0)))
-                    } label: { Text("graphics.orbitBrightness") }
-                    Slider(value:$orbitBrightness,in:MapGuideVisibility.brightnessRange,step:0.05)
-                        .accessibilityLabel(Text("graphics.orbitBrightness"))
-                }.disabled(!orbits)
-                mapSlider(.orbitWidth).disabled(!orbits)
-                Toggle("Пояса",isOn:$belts)
-                mapSlider(.beltLight).disabled(!belts)
-                mapSlider(.beltSize).disabled(!belts)
-            }
-            Section("graphics.map.section.markers") {
-                mapSlider(.markerLight)
-                mapSlider(.telescopeLight)
-                mapSlider(.meteorLight)
-                mapSlider(.markerSize)
-                mapSlider(.planetGuide)
-                mapSlider(.distanceFade)
-                Toggle("Подписи объектов",isOn:$labels)
-                mapSlider(.labelOpacity).disabled(!labels)
-                mapSlider(.labelSize).disabled(!labels)
-                mapSlider(.labelDensity).disabled(!labels)
-            }
-            Section {
-                NavigationLink {
-                    TextureCreditsView()
-                } label: {
-                    SettingsRow("Источники карт","globe")
-                }
-            } header: {
-                Text("Текстуры планет")
-            }
             Section {
                 Picker("Частота кадров",selection:$fps) {
                     Text("30 FPS").tag(30)
@@ -114,19 +90,98 @@ private struct GraphicsSettings:View {
                     Text("2K").tag(2048)
                     Text("4K").tag(4096)
                 }
-            }header:{
+                Toggle("graphics.map.hdr",isOn:$mapHDR)
+            } header: {
                 Text("Качество")
+            } footer: {
+                Text("graphics.map.hdr.note")
             }
-            Section {
-                Button("Сбросить настройки графики") {
-                    fps=30;textureLimit=2048;orbits=true;belts=true;labels=true
-                    orbitBrightness=MapGuideVisibility.defaultBrightness
-                    mapTuning=Data()
-                    mapHDR=false
+            Section("settings.graphics.map") {
+                ForEach(GraphicsCategory.allCases,id:\.self) { category in
+                    NavigationLink {
+                        MapGraphicsSettings(category:category)
+                    } label: {
+                        SettingsRow(category.title,category.icon)
+                    }
                 }
             }
-        }.navigationTitle("Графика").navigationBarTitleDisplayMode(.inline)
-            .onAppear { if ![1024,2048,4096].contains(textureLimit) { textureLimit=4096 } }
+            Section {
+                Button("Сбросить настройки графики",role:.destructive) { confirmReset=true }
+            }
+        }
+        .navigationTitle("Графика").navigationBarTitleDisplayMode(.inline)
+        .onAppear { if ![1024,2048,4096].contains(textureLimit) { textureLimit=4096 } }
+        .confirmationDialog("Сбросить настройки графики",isPresented:$confirmReset,titleVisibility:.visible) {
+            Button("settings.graphics.restore",role:.destructive,action:resetGraphics)
+            Button("settings.cancel",role:.cancel) {}
+        } message: {
+            Text("settings.graphics.resetNote")
+        }
+    }
+
+    private func resetGraphics() {
+        fps=30;textureLimit=2048;orbits=true;belts=true;labels=true
+        orbitBrightness=MapGuideVisibility.defaultBrightness
+        mapTuning=Data()
+        mapHDR=false
+    }
+}
+
+private struct MapGraphicsSettings: View {
+    let category: GraphicsCategory
+    @AppStorage("graphics.orbits") private var orbits=true
+    @AppStorage(MapGuideVisibility.preferenceKey) private var orbitBrightness=MapGuideVisibility.defaultBrightness
+    @AppStorage("graphics.belts") private var belts=true
+    @AppStorage("graphics.labels") private var labels=true
+    @AppStorage(MapVisualTuning.key) private var mapTuning=Data()
+
+    var body: some View {
+        Form {
+            switch category {
+            case .stars:
+                Section {
+                    mapSlider(.glow)
+                    mapSlider(.glowSize)
+                    mapSlider(.rays)
+                    mapSlider(.starColor)
+                }
+            case .orbits:
+                Section("Орбиты") {
+                    Toggle("Орбиты",isOn:$orbits)
+                    VStack(alignment:.leading,spacing:6) {
+                        LabeledContent {
+                            Text(orbitBrightness,format:.percent.precision(.fractionLength(0)))
+                        } label: { Text("graphics.orbitBrightness") }
+                        Slider(value:$orbitBrightness,in:MapGuideVisibility.brightnessRange,step:0.05)
+                            .accessibilityLabel(Text("graphics.orbitBrightness"))
+                    }.disabled(!orbits)
+                    mapSlider(.orbitWidth).disabled(!orbits)
+                }
+                Section("Пояса") {
+                    Toggle("Пояса",isOn:$belts)
+                    mapSlider(.beltLight).disabled(!belts)
+                    mapSlider(.beltSize).disabled(!belts)
+                }
+            case .markers:
+                Section {
+                    mapSlider(.markerLight)
+                    mapSlider(.telescopeLight)
+                    mapSlider(.meteorLight)
+                    mapSlider(.markerSize)
+                    mapSlider(.planetGuide)
+                    mapSlider(.distanceFade)
+                }
+            case .labels:
+                Section {
+                    Toggle("Подписи объектов",isOn:$labels)
+                    mapSlider(.labelOpacity).disabled(!labels)
+                    mapSlider(.labelSize).disabled(!labels)
+                    mapSlider(.labelDensity).disabled(!labels)
+                }
+            }
+        }
+        .navigationTitle(LocalizedStringKey(category.title))
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func mapSlider(_ control:MapVisualTuning.Control)->some View {
@@ -148,7 +203,6 @@ private struct GraphicsSettings:View {
 
 private struct InterfaceSettings:View {
     @AppStorage(FirstLaunchPreferences.languageKey) private var language="ru"
-    @AppStorage("intro.enabled") private var intro=true
     @AppStorage(NativeHaptics.settingKey) private var haptics=true
     var body:some View {
         Form {
@@ -156,7 +210,6 @@ private struct InterfaceSettings:View {
                 Text("Русский").tag("ru")
                 Text("English").tag("en")
             }
-            Toggle("Вступительная анимация",isOn:$intro)
             Section {
                 Toggle("haptics.toggle",isOn:$haptics)
                     .onChange(of:haptics) { _,enabled in NativeHaptics.preview(isEnabled:enabled) }
@@ -251,17 +304,17 @@ private struct AboutSettings:View {
                     Text("Aphelion").font(.title2.bold())
                 }.frame(maxWidth:.infinity).padding(.vertical,16)
             }
-            Section("Технологии") {
-                LabeledContent("Интерфейс",value:"SwiftUI")
-                LabeledContent("Графика",value:"Metal")
-                LabeledContent("Физика",value:"N-body · Float64")
-                LabeledContent("Эфемериды",value:"DE440s · Horizons")
-            }
             Section {
                 NavigationLink {AppSourceCreditsView()} label: {
                     Label("credits.title",systemImage:"books.vertical")
                 }
                 LabeledContent("settings.installed-version",value:installed.displayVersion)
+            }
+            Section("Технологии") {
+                LabeledContent("Интерфейс",value:"SwiftUI")
+                LabeledContent("Графика",value:"Metal")
+                LabeledContent("Физика",value:"N-body · Float64")
+                LabeledContent("Эфемериды",value:"DE440s · Horizons")
             }
             Section {
                 TextField("skyAR.code",text:$code)
@@ -272,6 +325,8 @@ private struct AboutSettings:View {
                 Button("skyAR.activate",action:submit)
                     .disabled(code.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                 if wrongCode { Text("skyAR.wrongCode").font(.footnote).foregroundStyle(.secondary) }
+            } header: {
+                Text("settings.about.codes")
             } footer: {
                 Text("easter.codeHint")
             }

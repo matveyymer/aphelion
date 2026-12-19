@@ -944,3 +944,14 @@
 "launch.eyeCredit" = "Original eye-to-black-hole video: @xdnassa (TikTok).";
 "launch.error" = "Could not update the video";
 "launch.errorDetails" = "Choose a playable MP4 up to 15 seconds and 32 MB.";
+
+"settings.group.app" = "App";
+"settings.group.space" = "Space and simulations";
+"settings.group.info" = "Help and information";
+"settings.graphics.map" = "Sky map";
+"settings.graphics.markers" = "Markers";
+"settings.graphics.labels" = "Object labels";
+"settings.graphics.restore" = "Restore defaults";
+"settings.graphics.resetNote" = "This resets graphics and map appearance only.";
+"settings.about.codes" = "Easter eggs";
+"settings.cancel" = "Cancel";
