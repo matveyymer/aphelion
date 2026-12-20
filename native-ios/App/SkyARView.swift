@@ -531,7 +531,8 @@ import simd
             guard dot(d,back)<0 else{continue}
             let ray=SIMD3(Float(d.x),Float(d.y),Float(d.z))
             let sourcePoint=frame.camera.projectPoint(eye+100*ray,orientation:orientation,viewportSize:size)
-            let point=zoom.displayPoint(sourcePoint,in:size)
+            let point=CGPoint(x:zoom.display(Double(sourcePoint.x/size.width))*Double(size.width),
+                              y:zoom.display(Double(sourcePoint.y/size.height))*Double(size.height))
             guard point.x.isFinite,point.y.isFinite,point.x>=0,point.y>=0,
                   point.x<=size.width,point.y<=size.height,
                   !points.contains(where:{distance($0,point)<19}) else {continue}

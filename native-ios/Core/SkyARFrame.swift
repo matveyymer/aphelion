@@ -142,9 +142,8 @@ struct SkyARZoom {
         self.factor = factor.isFinite ? min(Self.range.upperBound,max(Self.range.lowerBound,factor)) : 1
     }
 
-    func displayPoint(_ point: CGPoint, in size: CGSize) -> CGPoint {
-        CGPoint(x: size.width / 2 + (point.x - size.width / 2) * CGFloat(factor),
-                y: size.height / 2 + (point.y - size.height / 2) * CGFloat(factor))
+    func display(_ normalized: Double) -> Double {
+        0.5 + (normalized - 0.5) * factor
     }
 
     func source(_ normalized: Double) -> Double {

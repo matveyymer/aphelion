@@ -3,15 +3,14 @@ import XCTest
 
 final class SkyARFrameTests: XCTestCase {
     func testCameraZoomUsesCenteredCropAndRoundTrips() {
-        let size=CGSize(width:400,height:800)
-        let point=CGPoint(x:260,y:360)
-        XCTAssertEqual(SkyARZoom(1).displayPoint(point,in:size),point)
-        XCTAssertEqual(SkyARZoom(2).displayPoint(CGPoint(x:200,y:400),in:size),CGPoint(x:200,y:400))
+        XCTAssertEqual(SkyARZoom(1).display(0.65),0.65)
+        XCTAssertEqual(SkyARZoom(2).display(0.5),0.5)
+        XCTAssertEqual(SkyARZoom(2).display(0.2),-0.1,accuracy:1e-12)
         for factor in [1.0,1.5,2.0] {
             let zoom=SkyARZoom(factor)
-            let displayed=zoom.displayPoint(point,in:size)
-            XCTAssertEqual(zoom.source(Double(displayed.x/size.width)),0.65,accuracy:1e-12)
-            XCTAssertEqual(zoom.source(Double(displayed.y/size.height)),0.45,accuracy:1e-12)
+            for coord in [0.25,0.45,0.65,0.75] {
+                XCTAssertEqual(zoom.source(zoom.display(coord)),coord,accuracy:1e-12)
+            }
         }
         XCTAssertEqual(SkyARZoom(2).source(0),0.25)
         XCTAssertEqual(SkyARZoom(2).source(1),0.75)
