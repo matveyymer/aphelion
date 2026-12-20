@@ -28,6 +28,16 @@ enum MapDetailVisibility {
         return 1-min(1,strength)*smooth((distance/reference-1.8)/3.2)
     }
 
+    /// In the orthographic map, movement along the viewing ray does not
+    /// move a body on screen. Do not fade visible Solar System bodies just
+    /// because a manual pan left the camera's depth at its old focus.
+    static func bodyRangeOpacity(worldDistance:Double,screenOffset:SIMD2<Double>,scale:Double,
+                                 reference:Double,strength:Double,priority:Bool,screenBased:Bool)->Double {
+        let projected=scale.isFinite && scale>0 ? hypot(screenOffset.x,screenOffset.y)/scale : worldDistance
+        return rangeOpacity(distance:screenBased ? projected:worldDistance,
+                            reference:reference,strength:strength,priority:priority)
+    }
+
     // Both projections store depth increasing toward the eye.
     static func limbOpacity(separation:Double,opaqueRadius:Double,pointDepth:Double,
                             bodyDepth:Double,padding:Double)->Double {

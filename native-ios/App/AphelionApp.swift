@@ -1031,8 +1031,10 @@ struct SolarMap: View {
             let physical=(b.radius ?? 0)/149597870.7*zoom
             let priority=b.id==selectedID || b.id==focusID
             let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor"
-            let distant=MapDetailVisibility.rangeOpacity(distance:norm(p-rangeCenter),
-                                                          reference:span,strength:strength,priority:priority)
+            let screenBased=b.category != "star" && b.category != "meteor" && b.category != "scope"
+            let distant=MapDetailVisibility.bodyRangeOpacity(worldDistance:screenBased ? 0:norm(p-rangeCenter),
+                screenOffset:at-size/2,scale:zoom,reference:span,strength:strength,
+                priority:priority,screenBased:screenBased)
             let resolved=isMarker ? 0:min(1,max(0,(physical-1)/6))
             let detail=max(distant,resolved)
             let minimum=b.id=="sun" ? 4.0:2.0
@@ -1185,7 +1187,9 @@ struct SolarMap: View {
             let rank=b.id==selectedID ? 0:(b.id==focusID || b.id=="sun") ? 1:(b.category=="planet" || b.category=="dwarf") ? 2:(catalogLabel ? 4:3)
             if catalogLabel {catalogCaptions+=1}
             let title=b.mode=="nearby" ? b.name:localization.localizedString(forKey:b.name,value:b.name,table:nil)
-            captions.append(MapOverlayCaption(text:title,point:CGPoint(x:item.point.x,y:CGFloat(y)),rank:rank,radius:item.radius,opacity:guideOpacity))
+            captions.append(MapOverlayCaption(text:title,point:CGPoint(x:item.point.x,y:CGFloat(y)),
+                                               rank:rank,radius:item.radius,opacity:guideOpacity,
+                                               bodyY:catalogLabel ? nil:item.point.y))
         }
         let mission=showOrbits ? model.missionPath(for:selectedID,in:sample):[]
         return MapRenderFrame(projection:projection,orbits:paths,belts:dots,mission:mission,

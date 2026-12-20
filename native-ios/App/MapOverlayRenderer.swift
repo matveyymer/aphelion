@@ -13,6 +13,7 @@ struct MapOverlayCaption {
     let rank:Int
     let radius:CGFloat
     let opacity:Float
+    var bodyY:CGFloat?=nil
 }
 
 struct MapOrbitGuide {
@@ -180,12 +181,28 @@ final class MapOverlayRenderer {
             guard w>0,h>0,w+2*margin<=CGFloat(size.x),h+2*margin<=CGFloat(size.y),
                   label.point.x>=0,Double(label.point.x)<=size.x,
                   label.point.y>=0,Double(label.point.y)<=size.y else {continue}
-            let x=max(margin,min(label.point.x-w/2,CGFloat(size.x)-w-margin))
-            let y=max(margin,min(label.point.y-h/2,CGFloat(size.y)-h-margin))
-            let rect=CGRect(x:x,y:y,width:w,height:h)
+            let width=CGFloat(size.x),height=CGFloat(size.y)
+            func placement(_ x:CGFloat,_ y:CGFloat,clamp:Bool)->CGRect? {
+                var rect=CGRect(x:x-w/2,y:y-h/2,width:w,height:h)
+                if clamp {
+                    rect.origin.x=max(margin,min(rect.minX,width-w-margin))
+                    rect.origin.y=max(margin,min(rect.minY,height-h-margin))
+                } else if rect.minX<margin || rect.maxX>width-margin ||
+                          rect.minY<margin || rect.maxY>height-margin {
+                    return nil
+                }
+                return !used.contains(where:{$0.insetBy(dx:-gap,dy:-gap).intersects(rect)}) ? rect:nil
+            }
+            var chosen=placement(label.point.x,label.point.y,clamp:true)
+            if chosen==nil,let y=label.bodyY {
+                let x=label.point.x
+                let lateral=max(4,label.radius)+w/2+7
+                chosen=placement(x,2*y-label.point.y,clamp:false)
+                    ?? placement(x+lateral,y,clamp:false)
+                    ?? placement(x-lateral,y,clamp:false)
+            }
             let coldCatalogueGlyph=label.rank>=4 && glyphs[label.text]==nil
-            guard (label.rank<2 || !used.contains(where:{$0.insetBy(dx:-gap,dy:-gap).intersects(rect)})),
-                  (!coldCatalogueGlyph || newCatalogueGlyphs<3),
+            guard let rect=chosen,(!coldCatalogueGlyph || newCatalogueGlyphs<3),
                   let mask=glyph(label.text,size:rect.size,attributes:attributes,scale:displayScale) else {continue}
             if coldCatalogueGlyph {newCatalogueGlyphs+=1}
             if label.rank>=2 {ordinary += 1}
