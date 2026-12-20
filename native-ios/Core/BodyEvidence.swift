@@ -374,6 +374,8 @@ enum SpatialOrbit {
         // Hartogh et al. 2026 Table 3: RV-inferred inferior conjunctions.
         // RadVel uses stellar RV omega; convert to the planet's radial-away
         // basis by adding 180 degrees. Retain the rounded archive angles.
+        "gj251b":.init(e:0,fixedCircular:true),
+        "gj251c":.init(e:0,fixedCircular:true),
         "lacb":.init(e:0.14,peri:0,transitJD:2453492.75),
         "lacc":.init(e:0.17,peri:20,transitJD:2453498.2),
         "lacd":.init(e:0,transitJD:2453496,fixedCircular:true),
@@ -451,6 +453,7 @@ enum AdditionalStarMotion {
     static let partialSystemMass:Set<String> = ["capella","castor","regulus","dubhe","mimosa","mira","acrux","hadar"]
 
     static let values:[String:[Double]] = [
+        "gj251":[-726.394,-398.134,23.04,0.35],
         "fomalhaut":[328.95,-164.67,6.50,1.92],
         "vega":[200.94,286.23,-13.5,2.15],
         "altair":[536.23,385.29,-26.60,1.86],

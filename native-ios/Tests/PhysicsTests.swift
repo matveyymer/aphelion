@@ -80,7 +80,7 @@ final class PhysicsTests: XCTestCase {
     func testCatalogUniverse() throws {
         let root = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent()
         let c = try Catalog.load(root.appendingPathComponent("Resources/catalog.json"))
-        XCTAssertEqual(c.objects.count,246)
+        XCTAssertEqual(c.objects.count,242)
         var u = try Universe.create(catalog:c,ephemeris:nil,lunar:nil,craft:nil,day:0)
         XCTAssertEqual(u.positions.count,c.objects.filter{$0.mode != "track"}.count)
         XCTAssertEqual(u.stellarIDs.count,28)

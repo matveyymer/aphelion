@@ -16,7 +16,7 @@
           "minus": 2e-10,
           "plus": 2e-10,
           "source": "sbdb:67p",
-          "value": 6.622e-07
+          "value": 6.622e-7
         },
         "massKg": {
           "detail": "Derived from the listed GM using CODATA G",
@@ -29,8 +29,8 @@
         "orbitAU": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 1.5e-07,
-          "plus": 1.5e-07,
+          "minus": 1.5e-7,
+          "plus": 1.5e-7,
           "source": "sbdb:67p",
           "value": 3.46
         },
@@ -53,8 +53,8 @@
         "rotationDays": {
           "detail": "Mottola et al., Astronomy & Astrophysics 569, L2 (2014)",
           "kind": "measured",
-          "minus": 2.0833333e-06,
-          "plus": 2.0833333e-06,
+          "minus": 0.0000020833333,
+          "plus": 0.0000020833333,
           "source": "sbdb:67p",
           "value": 0.5317204167
         },
@@ -648,8 +648,8 @@
         "gmKm3S2": {
           "detail": "SAT415",
           "kind": "measured",
-          "minus": 1e-05,
-          "plus": 1e-05,
+          "minus": 0.00001,
+          "plus": 0.00001,
           "source": "jpl-satellites",
           "value": 0.00037
         },
@@ -1157,8 +1157,8 @@
         "orbitalDays": {
           "detail": "Moutou et al. 2026",
           "kind": "measured",
-          "minus": 3.6e-05,
-          "plus": 3.6e-05,
+          "minus": 0.000036,
+          "plus": 0.000036,
           "reference": "https://ui.adsabs.harvard.edu/abs/2026A&A...705A.190M/abstract",
           "source": "exo:c55b",
           "value": 14.651552
@@ -1302,8 +1302,8 @@
         "orbitAU": {
           "detail": "Bourrier et al. 2018",
           "kind": "estimate",
-          "minus": 5e-05,
-          "plus": 5e-05,
+          "minus": 0.00005,
+          "plus": 0.00005,
           "reference": "https://ui.adsabs.harvard.edu/abs/2018A&A...619A...1B/abstract",
           "source": "exo:c55e",
           "value": 0.01544
@@ -1311,8 +1311,8 @@
         "orbitalDays": {
           "detail": "Bourrier et al. 2018",
           "kind": "measured",
-          "minus": 1.4e-06,
-          "plus": 1.3e-06,
+          "minus": 0.0000014,
+          "plus": 0.0000013,
           "reference": "https://ui.adsabs.harvard.edu/abs/2018A&A...619A...1B/abstract",
           "source": "exo:c55e",
           "value": 0.7365474
@@ -1906,10 +1906,10 @@
         "gmKm3S2": {
           "detail": "MAR097",
           "kind": "measured",
-          "minus": 2.8e-06,
-          "plus": 2.8e-06,
+          "minus": 0.0000028,
+          "plus": 0.0000028,
           "source": "jpl-satellites",
-          "value": 9.62e-05
+          "value": 0.0000962
         },
         "massKg": {
           "detail": "Derived from the listed GM using CODATA G",
@@ -2077,8 +2077,8 @@
         "gmKm3S2": {
           "detail": "SAT441",
           "kind": "measured",
-          "minus": 5e-05,
-          "plus": 5e-05,
+          "minus": 0.00005,
+          "plus": 0.00005,
           "source": "jpl-satellites",
           "value": 73.11607
         },
@@ -2180,8 +2180,8 @@
         },
         "orbitalDays": {
           "kind": "estimate",
-          "minus": 5e-05,
-          "plus": 5e-05,
+          "minus": 0.00005,
+          "plus": 0.00005,
           "source": "dysnomia-orbit",
           "value": 15.785899
         },
@@ -2263,7 +2263,7 @@
           "detail": "Earth–Moon barycentre · at J2000",
           "kind": "estimate",
           "source": "jpl-mean-planets",
-          "value": 1.531e-05
+          "value": 0.00001531
         },
         "radiusKm": {
           "kind": "measured",
@@ -2379,8 +2379,8 @@
         "gmKm3S2": {
           "detail": "SAT441",
           "kind": "measured",
-          "minus": 9e-05,
-          "plus": 9e-05,
+          "minus": 0.00009,
+          "plus": 0.00009,
           "source": "jpl-satellites",
           "value": 7.21037
         },
@@ -2442,16 +2442,16 @@
         "orbitAU": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 7.5e-08,
-          "plus": 7.5e-08,
+          "minus": 7.5e-8,
+          "plus": 7.5e-8,
           "source": "sbdb:encke",
           "value": 2.22
         },
         "orbitalDays": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 6.1e-05,
-          "plus": 6.1e-05,
+          "minus": 0.000061,
+          "plus": 0.000061,
           "source": "sbdb:encke",
           "value": 1210
         },
@@ -2496,8 +2496,8 @@
         "gmKm3S2": {
           "detail": "SAT415",
           "kind": "measured",
-          "minus": 2e-05,
-          "plus": 2e-05,
+          "minus": 0.00002,
+          "plus": 0.00002,
           "source": "jpl-satellites",
           "value": 0.03514
         },
@@ -3115,8 +3115,8 @@
         "orbitAU": {
           "detail": "Rivera et al. 2010",
           "kind": "estimate",
-          "minus": 2e-05,
-          "plus": 2e-05,
+          "minus": 0.00002,
+          "plus": 0.00002,
           "reference": "https://ui.adsabs.harvard.edu/abs/2010ApJ...719..890R/abstract",
           "source": "exo:g876b",
           "value": 0.208317
@@ -3165,8 +3165,8 @@
         "orbitAU": {
           "detail": "Rivera et al. 2010",
           "kind": "estimate",
-          "minus": 2.4e-05,
-          "plus": 2.4e-05,
+          "minus": 0.000024,
+          "plus": 0.000024,
           "reference": "https://ui.adsabs.harvard.edu/abs/2010ApJ...719..890R/abstract",
           "source": "exo:g876c",
           "value": 0.12959
@@ -3215,8 +3215,8 @@
         "orbitAU": {
           "detail": "Rivera et al. 2010",
           "kind": "estimate",
-          "minus": 1.5e-07,
-          "plus": 1.5e-07,
+          "minus": 1.5e-7,
+          "plus": 1.5e-7,
           "reference": "https://ui.adsabs.harvard.edu/abs/2010ApJ...719..890R/abstract",
           "source": "exo:g876d",
           "value": 0.02080665
@@ -3224,8 +3224,8 @@
         "orbitalDays": {
           "detail": "Rivera et al. 2010",
           "kind": "measured",
-          "minus": 2e-05,
-          "plus": 2e-05,
+          "minus": 0.00002,
+          "plus": 0.00002,
           "reference": "https://ui.adsabs.harvard.edu/abs/2010ApJ...719..890R/abstract",
           "source": "exo:g876d",
           "value": 1.93778
@@ -3904,16 +3904,16 @@
         "orbitAU": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 1e-08,
-          "plus": 1e-08,
+          "minus": 1e-8,
+          "plus": 1e-8,
           "source": "sbdb:halley",
           "value": 17.9
         },
         "orbitalDays": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 2.3e-05,
-          "plus": 2.3e-05,
+          "minus": 0.000023,
+          "plus": 0.000023,
           "source": "sbdb:halley",
           "value": 27700
         },
@@ -3964,8 +3964,8 @@
         "orbitAU": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 4e-05,
-          "plus": 4e-05,
+          "minus": 0.00004,
+          "plus": 0.00004,
           "source": "sbdb:haumea",
           "value": 43.1
         },
@@ -4001,8 +4001,8 @@
         "orbitAU": {
           "detail": "2009 interacting fit",
           "kind": "estimate",
-          "minus": 1.3235482502091524e-06,
-          "plus": 1.3235482502091524e-06,
+          "minus": 0.0000013235482502091524,
+          "plus": 0.0000013235482502091524,
           "source": "haumea-satellites",
           "value": 0.0003334272056587501
         },
@@ -4176,8 +4176,8 @@
         "gmKm3S2": {
           "detail": "SAT441",
           "kind": "measured",
-          "minus": 5e-05,
-          "plus": 5e-05,
+          "minus": 0.00005,
+          "plus": 0.00005,
           "source": "jpl-satellites",
           "value": 0.37049
         },
@@ -4423,8 +4423,8 @@
         "gmKm3S2": {
           "detail": "SAT415",
           "kind": "measured",
-          "minus": 7e-05,
-          "plus": 7e-05,
+          "minus": 0.00007,
+          "plus": 0.00007,
           "source": "jpl-satellites",
           "value": 0.12662
         },
@@ -4684,7 +4684,7 @@
           "value": 38.7
         },
         "temperatureK": {
-          "value": 3688.0,
+          "value": 3688,
           "source": "exo:gj887",
           "kind": "estimate"
         }
@@ -5256,8 +5256,8 @@
         "orbitAU": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 5.4e-05,
-          "plus": 5.4e-05,
+          "minus": 0.000054,
+          "plus": 0.000054,
           "source": "sbdb:makemake",
           "value": 45.6
         },
@@ -5904,8 +5904,8 @@
         "orbitAU": {
           "detail": "2009 interacting fit",
           "kind": "estimate",
-          "minus": 6.082974281264286e-07,
-          "plus": 6.082974281264286e-07,
+          "minus": 6.082974281264286e-7,
+          "plus": 6.082974281264286e-7,
           "source": "haumea-satellites",
           "value": 0.00017150645179604153
         },
@@ -6278,8 +6278,8 @@
         "orbitalDays": {
           "detail": "Cont et al. 2026",
           "kind": "measured",
-          "minus": 2.7e-06,
-          "plus": 2.7e-06,
+          "minus": 0.0000027,
+          "plus": 0.0000027,
           "reference": "https://ui.adsabs.harvard.edu/abs/2026A&A...710A.345C/abstract",
           "source": "exo:p51b",
           "value": 4.2307966
@@ -6380,8 +6380,8 @@
         "gmKm3S2": {
           "detail": "SAT415",
           "kind": "measured",
-          "minus": 2e-05,
-          "plus": 2e-05,
+          "minus": 0.00002,
+          "plus": 0.00002,
           "source": "jpl-satellites",
           "value": 0.00926
         },
@@ -6551,8 +6551,8 @@
         "gmKm3S2": {
           "detail": "MAR097",
           "kind": "measured",
-          "minus": 6e-07,
-          "plus": 6e-07,
+          "minus": 6e-7,
+          "plus": 6e-7,
           "source": "jpl-satellites",
           "value": 0.0007087
         },
@@ -6568,7 +6568,7 @@
           "detail": "MAR099 · 2000-01-01.5",
           "kind": "estimate",
           "source": "jpl-satellite-orbits",
-          "value": 6.266800427e-05
+          "value": 0.00006266800427
         },
         "orbitalDays": {
           "detail": "MAR099 · 2000-01-01.5",
@@ -7028,8 +7028,8 @@
         "gmKm3S2": {
           "detail": "SAT415",
           "kind": "measured",
-          "minus": 1e-05,
-          "plus": 1e-05,
+          "minus": 0.00001,
+          "plus": 0.00001,
           "source": "jpl-satellites",
           "value": 0.01071
         },
@@ -7414,8 +7414,8 @@
         "orbitAU": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 2.9e-05,
-          "plus": 2.9e-05,
+          "minus": 0.000029,
+          "plus": 0.000029,
           "source": "sbdb:quaoar",
           "value": 43.2
         },
@@ -7798,8 +7798,8 @@
         "pulseSeconds": {
           "detail": "Coherent solution at MJD 58576.5 (TDB)",
           "kind": "measured",
-          "minus": 4e-09,
-          "plus": 4e-09,
+          "minus": 4e-9,
+          "plus": 4e-9,
           "source": "rx1856-degrandis",
           "value": 7.055217345
         },
@@ -8342,8 +8342,8 @@
         "orbitAU": {
           "detail": "Osculating elements at the SBDB solution epoch",
           "kind": "estimate",
-          "minus": 8.2e-07,
-          "plus": 8.2e-07,
+          "minus": 8.2e-7,
+          "plus": 8.2e-7,
           "source": "sbdb:swift",
           "value": 26.1
         },
@@ -8443,8 +8443,8 @@
         "orbitalDays": {
           "detail": "Agol et al. 2021",
           "kind": "measured",
-          "minus": 6e-06,
-          "plus": 6e-06,
+          "minus": 0.000006,
+          "plus": 0.000006,
           "reference": "https://ui.adsabs.harvard.edu/abs/2021PSJ.....2....1A/abstract",
           "source": "exo:t1b",
           "value": 1.510826
@@ -8497,8 +8497,8 @@
         "orbitalDays": {
           "detail": "Agol et al. 2021",
           "kind": "measured",
-          "minus": 1.8e-05,
-          "plus": 1.8e-05,
+          "minus": 0.000018,
+          "plus": 0.000018,
           "reference": "https://ui.adsabs.harvard.edu/abs/2021PSJ.....2....1A/abstract",
           "source": "exo:t1c",
           "value": 2.421937
@@ -8551,8 +8551,8 @@
         "orbitalDays": {
           "detail": "Agol et al. 2021",
           "kind": "measured",
-          "minus": 2.6e-05,
-          "plus": 2.6e-05,
+          "minus": 0.000026,
+          "plus": 0.000026,
           "reference": "https://ui.adsabs.harvard.edu/abs/2021PSJ.....2....1A/abstract",
           "source": "exo:t1d",
           "value": 4.049219
@@ -8605,8 +8605,8 @@
         "orbitalDays": {
           "detail": "Agol et al. 2021",
           "kind": "measured",
-          "minus": 3.5e-05,
-          "plus": 3.5e-05,
+          "minus": 0.000035,
+          "plus": 0.000035,
           "reference": "https://ui.adsabs.harvard.edu/abs/2021PSJ.....2....1A/abstract",
           "source": "exo:t1e",
           "value": 6.101013
@@ -8659,8 +8659,8 @@
         "orbitalDays": {
           "detail": "Agol et al. 2021",
           "kind": "measured",
-          "minus": 3.2e-05,
-          "plus": 3.2e-05,
+          "minus": 0.000032,
+          "plus": 0.000032,
           "reference": "https://ui.adsabs.harvard.edu/abs/2021PSJ.....2....1A/abstract",
           "source": "exo:t1f",
           "value": 9.20754
@@ -8713,8 +8713,8 @@
         "orbitalDays": {
           "detail": "Agol et al. 2021",
           "kind": "measured",
-          "minus": 5.4e-05,
-          "plus": 5.4e-05,
+          "minus": 0.000054,
+          "plus": 0.000054,
           "reference": "https://ui.adsabs.harvard.edu/abs/2021PSJ.....2....1A/abstract",
           "source": "exo:t1g",
           "value": 12.352446
@@ -10193,10 +10193,10 @@
       "fields": {
         "orbitAU": {
           "kind": "estimate",
-          "minus": 1.5441396e-06,
-          "plus": 1.5441396e-06,
+          "minus": 0.0000015441396,
+          "plus": 0.0000015441396,
           "source": "weywot-orbit",
-          "value": 8.896517001e-05
+          "value": 0.00008896517001
         },
         "orbitalDays": {
           "kind": "estimate",
@@ -10349,8 +10349,8 @@
         "orbitalDays": {
           "detail": "Stock et al. 2020",
           "kind": "measured",
-          "minus": 9e-05,
-          "plus": 7e-05,
+          "minus": 0.00009,
+          "plus": 0.00007,
           "reference": "https://ui.adsabs.harvard.edu/abs/2020A&A...636A.119S/abstract",
           "source": "exo:yzb",
           "value": 2.02087
@@ -10968,7 +10968,7 @@
       "status": "spacecraftModel",
       "fields": {
         "orbitAU": {
-          "value": 4.731442343985181e-05,
+          "value": 0.00004731442343985181,
           "source": "mission:cheops",
           "kind": "estimate",
           "detail": "Номинальная большая полуось из высот перигея и апогея."
@@ -11153,8 +11153,8 @@
           "value": 0.05352083333333333,
           "source": "v3101-pala",
           "kind": "measured",
-          "plus": 1.388888888888889e-05,
-          "minus": 1.388888888888889e-05
+          "plus": 0.00001388888888888889,
+          "minus": 0.00001388888888888889
         },
         "distancePC": {
           "value": 108.3,
@@ -11199,8 +11199,8 @@
           "value": 0.05352083333333333,
           "source": "v3101-pala",
           "kind": "measured",
-          "plus": 1.388888888888889e-05,
-          "minus": 1.388888888888889e-05
+          "plus": 0.00001388888888888889,
+          "minus": 0.00001388888888888889
         },
         "distancePC": {
           "value": 108.3,
@@ -11231,7 +11231,7 @@
           "kind": "estimate"
         },
         "temperatureK": {
-          "value": 3342.0,
+          "value": 3342,
           "source": "exo:gj251",
           "kind": "estimate"
         },
@@ -11263,6 +11263,12 @@
           "value": 3.85,
           "source": "exo:gj251",
           "kind": "lowerLimit"
+        },
+        "orbitalEccentricity": {
+          "value": 0,
+          "kind": "estimate",
+          "source": "exo:gj251",
+          "detail": "В опубликованном решении орбита задана круговой; это не измерение нулевого эксцентриситета."
         }
       },
       "links": [
@@ -11288,110 +11294,16 @@
           "value": 3.88,
           "source": "exo:gj251",
           "kind": "lowerLimit"
+        },
+        "orbitalEccentricity": {
+          "value": 0,
+          "kind": "estimate",
+          "source": "exo:gj251",
+          "detail": "В опубликованном решении орбита задана круговой; это не измерение нулевого эксцентриситета."
         }
       },
       "links": [
         "exo:gj251"
-      ],
-      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
-    },
-    "gj887b": {
-      "externalName": "GJ 887 b",
-      "status": "crossMatched",
-      "fields": {
-        "orbitAU": {
-          "value": 0.0683,
-          "source": "exo:gj887",
-          "kind": "estimate"
-        },
-        "orbitalDays": {
-          "value": 9.2619,
-          "source": "exo:gj887",
-          "kind": "measured"
-        },
-        "massEarth": {
-          "value": 3.9,
-          "source": "exo:gj887",
-          "kind": "lowerLimit"
-        }
-      },
-      "links": [
-        "exo:gj887"
-      ],
-      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
-    },
-    "gj887c": {
-      "externalName": "GJ 887 c",
-      "status": "crossMatched",
-      "fields": {
-        "orbitAU": {
-          "value": 0.121,
-          "source": "exo:gj887",
-          "kind": "estimate"
-        },
-        "orbitalDays": {
-          "value": 21.784,
-          "source": "exo:gj887",
-          "kind": "measured"
-        },
-        "massEarth": {
-          "value": 6.5,
-          "source": "exo:gj887",
-          "kind": "lowerLimit"
-        }
-      },
-      "links": [
-        "exo:gj887"
-      ],
-      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
-    },
-    "gj887d": {
-      "externalName": "GJ 887 d",
-      "status": "crossMatched",
-      "fields": {
-        "orbitAU": {
-          "value": 0.212,
-          "source": "exo:gj887",
-          "kind": "estimate"
-        },
-        "orbitalDays": {
-          "value": 50.77,
-          "source": "exo:gj887",
-          "kind": "measured"
-        },
-        "massEarth": {
-          "value": 6.1,
-          "source": "exo:gj887",
-          "kind": "lowerLimit"
-        }
-      },
-      "links": [
-        "exo:gj887"
-      ],
-      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
-    },
-    "gj887e": {
-      "externalName": "GJ 887 e",
-      "status": "crossMatched",
-      "fields": {
-        "orbitAU": {
-          "value": 0.0417,
-          "source": "exo:gj887",
-          "kind": "estimate"
-        },
-        "orbitalDays": {
-          "value": 4.4249,
-          "source": "exo:gj887",
-          "kind": "measured"
-        },
-        "massEarth": {
-          "value": 1.46,
-          "source": "exo:gj887",
-          "kind": "lowerLimit"
-        }
-      },
-      "links": [
-        "exo:gj887"
       ],
       "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
     },

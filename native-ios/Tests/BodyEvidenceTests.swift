@@ -290,8 +290,8 @@ final class BodyEvidenceTests: XCTestCase {
         let u=try Universe.create(catalog:catalog,ephemeris:nil,lunar:nil,craft:nil,day:0,evidence:pack)
         let planets=catalog.objects.filter{$0.category=="exo"}
         let confirmed=planets.filter{pack.bodies[$0.id]?.status == .crossMatched}
-        XCTAssertEqual(planets.count,62)
-        XCTAssertEqual(confirmed.count,54)
+        XCTAssertEqual(planets.count,65)
+        XCTAssertEqual(confirmed.count,56)
         XCTAssertEqual(Set(SpatialOrbit.ellipses.keys),Set(confirmed.map(\.id)))
         for body in confirmed {
             let orbit=try XCTUnwrap(u.bodyOrbitSetup(for:body.id)?.circular,body.id)
@@ -559,7 +559,7 @@ final class BodyEvidenceTests: XCTestCase {
             }
         }
         XCTAssertEqual(anchored,52)
-        XCTAssertEqual(missing,Set(["tgd","s2398Bc"]))
+        XCTAssertEqual(missing,Set(["tgd","s2398Bc","gj251b","gj251c"]))
     }
 
     func testLunarPeriodicOrientationAndAdditionalSatelliteFrames() throws {

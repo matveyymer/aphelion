@@ -352,7 +352,7 @@ struct Universe {
             }
             subsystems[i] = s
         }
-        if let anchor=out[V3101Binary.primary],
+        if let anchor=vector(catalog.objects.first(where:{$0.id==V3101Binary.primary})?.position),
            catalog.objects.contains(where:{$0.id==V3101Binary.donor}) {
             let (primary,donor)=V3101Binary.components(anchor:anchor,day:target)
             out[V3101Binary.primary]=primary.position;velocities[V3101Binary.primary]=primary.velocity
