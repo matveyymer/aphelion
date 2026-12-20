@@ -1,5 +1,37 @@
 {
   "bodies": {
+    "m42": {
+      "externalName": "M42",
+      "fields": {},
+      "links": [
+        "simbad:m42",
+        "nasa:m42"
+      ]
+    },
+    "m8": {
+      "externalName": "M8",
+      "fields": {},
+      "links": [
+        "simbad:m8",
+        "nasa:m8"
+      ]
+    },
+    "m1": {
+      "externalName": "M1",
+      "fields": {},
+      "links": [
+        "simbad:m1",
+        "nasa:m1"
+      ]
+    },
+    "m57": {
+      "externalName": "M57",
+      "fields": {},
+      "links": [
+        "simbad:m57",
+        "nasa:m57"
+      ]
+    },
     "67p": {
       "fields": {
         "density": {
@@ -11333,6 +11365,38 @@
   "checked": "2026-12-12",
   "schema": 1,
   "sources": {
+    "simbad:m42": {
+      "title": "SIMBAD · M42",
+      "url": "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M42"
+    },
+    "nasa:m42": {
+      "title": "NASA / Hubble · M42",
+      "url": "https://science.nasa.gov/image-detail/orion-nebula-xlarge_web/"
+    },
+    "simbad:m8": {
+      "title": "SIMBAD · M8",
+      "url": "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M8"
+    },
+    "nasa:m8": {
+      "title": "NASA / Hubble · M8",
+      "url": "https://science.nasa.gov/image-detail/hubble-lagoon-nebula-visible-light/"
+    },
+    "simbad:m1": {
+      "title": "SIMBAD · M1",
+      "url": "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M1"
+    },
+    "nasa:m1": {
+      "title": "NASA / Hubble · M1",
+      "url": "https://science.nasa.gov/image-detail/hubble-nebula-crab-nebula-display-1/"
+    },
+    "simbad:m57": {
+      "title": "SIMBAD · M57",
+      "url": "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M57"
+    },
+    "nasa:m57": {
+      "title": "NASA / Hubble · M57",
+      "url": "https://science.nasa.gov/image-detail/ring-nebula-full_jpg/"
+    },
     "betapic-jwst": {
       "title": "Zhou et al. 2026 · JWST/NIRCam",
       "url": "https://doi.org/10.3847/1538-3881/ae8bab"
