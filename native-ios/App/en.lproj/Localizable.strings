@@ -991,3 +991,16 @@
 "V3101 Лебедя" = "V3101 Cygni";
 "V3101 Лебедя · донор" = "V3101 Cygni · donor";
 "v3101.drag" = "Drag to change the viewing angle.";
+
+"skyAR.tab" = "Sky";
+"skyAR.mode" = "AR mode";
+"skyAR.cameraZoom" = "Camera zoom";
+"skyAR.cameraOptionsHint" = "Digital zoom up to 2× enlarges the preview and keeps markers aligned. Dimming only changes the camera backdrop.";
+"skyAR.labelsSettings" = "Labels and markers";
+"skyAR.showCompass" = "Show compass";
+"skyAR.labelSize" = "Text size";
+"skyAR.labelBackground" = "Label background dimming";
+"skyAR.labelOutline" = "Label outline";
+"skyAR.markerOutline" = "Object outline";
+"skyAR.outlineHint" = "The object outline marks its position; the label outline traces the label background. Set either to 0% to hide it.";
+"skyAR.catalogSettings" = "Sky objects";

@@ -1,6 +1,6 @@
-# Experimental AR sky
+# Sky in AR
 
-Open Space → ⋯ → Sky in AR. The former AURORA code remains a shortcut, not a requirement. AR requires a supported iPhone and camera/while-in-use location permission. The camera and location session starts only while entering and using this view; images and location are not recorded or uploaded by Aphelion. The ordinary simulator clock is independent.
+Open the Sky tab in the bottom bar. The former AURORA code remains a shortcut, not a requirement. AR requires a supported iPhone and camera/while-in-use location permission. The camera and location session starts only while entering and using this view; images and location are not recorded or uploaded by Aphelion. The ordinary simulator clock is independent.
 
 Camera mode requires a confident on-device sky mask before showing position guides and names; stale or uncertain masks hide overlays. On LiDAR devices close, high-confidence depth also vetoes overlays. The model can mistake dim skies, glass, or sky-like surfaces, and does not verify that a specific star is visible. The separate By direction list shows calculated azimuth and altitude without the camera, even indoors.
 
@@ -16,4 +16,4 @@ Test indoors against a wall, at a window with the frame visible, panning across 
 
 AR settings provide display-only camera dimming, an optional muted red interface, and a stellar brightness cutoff based on [Hipparcos Johnson V](https://vizier.cfa.harvard.edu/cgi-bin/VizieR-3?-source=I%2F239). The Moon and planets are unaffected. The cutoff uses catalog reference brightness, not measured light in the camera or predicted variability. Changing the dimming or red interface does not change the sky mask or the capture exposure.
 
-Open the upper-left menu for AR settings or to switch between Camera and By direction. The top-right X is the only AR exit; the calculated-position notice now sits with the compass rather than the bottom tab bar.
+Open the sliders button at the top right to switch between Camera and By direction or adjust the compass, label size, label background, label border and object-guide opacity. Use the quick zoom menu above the bottom bar (1×, 1.5×, 2×) or adjust the factor in settings. The centre crop is digital, not a lens change; marker positions, sky-mask and depth samples, and calibration taps follow the same crop. Compare the Moon at 1× and 2× and test alignment at both scales. Selecting another tab exits AR and releases the camera.

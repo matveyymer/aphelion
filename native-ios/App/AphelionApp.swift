@@ -616,7 +616,7 @@ private enum MapSheet: String, Identifiable {
 }
 
 private enum MainPage: Hashable {
-    case space, simulations, settings
+    case space, sky, simulations, settings
 }
 
 struct RootView: View {
@@ -627,7 +627,6 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var introReduceMotion
     @Environment(\.accessibilityDimFlashingLights) private var introDimFlashes
     @State private var mapSheet: MapSheet?
-    @State private var skyAREnabled=false
     @State private var pendingBodyLink: String?
     @State private var eventJumpFailed=false
     @State private var pendingSetupRoute: SystemSurfaceRoute?
@@ -677,11 +676,17 @@ struct RootView: View {
                 if introEnabled && introVisible {
                     Color.black.ignoresSafeArea()
                 } else {
-                    SolarMap(model:model,camera:camera,hideUI:$hideUI,arEnabled:skyAREnabled && page == .space,
-                             openAR:openSkyAR,exitAR:{skyAREnabled=false},
+                    SolarMap(model:model,camera:camera,hideUI:$hideUI,
                              showCalendar:{mapSheet = .eclipses},showSearch:{mapSheet = .search},
                              showObject:{searchedBodyDetails=nil;mapSheet = .details})
                         .transition(.identity)
+                }
+            }
+            Tab("skyAR.tab",systemImage:"camera.viewfinder",value:MainPage.sky) {
+                if page == .sky && !(introEnabled && introVisible) {
+                    SkyARTab(model:model)
+                } else {
+                    Color.black.ignoresSafeArea()
                 }
             }
             Tab("Симуляции",systemImage:"sparkles",value:MainPage.simulations) {
@@ -765,8 +770,7 @@ struct RootView: View {
 
     private func openSkyAR() {
         hideUI=false
-        skyAREnabled=true
-        page = .space
+        page = .sky
     }
 
     private func finishSetup(_ name:String?,_ preferences:FirstLaunchPreferences?) {
@@ -825,13 +829,7 @@ struct SolarMap: View {
     @ObservedObject var model: SolarModel
     @ObservedObject var camera: MapCamera
     @Binding var hideUI:Bool
-    let arEnabled:Bool
-    let openAR,exitAR:()->Void
     let showCalendar,showSearch,showObject:()->Void
-    @State private var arDirectionOnly=false
-    @State private var arControlsPresented=false
-    @AppStorage(SkyARAppearance.nightKey) private var arNightInterface=false
-    private var arRed:Bool {arEnabled && arNightInterface}
     @AppStorage("graphics.orbits") private var showOrbits=true
     @AppStorage(MapGuideVisibility.preferenceKey) private var orbitBrightness=MapGuideVisibility.defaultBrightness
     @AppStorage("graphics.belts") private var showBelts=true
@@ -848,33 +846,13 @@ struct SolarMap: View {
     private var current:Catalog.Body? {model.body(camera.selected)}
     var body:some View {
         NavigationStack {
-            Group {
-                if arEnabled {
-                    SkyARView(model:model,directionOnly:$arDirectionOnly,showARControls:$arControlsPresented)
-                } else { map }
-            }
+            map
                 .ignoresSafeArea(.container,edges:.all)
-                .navigationTitle(arEnabled ? LocalizedStringKey("skyAR.title") : LocalizedStringKey(current?.name ?? "Космос"))
+                .navigationTitle(LocalizedStringKey(current?.name ?? "Космос"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    if arRed {
-                        ToolbarItem(placement:.principal) {
-                            Text("skyAR.title").font(.headline).foregroundStyle(SkyARAppearance.red)
-                        }
-                    }
                     ToolbarItem(placement:.topBarLeading) {
                         Menu {
-                            if arEnabled {
-                                Button("skyAR.controls",systemImage:"slider.horizontal.3") {
-                                    arControlsPresented=true
-                                }
-                                Button(arDirectionOnly ? LocalizedStringKey("skyAR.cameraMode") : "skyAR.directionMode",
-                                       systemImage:arDirectionOnly ? "camera" : "location.north.line") {
-                                    arDirectionOnly.toggle()
-                                }
-                            } else {
-                            Button("skyAR.title",systemImage:"camera.viewfinder",action:openAR)
-                            Divider()
                             Button("Вся система",systemImage:"scope"){
                                 NativeHaptics.control()
                                 camera.home()
@@ -908,15 +886,10 @@ struct SolarMap: View {
                                 Button("К объекту",systemImage:"location.fill"){camera.fly(to:current)}
                                 Button("Система",systemImage:"circle.dotted"){camera.system(of:current,objects:model.objects)}
                             }
-                            }
                         }label:{Image(systemName:"ellipsis")}
-                        .accessibilityLabel(arEnabled ? Text("skyAR.controls") : Text("Меню"))
+                        .accessibilityLabel(Text("Меню"))
                     }
                     ToolbarItemGroup(placement:.topBarTrailing) {
-                        if arEnabled {
-                            Button("skyAR.exit",systemImage:"xmark",action:exitAR)
-                                .labelStyle(.iconOnly)
-                        } else {
                         Button {
                             NativeHaptics.control()
                             showSearch()
@@ -935,11 +908,10 @@ struct SolarMap: View {
                         } label: { Image(systemName:"info.circle") }
                         .disabled(current==nil)
                         .accessibilityLabel(Text("Объект"))
-                        }
                     }
                 }
                 .safeAreaInset(edge:.bottom,spacing:0) {
-                    if !arEnabled && !hideUI {
+                    if !hideUI {
                         let rate=Int(model.effectiveRate)
                         let requested=Int(model.timeRate)
                         let speed=rate==requested ? (rate<=1 ? "" : " · ×\(rate)") : " · ×\(requested) → ×\(rate)"
@@ -955,13 +927,6 @@ struct SolarMap: View {
                         .allowsHitTesting(false)
                     }
                 }
-                .onChange(of:arEnabled) { _,active in
-                    if !active {
-                        arControlsPresented=false
-                        arDirectionOnly=false
-                    }
-                }
-                .tint(arRed ? SkyARAppearance.red : .accentColor)
                 .toolbar(hideUI ? .hidden:.visible,for:.navigationBar)
                 .toolbar(hideUI ? .hidden:.visible,for:.tabBar)
                 .statusBarHidden(hideUI)

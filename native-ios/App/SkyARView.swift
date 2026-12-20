@@ -112,7 +112,35 @@ import simd
     static func dismantleUIView(_ view: ARSCNView,coordinator: ()) {view.session.pause()}
 }
 
-@MainActor struct SkyARView: View {
+@MainActor struct SkyARTab: View {
+    @ObservedObject var model: SolarModel
+    @State private var directionOnly=false
+    @State private var showControls=false
+    @AppStorage(SkyARAppearance.nightKey) private var nightInterface=false
+
+    var body: some View {
+        NavigationStack {
+            SkyARView(model:model,directionOnly:$directionOnly,showARControls:$showControls)
+                .ignoresSafeArea(.container,edges:.all)
+                .navigationTitle("skyAR.title")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if nightInterface {
+                        ToolbarItem(placement:.principal) {
+                            Text("skyAR.title").font(.headline).foregroundStyle(SkyARAppearance.red)
+                        }
+                    }
+                    ToolbarItem(placement:.topBarTrailing) {
+                        Button("skyAR.controls",systemImage:"slider.horizontal.3") {showControls=true}
+                            .labelStyle(.iconOnly)
+                    }
+                }
+                .tint(nightInterface ? SkyARAppearance.red : .accentColor)
+        }
+    }
+}
+
+@MainActor private struct SkyARView: View {
     @ObservedObject var model: SolarModel
     @StateObject private var camera=SkyARSession()
     @StateObject private var classifier=SkyCameraMask()
@@ -121,6 +149,17 @@ import simd
     @AppStorage(SkyARAppearance.dimmingKey) private var cameraDimming=0.0
     @AppStorage(SkyARAppearance.nightKey) private var nightInterface=false
     @AppStorage(SkyARFrame.magnitudePreferenceKey) private var magnitudeLimit=SkyARFrame.defaultMagnitudeLimit
+    @AppStorage(SkyARAppearance.zoomKey) private var cameraZoom=1.0
+    @AppStorage(SkyARAppearance.compassKey) private var showCompass=true
+    @AppStorage(SkyARAppearance.markerKey) private var markerOutline=1.0
+    @AppStorage(SkyARAppearance.labelSizeKey) private var labelScale=1.0
+    @AppStorage(SkyARAppearance.labelBackgroundKey) private var labelBackground=SkyARAppearance.defaultLabelBackground
+    @AppStorage(SkyARAppearance.labelOutlineKey) private var labelOutline=0.0
+    private var zoom:SkyARZoom {SkyARZoom(cameraZoom)}
+    private var labelFont:UIFont {
+        let base=UIFont.preferredFont(forTextStyle:.caption1)
+        return .systemFont(ofSize:min(28,base.pointSize*CGFloat(SkyARAppearance.safeLabelScale(labelScale))),weight:.semibold)
+    }
     private var ink:Color {nightInterface ? SkyARAppearance.red : .white}
     private var mutedInk:Color {nightInterface ? SkyARAppearance.mutedRed : .secondary}
     @Environment(\.scenePhase) private var phase
@@ -160,6 +199,8 @@ import simd
                 Color.black
                 if !directionOnly {
                     SkyARCameraFeed(session:camera)
+                        .scaleEffect(CGFloat(zoom.factor))
+                        .allowsHitTesting(false)
                     Color.black.opacity(SkyARAppearance.clampedDimming(cameraDimming))
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
@@ -178,6 +219,10 @@ import simd
                                 .allowsHitTesting(focus == nil)
                         }
                     }
+                    if !directionOnly && focus == nil && alignTarget == nil {
+                        zoomMenu
+                            .position(x:proxy.size.width-55,y:max(0,proxy.size.height-102))
+                    }
                     if let focus {
                         SkyARFocusPane(target:focus,size:proxy.size,canAlign:!directionOnly,nightInterface:nightInterface,onBack:{self.focus=nil},
                                        onDetails:{details=focus.body},onAlign:{
@@ -195,9 +240,11 @@ import simd
         }
         .sheet(item:$details) { body in BodyDetails(object:body,model:model) }
         .sheet(isPresented:$showARControls) {
-            SkyARControls(cameraDimming:$cameraDimming,nightInterface:$nightInterface,
-                          magnitudeLimit:$magnitudeLimit)
-                .presentationDetents([.medium,.large])
+            SkyARControls(directionOnly:$directionOnly,cameraZoom:$cameraZoom,cameraDimming:$cameraDimming,
+                          nightInterface:$nightInterface,showCompass:$showCompass,magnitudeLimit:$magnitudeLimit,
+                          markerOutline:$markerOutline,labelScale:$labelScale,labelBackground:$labelBackground,
+                          labelOutline:$labelOutline)
+                .presentationDetents([.large])
         }
         .onChange(of:directionOnly) { _,_ in
             classifier.reset()
@@ -235,6 +282,32 @@ import simd
         .onDisappear {camera.stop()}
     }
 
+    private var zoomMenu:some View {
+        Menu {
+            ForEach(SkyARZoom.presets,id:\.self) { factor in
+                Button {
+                    cameraZoom=factor
+                    NativeHaptics.selection()
+                } label: {
+                    Label(zoomTitle(factor),systemImage:zoom.factor == factor ? "checkmark" : "magnifyingglass")
+                }
+            }
+        } label: {
+            Label(zoomTitle(zoom.factor),systemImage:"magnifyingglass")
+                .font(.footnote.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(ink)
+                .padding(.horizontal,11)
+                .frame(height:44)
+                .background(.black.opacity(0.68),in:Capsule())
+        }
+        .accessibilityLabel(Text("skyAR.cameraZoom"))
+        .accessibilityValue(Text(verbatim:zoomTitle(zoom.factor)))
+    }
+
+    private func zoomTitle(_ factor:Double)->String {
+        factor.formatted(.number.precision(.fractionLength(0...1))) + "×"
+    }
+
     @ViewBuilder private var permissionMessage: some View {
         switch camera.status {
         case .starting: ProgressView("skyAR.starting")
@@ -258,11 +331,11 @@ import simd
                 })
             } else {
                 let spots=labelLayout(targets:sky.targets,size:size,mask:sky.mask)
-                ForEach(sky.targets.filter { $0.point.y>178 && $0.point.y<size.height-130 },id:\.body.id) { target in
+                ForEach(sky.targets.filter { markerOutline>0 && $0.point.y>178 && $0.point.y<size.height-130 },id:\.body.id) { target in
                     Button {
                         openTarget(target)
                     } label: {
-                        SkyARLightGuide(ink:ink)
+                        SkyARLightGuide(ink:ink,strength:SkyARAppearance.unit(markerOutline))
                             .frame(width:28,height:28)
                             .contentShape(Rectangle())
                     }
@@ -285,19 +358,22 @@ import simd
                         openTarget(label.target)
                     } label: {
                         Text(verbatim:label.target.title)
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size:labelFont.pointSize,weight:.semibold))
                             .foregroundStyle(ink)
                             .lineLimit(1)
                             .padding(.horizontal,7).padding(.vertical,3)
-                            .background(.black.opacity(0.38),in:Capsule())
-                            .frame(width:label.width,height:44)
+                            .background(.black.opacity(SkyARAppearance.unit(labelBackground)),in:Capsule())
+                            .overlay {
+                                Capsule().strokeBorder(ink.opacity(SkyARAppearance.unit(labelOutline)),lineWidth:1)
+                            }
+                            .frame(width:label.width,height:max(44,labelFont.lineHeight+8))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .position(label.point)
                 }
             }
-            if let heading=sky.heading {
+            if showCompass,let heading=sky.heading {
                 SkyARCompass(heading:heading,nightInterface:nightInterface)
                     .position(x:size.width/2,y:119)
                     .allowsHitTesting(false)
@@ -309,7 +385,7 @@ import simd
                 .padding(.horizontal,10).padding(.vertical,4)
                 .background(.regularMaterial,in:Capsule())
                 .frame(maxWidth:max(1,size.width-32))
-                .position(x:size.width/2,y:sky.heading == nil ? 119:152)
+                .position(x:size.width/2,y:(!showCompass || sky.heading == nil) ? 119:152)
                 .allowsHitTesting(false)
             if let alignTarget {
                 VStack(spacing:7) {
@@ -341,8 +417,10 @@ import simd
         guard let mask,size.width>70,size.height>320 else {return []}
         var occupied:[CGRect]=[]
         var spots:[LabelSpot]=[]
-        let font=UIFont.preferredFont(forTextStyle:.caption1)
+        let font=labelFont
         let halfHeight=max(10,font.lineHeight/2+4)
+        let halfTapHeight=max(22,halfHeight)
+        let zoom=self.zoom
         for target in targets {
             let width=min(174,max(44,ceil((target.title as NSString).size(withAttributes:[.font:font]).width)+18))
             let p=target.point
@@ -352,11 +430,12 @@ import simd
             let candidates=[CGPoint(x:p.x+width/2+gap,y:p.y),CGPoint(x:p.x-width/2-gap,y:p.y),
                             CGPoint(x:clampedX,y:p.y+offset),CGPoint(x:clampedX,y:p.y-offset)]
             for c in candidates {
-                let tap=CGRect(x:c.x-width/2,y:c.y-22,width:width,height:44)
+                let tap=CGRect(x:c.x-width/2,y:c.y-halfTapHeight,width:width,height:2*halfTapHeight)
                 let text=CGRect(x:c.x-width/2,y:c.y-halfHeight,width:width,height:halfHeight*2)
                 guard tap.minX>=8,tap.maxX<=size.width-8,tap.minY>173,tap.maxY<size.height-130,
-                      mask.allows(x:Double(c.x/size.width),y:Double(c.y/size.height),
-                                  marginX:Double(width/2/size.width),marginY:Double(halfHeight/size.height)),
+                      mask.allows(x:zoom.source(Double(c.x/size.width)),y:zoom.source(Double(c.y/size.height)),
+                                  marginX:Double(width/2/size.width)/zoom.factor,
+                                  marginY:Double(halfHeight/size.height)/zoom.factor),
                       !occupied.contains(where:{$0.intersects(tap.insetBy(dx:-2,dy:-2))}),
                       !targets.contains(where:{text.insetBy(dx:-10,dy:-10).contains($0.point)}) else {continue}
                 let edge=CGPoint(x:min(max(p.x,text.minX),text.maxX),y:min(max(p.y,text.minY),text.maxY))
@@ -368,8 +447,8 @@ import simd
                     let start=CGPoint(x:p.x+dx*7,y:p.y+dy*7)
                     let clear=(0...4).allSatisfy { sample in
                         let t=CGFloat(sample)/4
-                        return mask.allows(x:Double((start.x+(end.x-start.x)*t)/size.width),
-                                           y:Double((start.y+(end.y-start.y)*t)/size.height))
+                        return mask.allows(x:zoom.source(Double((start.x+(end.x-start.x)*t)/size.width)),
+                                           y:zoom.source(Double((start.y+(end.y-start.y)*t)/size.height)))
                     }
                     if clear {leader=(start,end)}
                 }
@@ -394,9 +473,9 @@ import simd
     private func align(at point:CGPoint,in size:CGSize,sky:Presentation) {
         guard size.width>0,size.height>0,let expected=sky.expectedRay,
               let inverse=sky.screenToCamera,let pose=sky.cameraToWorld else{alignmentFailed=true;return}
-        guard sky.mask?.allows(x:Double(point.x/size.width),y:Double(point.y/size.height)) == true
-        else {alignmentFailed=true;return}
-        let ndc=SIMD4(Float(point.x/size.width*2-1),Float(1-point.y/size.height*2),Float(0.5),Float(1))
+        let u=zoom.source(Double(point.x/size.width)),v=zoom.source(Double(point.y/size.height))
+        guard sky.mask?.allows(x:u,y:v) == true else {alignmentFailed=true;return}
+        let ndc=SIMD4(Float(u*2-1),Float(1-v*2),Float(0.5),Float(1))
         let p=inverse*ndc
         guard abs(p.w)>1e-7 else {alignmentFailed=true;return}
         let world=pose*SIMD4(p.x/p.w,p.y/p.w,p.z/p.w,0)
@@ -444,19 +523,21 @@ import simd
         let bundle=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
         var targets:[SkyLabelTarget]=[]
         var points:[CGPoint]=[]
+        let zoom=self.zoom
         for id in ordered {
             guard targets.count<10,let body=bodies[id],let position=sky.positions[id],
                   let expected=horizontal.direction(to:position,fromEarth:earth),expected.y>0 else {continue}
             let d=alignment?.apply(expected) ?? expected
             guard dot(d,back)<0 else{continue}
             let ray=SIMD3(Float(d.x),Float(d.y),Float(d.z))
-            let point=frame.camera.projectPoint(eye+100*ray,orientation:orientation,viewportSize:size)
+            let sourcePoint=frame.camera.projectPoint(eye+100*ray,orientation:orientation,viewportSize:size)
+            let point=zoom.displayPoint(sourcePoint,in:size)
             guard point.x.isFinite,point.y.isFinite,point.x>=0,point.y>=0,
                   point.x<=size.width,point.y<=size.height,
                   !points.contains(where:{distance($0,point)<19}) else {continue}
-            let u=point.x/size.width,v=point.y/size.height
-            guard mask?.allows(x:Double(u),y:Double(v),marginX:Double(8/size.width),
-                               marginY:Double(8/size.height)) == true,
+            let u=sourcePoint.x/size.width,v=sourcePoint.y/size.height
+            guard mask?.allows(x:Double(u),y:Double(v),marginX:Double(8/size.width)/zoom.factor,
+                               marginY:Double(8/size.height)/zoom.factor) == true,
                   !Self.blockedByNearDepth(frame, imagePoint:CGPoint(x:u,y:v).applying(imageTransform))
             else {continue}
             points.append(point)
@@ -554,12 +635,13 @@ import simd
 /// A hollow, non-pulsing guide. The camera pixel at its center stays untouched.
 private struct SkyARLightGuide: View {
     let ink:Color
+    let strength:Double
     var body: some View {
         Circle()
-            .strokeBorder(.black.opacity(0.62),lineWidth:2.1)
-            .overlay { Circle().inset(by:0.5).stroke(ink.opacity(0.88),lineWidth:0.9) }
+            .strokeBorder(.black.opacity(0.62*strength),lineWidth:2.1)
+            .overlay { Circle().inset(by:0.5).stroke(ink.opacity(0.88*strength),lineWidth:0.9) }
             .frame(width:10,height:10)
-            .shadow(color:ink.opacity(0.32),radius:2)
+            .shadow(color:ink.opacity(0.32*strength),radius:2)
     }
 }
 

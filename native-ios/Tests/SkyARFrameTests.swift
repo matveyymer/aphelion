@@ -2,6 +2,24 @@ import XCTest
 @testable import AphelionPhysics
 
 final class SkyARFrameTests: XCTestCase {
+    func testCameraZoomUsesCenteredCropAndRoundTrips() {
+        let size=CGSize(width:400,height:800)
+        let point=CGPoint(x:260,y:360)
+        XCTAssertEqual(SkyARZoom(1).displayPoint(point,in:size),point)
+        XCTAssertEqual(SkyARZoom(2).displayPoint(CGPoint(x:200,y:400),in:size),CGPoint(x:200,y:400))
+        for factor in [1.0,1.5,2.0] {
+            let zoom=SkyARZoom(factor)
+            let displayed=zoom.displayPoint(point,in:size)
+            XCTAssertEqual(zoom.source(Double(displayed.x/size.width)),0.65,accuracy:1e-12)
+            XCTAssertEqual(zoom.source(Double(displayed.y/size.height)),0.45,accuracy:1e-12)
+        }
+        XCTAssertEqual(SkyARZoom(2).source(0),0.25)
+        XCTAssertEqual(SkyARZoom(2).source(1),0.75)
+        XCTAssertEqual(SkyARZoom(0).factor,1)
+        XCTAssertEqual(SkyARZoom(3).factor,2)
+        XCTAssertEqual(SkyARZoom(.nan).factor,1)
+    }
+
     func testAccessWord() {
         XCTAssertTrue(SkyARFrame.accepts(" aurora\n"))
         XCTAssertFalse(SkyARFrame.accepts("AURORA 2"))

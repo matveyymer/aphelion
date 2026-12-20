@@ -130,3 +130,24 @@ struct SkyARAlignment {
         cosine*v+s*cross(axis,v)+(1-cosine)*dot(axis,v)*axis
     }
 }
+
+/// Digital crop around the viewport centre. Labels, tap rays and sky-mask
+/// samples use the same crop as the camera preview.
+struct SkyARZoom {
+    static let range = 1.0...2.0
+    static let presets = [1.0, 1.5, 2.0]
+    let factor: Double
+
+    init(_ factor: Double) {
+        self.factor = factor.isFinite ? min(Self.range.upperBound,max(Self.range.lowerBound,factor)) : 1
+    }
+
+    func displayPoint(_ point: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: size.width / 2 + (point.x - size.width / 2) * CGFloat(factor),
+                y: size.height / 2 + (point.y - size.height / 2) * CGFloat(factor))
+    }
+
+    func source(_ normalized: Double) -> Double {
+        0.5 + (normalized - 0.5) / factor
+    }
+}
