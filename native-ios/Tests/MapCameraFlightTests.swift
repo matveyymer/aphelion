@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import AphelionPhysics
 
@@ -68,6 +69,36 @@ final class MapCameraFlightTests: XCTestCase {
             let rendered=sample.pan+world*sample.scale
             XCTAssertEqual(rendered.x,p.anchor.x,accuracy:1e-12)
             XCTAssertEqual(rendered.y,p.anchor.y,accuracy:1e-12)
+        }
+    }
+
+    func testApproachFromNebulaKeepsExactTargetDuringFinalZoom() {
+        let start=MapCameraFlight.Pose(center:Vector(401_020_310,-85_461_234,55_000_000),
+                                       scale:0.0003,pan:SIMD2(18,-30))
+        let target=Vector(0.123456789,-1.23456789,0.987654321)
+        let flight=MapCameraFlight(start:start,target:target,goal:5e9)
+        XCTAssertEqual(flight.mode,.distant)
+        let approach=flight.pose(progress:0.98,target:target)
+        XCTAssertEqual(approach.center,target)
+        XCTAssertEqual(approach.pan,.zero)
+        XCTAssertGreaterThan(approach.scale,1e9)
+    }
+
+    func testMapCanFrameSmallMoonsCometsAndRadiuslessExoplanets() throws {
+        let root=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let catalog=try Catalog.load(root.appendingPathComponent("Resources/catalog.json"))
+        let disks=catalog.objects.filter { ["moon","comet","planet","dwarf","exo","star"].contains($0.category) }
+        XCTAssertTrue(disks.contains { $0.category=="exo" && $0.radius==nil })
+        XCTAssertTrue(disks.contains { $0.id=="67p" })
+        for body in disks {
+            let radius=try XCTUnwrap(MapBodyPresentation.displayRadiusKm(for:body),body.id)
+            if let measured=body.radius {XCTAssertEqual(radius,measured,body.id)}
+            else {XCTAssertEqual(body.category,"exo")}
+            let scale=MapCameraViewport.boundedScale(MapBodyPresentation.approachScale(radiusKm:radius))
+            XCTAssertEqual(radius/149_597_870.7*scale,72,accuracy:1e-9,body.id)
+        }
+        for body in catalog.objects where body.category=="nebula" || body.mode=="track" {
+            XCTAssertNil(MapBodyPresentation.displayRadiusKm(for:body),body.id)
         }
     }
 }

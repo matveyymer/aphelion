@@ -132,11 +132,15 @@ struct MapProjection {
     }
 }
 
-/// A nil center follows the current focus. A recognized manual gesture freezes
-/// that same origin until the next deliberate flight, including after release.
+/// A nil center follows the current focus. Interrupted flights can instead
+/// hold a world-space center while gestures change the screen offset.
 struct MapCameraViewport {
     /// Numerical range only; no body-dependent zoom cap.
+    static let minimumScale=1e-8
     static let maximumScale=1e10
+    static func boundedScale(_ requested:Double)->Double {
+        min(maximumScale,max(minimumScale,requested))
+    }
     var center: Vector? = nil
     var scale = 5.0
     var pan: SIMD2<Double> = .zero
@@ -151,7 +155,7 @@ struct MapCameraViewport {
 
     mutating func zoom(by factor: Double,from old: SIMD2<Double>,to new: SIMD2<Double>,size: SIMD2<Double>) {
         guard factor.isFinite,factor>0 else {return}
-        let next=min(Self.maximumScale,max(1e-8,scale*factor))
+        let next=Self.boundedScale(scale*factor)
         let centerOfView=size/2
         pan=new-centerOfView-(old-centerOfView-pan)*(next/scale)
         scale=next

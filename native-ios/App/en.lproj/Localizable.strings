@@ -1033,3 +1033,4 @@
 
 "map.camera.mode" = "Map view";
 "map.camera.hint" = "Drag to orbit the camera. Pinch to move closer or farther away.";
+"card.exoplanet.illustrativeRadius" = "The radius is unknown. The map uses Earth's radius for display. The surface is illustrative and lit by the host star.";

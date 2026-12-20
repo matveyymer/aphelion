@@ -86,7 +86,11 @@ struct MapCameraFlight {
             }
         }
         let scale=exp(level)
-        return Pose(center:start.center+(target-start.center)*travel,
+        // Work from the nearer endpoint. Subtracting a nebula's coordinates
+        // from a moon's can otherwise cost several pixels during final zoom.
+        let center=travel<0.5 ? start.center+(target-start.center)*travel
+                              : target+(start.center-target)*(1-travel)
+        return Pose(center:center,
                     scale:scale,pan:start.pan*(scale/start.scale*(1-travel)))
     }
 }
@@ -118,6 +122,13 @@ enum CatalogStarNavigation {
 }
 
 enum MapBodyPresentation {
+    /// A rendering convention for bodies whose radius is unknown. Kept out
+    /// of the evidence, orbital model and eclipse calculations.
+    static func displayRadiusKm(for body:Catalog.Body)->Double? {
+        if let radius=body.radius,radius.isFinite,radius>0 {return radius}
+        return body.category=="exo" ? 6_371:nil
+    }
+
     static func approachScale(radiusKm:Double)->Double {
         72*149_597_870.7/radiusKm
     }

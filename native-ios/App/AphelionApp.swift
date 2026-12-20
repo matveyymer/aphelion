@@ -165,9 +165,10 @@ struct RootView: View {
         }
         .onReceive(timer) { _ in
             guard scenePhase == .active else{return}
-            let period=camera.trackingID.flatMap { id in model.objects.first{$0.id==id}?.period }
+            if !model.loading {camera.checkTracking()}
+            let period=camera.trackingID.flatMap { model.body($0)?.period }
             let rotationDays = mapSheet == .details
-                ? model.body(camera.selected).flatMap { model.previewRotationDays(for:$0) }
+                ? (searchedBodyDetails ?? model.body(camera.selected)).flatMap { model.previewRotationDays(for:$0) }
                 : nil
             model.tick(period:period,surfaceRotationDays:rotationDays,fps:mapFPS)
         }

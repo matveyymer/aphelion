@@ -30,6 +30,7 @@ struct BodyDetails: View {
             return "surface.new-horizons.disclosure"
         }
         if object.category == "exo" {
+            if object.radius == nil {return "card.exoplanet.illustrativeRadius"}
             return "Визуальная гипотеза по параметрам каталога, не снимок поверхности. Свет от родительской звезды."
         }
         if object.id == "sun" || object.category == "star" {

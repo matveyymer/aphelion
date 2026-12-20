@@ -11,7 +11,7 @@ import Combine
     weak var model:SolarModel?
     @Published private var viewport=MapCameraViewport()
     @Published private var orbit=MapOrbitCamera()
-    private var perspective=false
+    private var perspective=UserDefaults.standard.bool(forKey:MapOrbitCamera.preferenceKey)
     @Published private var eventView:EventViewingBasis?
     @Published var selected="sun"
     @Published var focus="sun"
@@ -60,6 +60,15 @@ import Combine
 
     func clearEventView() {eventView=nil}
 
+    /// A track-only mission has no position outside its observation interval.
+    /// Keep a sensible frame when changing dates or crossing the last sample.
+    func checkTracking() {
+        guard let model,let id=trackingID,let body=model.body(id),body.mode=="track",
+              model.position(id)==nil else {return}
+        if let parent=body.parent,let host=model.body(parent) {fly(to:host)}
+        else {home()}
+    }
+
     func show(_ event:AstronomicalEvent,body:Catalog.Body,positions:[String:Vector]) {
         stopMotion()
         let direction=positions["sun"].flatMap {sun in positions[body.id].map {sun-$0}}
@@ -103,7 +112,7 @@ import Combine
         let visible=renderViewport(at:now,positions:positions)
         stopMotion()
         let size=SIMD2(Double(viewportSize.width),Double(viewportSize.height))
-        let goal=min(1e9,max(1e-6,requested))
+        let goal=MapCameraViewport.boundedScale(requested)
         selected=id
         guard let target=positions[id],!UIAccessibility.isReduceMotionEnabled else {
             focus=id;viewport=MapCameraViewport(center:nil,scale:goal)
@@ -170,9 +179,10 @@ import Combine
             target=100/nebula.radiusAU
         } else if b.mode=="nearby" {
             target=MapBodyPresentation.approachScale(radiusKm:CatalogStarNavigation.illustrativeRadiusKm)
-        } else if !small,let r=b.radius,r>0.1 {
+        } else if !small,let r=MapBodyPresentation.displayRadiusKm(for:b) {
             target=MapBodyPresentation.approachScale(radiusKm:r)
-        } else if let m=model,let p=m.positions[b.id],let host=b.parent.flatMap({m.positions[$0]}),norm(p-host)>1e-12 {
+        } else if let parent=b.parent,let positions=model?.positions,
+                  let p=positions[b.id],let host=positions[parent],norm(p-host)>1e-12 {
             // Spacecraft and telescopes: frame the craft together with the body it belongs to.
             target=80/norm(p-host)
         } else if let a=b.axis,a>0 {target=100/a}
@@ -183,8 +193,6 @@ import Combine
     func system(of b:Catalog.Body,objects:[Catalog.Body]) {
         let host=b.parent ?? b.id
         let outer=objects.filter{$0.parent==host}.compactMap{$0.axis ?? $0.a}.max() ?? 0
-        let hostBody=objects.first{$0.id==host} ?? b
-        _=hostBody
         animate(to:host,scale:outer>0 ? 130/outer:5)
     }
 }

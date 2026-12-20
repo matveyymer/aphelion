@@ -131,7 +131,8 @@ struct SolarMap: View {
                 ZStack {
                     Color.black
                     MapMetalView(frame:scene,fps:mapFPS,textureLimit:textureLimit,hdrEnabled:mapHDR,
-                                 presentationMeter:showFrameMeter && mapVisible && scenePhase == .active && !hideUI ? frameMeter:nil)
+                                 presentationMeter:showFrameMeter && mapVisible && scenePhase == .active && !hideUI ? frameMeter:nil,
+                                 animate:mapVisible && scenePhase == .active)
                         .id(mapHDR)
                         .allowsHitTesting(false)
                     MapGestureSurface(
@@ -203,11 +204,14 @@ struct SolarMap: View {
                norm(p-h)*apparentScale < 12 {return nil}
             let at=projection.point(p)
             let nebula=NebulaCatalog.records[b.id]
-            let physical=(nebula?.radiusAU ?? (b.radius ?? 0)/149597870.7)*apparentScale
+            let radiusKm=MapBodyPresentation.displayRadiusKm(for:b) ?? 0
+            let physical=(nebula?.radiusAU ?? radiusKm/149597870.7)*apparentScale
             let priority=b.id==selectedID || b.id==focusID
             if nebula != nil && !priority && norm(p-rangeCenter)>max(span*4,12*(nebula?.radiusAU ?? 0)) {return nil}
             let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor" || (nebula != nil && physical<3)
-            let screenBased=b.category != "star" && b.category != "meteor" && b.category != "scope"
+            // In 3D distant systems project into the viewport even at extreme zoom.
+            // A 2D pan, in contrast, deliberately ignores depth.
+            let screenBased = !projection.isPerspective && b.category != "star" && b.category != "meteor" && b.category != "scope"
             let distant=MapDetailVisibility.bodyRangeOpacity(worldDistance:screenBased ? 0:norm(p-rangeCenter),
                 screenOffset:at-size/2,scale:zoom,reference:span,strength:strength,
                 priority:priority,screenBased:screenBased)
@@ -253,12 +257,12 @@ struct SolarMap: View {
         }
         let occluders=visible.compactMap { item -> (item:MapItem,radius:Double)? in
             guard !item.isMarker,item.body.category != "comet",item.body.category != "nebula",
-                  let physicalRadius=item.body.radius,physicalRadius.isFinite,physicalRadius>0 else{return nil}
+                  item.projectedRadius>0 else{return nil}
             // Use the whole spherical disc, or the inner opaque disc for
             // elongated/oblate bodies. Do not block with atmospheres or rings.
             let flattening=SurfaceGeometry.flattening[item.body.id] ?? 0
             let elongation=SurfaceGeometry.elongation[item.body.id] ?? 1
-            let radius=Double(item.radius)*min(1-flattening,1/elongation)
+            let radius=min(Double(item.radius),item.projectedRadius)*min(1-flattening,1/elongation)
             return radius>=5 ? (item,radius):nil
         }
         return visible.compactMap { original in
@@ -330,7 +334,6 @@ struct SolarMap: View {
             } else if dotMix>=1 {
                 markers.append(.dot(item.point,SIMD4(color,guideOpacity),1.65))
             } else if dot {
-                let focused=b.id==selectedID || b.id==focusID
                 let tint=focused ? color : color*0.45+SIMD3<Float>(repeating:0.35)
                 let control:MapVisualTuning.Control=b.category=="scope" ? .telescopeLight
                     : (b.category=="meteor" ? .meteorLight:.markerLight)
@@ -341,7 +344,7 @@ struct SolarMap: View {
                     if focused {priorityMarkers.append(marker)} else {markers.append(marker)}
                 }
             } else {
-                let drawRadius=resolvedPlanetLike ? CGFloat(max(1.15,angularRadius)):item.radius
+                let drawRadius=resolvedPlanetLike ? min(item.radius,CGFloat(max(1.15,angularRadius))):item.radius
                 surfaces.append(MapSurface(id:b.id,point:item.point,radius:drawRadius,depth:item.depth,
                                            input:model.mapSurface(for:b,day:sample.day,positions:positions,
                                                                    detail:drawRadius>=8),color:color))
@@ -368,7 +371,7 @@ struct SolarMap: View {
             guard showLabels,guideOpacity>0,tuning.value(.labelOpacity)>0,b.category != "meteor",
                   let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:guide>0.3 ? max(4.2,Double(item.radius)):Double(item.radius),
                                                          viewportHeight:projection.size.y,
-                                                         priority:focused && b.category=="star") else {continue}
+                                                         priority:b.id==selectedID) else {continue}
             let rank=b.id==selectedID ? 0:(b.id==focusID || b.id=="sun") ? 1:(b.category=="planet" || b.category=="dwarf") ? 2:(catalogLabel ? 4:3)
             if catalogLabel {catalogCaptions+=1}
             let title=b.mode=="nearby" ? b.name:localization.localizedString(forKey:b.name,value:b.name,table:nil)
