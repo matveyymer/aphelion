@@ -689,7 +689,7 @@ final class BodyEvidenceTests: XCTestCase {
         let additions=try SpacecraftEphemeris.load(path.appendingPathComponent("science-missions.json"))
         let mercury=try SpacecraftEphemeris.load(path.appendingPathComponent("mercury-orbiters.json"))
         let expected=base.merging(additions).merging(mercury).tracks
-        let records=pack.bodies.filter { $0.value[.startJD] != nil || $0.value[.endJD] != nil }
+        let records=pack.bodies.filter { $0.value.status == .horizonsTrack || $0.value.status == .spiceTrack }
         XCTAssertEqual(Set(records.keys),Set(expected.keys))
         for (id,track) in expected {
             let record=try XCTUnwrap(records[id])
