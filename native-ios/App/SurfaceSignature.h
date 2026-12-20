@@ -38,17 +38,36 @@ static float3 aphSignatureSolid(float3 p,float f,float seed,float4 sig,float3 ba
                     (1.0f-smoothstep(.28f,.85f,freq*f));
         t=mix(base*.64f,base*float3(1.34f,1.15f,.90f),regional)*(.96f+.18f*dunes);
     } else if(sig.x<6.5f) {
-        float fields=smoothstep(.49f,.60f,a+.32f*(flow-.5f));
-        float ejecta=smoothstep(.57f,.68f,flow+.21f*(a-.5f));
-        t=mix(base*float3(.78f,.62f,.42f),float3(.82f,.71f,.30f),fields*.77f);
-        t=mix(t,float3(.42f,.17f,.10f),ejecta*.63f);
+        // Nested ash, sulphur and ejecta around scattered volcanic centres.
+        float fields=smoothstep(.44f,.60f,a+.30f*(flow-.5f));
+        float3 volcanic=q*(5.6f*sig.y)+float3(3.1f,7.4f,.11f);
+        float3 voxel=floor(volcanic);
+        float3 jitter=float3(aphHash(voxel),aphHash(voxel+7.3f),aphHash(voxel+13.7f));
+        float ventDistance=length(fract(volcanic)-mix(float3(.40f),float3(.60f),jitter));
+        float d=ventDistance*(.85f+.30f*grit)+.12f*(flow-.5f);
+        float located=step(.56f,aphHash(voxel+21.0f))*(1.0f-smoothstep(.025f,.075f,f));
+        float apron=(1.0f-smoothstep(.21f,.37f,d))*located;
+        float darkVent=(1.0f-smoothstep(.028f,.11f,d))*located;
+        t=mix(base*float3(.78f,.62f,.42f),float3(.90f,.76f,.32f),fields*.87f);
+        t=mix(t,float3(.66f,.24f,.09f),apron*.73f);
+        t=mix(t,float3(.17f,.095f,.066f),darkVent*.88f);
     } else if(sig.x<7.5f) {
         t=mix(base*float3(.59f,.61f,.64f),max(base,float3(.76f,.79f,.83f)),regional*.88f);
         t*=1.0f-.28f*seams*(1.0f-regional);
     } else if(sig.x<8.5f) {
-        float crossRift=1.0f-smoothstep(.015f,.06f,abs(a+.35f*(flow-.5f)-.46f));
-        t=mix(base,float3(.39f,.28f,.24f),(.58f*seams+.26f*crossRift)*sig.z);
-        t+=base*.14f*regional;
+        // Two independent ridge fields: long older lineae and finer branching
+        // fractures, both in seamless body coordinates rather than UV space.
+        float warped=aphResolvedNoise(q+float3(-.61f,.89f,.38f)*flow,5.2f*sig.y,f);
+        float old=abs(warped-.505f);
+        float line=(1.0f-smoothstep(.012f,.050f,old))*
+                   (1.0f-smoothstep(.035f,.106f,f));
+        float hair=(1.0f-smoothstep(.009f,.032f,abs(flow-.512f)))*
+                   smoothstep(.40f,.57f,warped)*smoothstep(.42f,.55f,a)*
+                   (1.0f-smoothstep(.020f,.071f,f));
+        float edge=(1.0f-smoothstep(.009f,.025f,abs(old-.051f)))*line;
+        t=mix(base*.92f,base*1.14f,regional);
+        t=mix(t,float3(.42f,.23f,.17f),clamp((.77f*line+.47f*hair)*sig.z,0.0f,1.0f));
+        t+=base*.18f*edge;
     } else if(sig.x<9.5f) {
         float broken=smoothstep(.44f,.60f,a+.39f*abs(flow-.5f));
         t=mix(base*.54f,min(float3(.97f),base*1.29f+float3(.09f)),broken);
@@ -103,24 +122,28 @@ static float3 aphSignatureAir(float3 p,float f,float seed,float4 sig,float3 base
     return clamp(mix(base,v,sig.w*(1.0f-smoothstep(.055f,.15f,f))),0.0f,1.0f);
 }
 
-static float3 aphSignaturePhotosphere(float3 p,float f,float seed,float4 sig,float3 base) {
-    // Compact objects and white dwarfs do not inherit solar-type structures.
-    if(sig.x<29.5f || sig.x==33.0f || sig.x>34.5f || f>.10f) return base;
+// Shared by map, normal cards and transparent AR close-ups. Isotropic plasma
+// texture; no latitude bands or reflected-light shading for ordinary stars.
+static float aphPhotosphericContrast(float3 p,float f,float seed,float4 sig,float materialContrast) {
+    if(sig.x==33.0f || sig.x==34.0f || f>=.12f) return 0.0f;
+    bool giant=sig.x==31.0f, redDwarf=sig.x==35.0f;
     float3 q=p+seed*float3(13.8f,7.7f,21.6f);
-    float broad=aphResolvedNoise(q,(sig.x==31.0f?3.0f:6.0f)*sig.y,f);
-    float cell=aphResolvedNoise(q+.42f*broad,(sig.x==31.0f?16.0f:36.0f)*sig.y,f);
-    float net=(1.0f-smoothstep(.016f,.10f,abs(cell-.50f)));
-    float prominence=sig.x==31.0f?.31f:.14f;
-    float3 tinted=base*(.96f+prominence*(broad-.5f)+.19f*net+.27f*(cell-.5f));
-    if(sig.x==32.0f || sig.x==30.0f) {
-        float groups=smoothstep(.54f,.67f,broad)*smoothstep(.47f,.65f,cell)*
-                     (1.0f-smoothstep(.68f,.94f,abs(p.z)));
-        tinted*=1.0f-groups*(sig.x==32.0f?.48f:.23f);
+    float macroRate=(giant?2.1f:redDwarf?8.0f:6.0f)*sig.y;
+    float microRate=(giant?13.0f:redDwarf?74.0f:42.0f)*sig.y;
+    float broad=aphResolvedNoise(q,macroRate,f);
+    float3 warped=q+(broad-.5f)*float3(.58f,-.43f,.79f);
+    float grain=aphResolvedNoise(warped,microRate,f);
+    // Centre all terms at neutral so sub-pixel structure converges to the smooth disk.
+    float prominence=giant?.38f:redDwarf?.12f:.19f;
+    float micro=giant?.27f:redDwarf?.34f:.29f;
+    float coolLanes=smoothstep(.40f,.49f,grain)-smoothstep(.51f,.60f,grain);
+    float detail=(1.0f-smoothstep(.23f,.85f,microRate*f));
+    float modulation=prominence*(broad-.5f)+micro*(grain-.5f)-.028f*detail*coolLanes;
+    if(sig.x==32.0f) {
+        // Optional local magnetic-looking patches, not a band or a measured map.
+        float active=smoothstep(.55f,.67f,broad)*smoothstep(.45f,.58f,grain);
+        modulation-=.063f*active;
     }
-    if(sig.x==34.0f) {
-        float band=sin(24.0f*p.z+9.0f*broad)*(1.0f-smoothstep(.26f,.80f,24.0f*f));
-        tinted*=.88f+.32f*cell+.12f*band;
-    }
-    return mix(base,tinted,sig.w*(1.0f-smoothstep(.025f,.10f,f)));
+    return modulation*sig.w*clamp(materialContrast,.12f,1.0f)*(1.0f-smoothstep(.055f,.12f,f));
 }
 #endif

@@ -92,7 +92,7 @@ float aphCrater(float3 p) {
 // Procedural albedo in body-fixed coordinates, so it rotates with the planet.
 float3 aphProcedural(float3 p,float lat,float3 base,float4 pr) {
     float kind=pr.x;float3 s=p+float3(pr.y*7.1f,pr.y*3.3f,pr.y*5.9f);
-    if(kind>1.5f) {
+    if(kind==2.0f) {
         float warp=aphFBM(s*3.0f)*2.4f;
         float band=sin(lat*15.0f+warp*2.6f)*.5f+.5f;
         float belts=sin(lat*34.0f+aphFBM(s*6.0f)*3.0f)*.5f+.5f;
@@ -145,22 +145,23 @@ constant float aphMaterialIceHighlands=11.0f,aphMaterialIceFractures=12.0f,aphMa
 constant float aphMaterialImpacts=14.0f,aphMaterialEscarpments=15.0f;
 #include "SolidTerrain.h"
 
-float3 aphPhotosphere(float3 p,float f,float nZ,float4 pr,float4 tr,float3 spectral) {
+float3 aphPhotosphere(float3 p,float f,float nZ,float4 pr,float4 tr,float4 sig,float3 spectral) {
     float3 s=p+pr.y*float3(6.17f,13.89f,8.63f);
     if(pr.x>5.5f && pr.x<6.5f) {
         // White dwarfs: blue-white degenerate star model, no solar-type spots.
         return spectral*(.75f+.25f*pow(nZ,.53f));
     }
-    if(pr.x>6.5f) {
-        // A cool brown dwarf has an illustrative patchy cloud deck, not a bright corona.
-        float clouds=aphResolvedNoise(s,8.0f,f);
-        float wave=sin(p.z*21.0f+5.1f*clouds);
-        return spectral*(.46f+.28f*nZ+.19f*wave+.39f*clouds);
+    if(pr.x==7.0f) {
+        // Patchy substellar weather is not ordinary stellar granulation, nor
+        // evidence of a Jupiter-like global belt layout for this object.
+        float clouds=aphResolvedNoise(s,4.9f*sig.y,f);
+        float gaps=aphResolvedNoise(s+(clouds-.5f)*float3(.81f,-.61f,1.2f),12.0f*sig.y,f);
+        float patch=smoothstep(.39f,.61f,.67f*clouds+.33f*gaps)-.5f;
+        float resolved=1.0f-smoothstep(.04f,.12f,f);
+        return spectral*(.62f+.25f*nZ)*(.98f+sig.w*patch*.37f*resolved);
     }
-    float broad=aphResolvedNoise(s,6.0f*tr.x,f);
-    float grains=aphResolvedNoise(s+0.9f*broad,52.0f*tr.x,f);
-    float cells=1.0f-smoothstep(.014f,.079f,abs(grains-.495f));
-    float bright=.70f + .24f*nZ + tr.y*(.30f*(broad-.50f)+.30f*(grains-.46f)+.09f*cells);
+    float structure=aphPhotosphericContrast(p,f,pr.y,sig,tr.y);
+    float bright=(.72f+.26f*nZ)*(1.0f+structure);
     float3 limb=mix(float3(1.0f,.92f,.82f),float3(1.0f),smoothstep(0.05f,.78f,nZ));
     return spectral*bright*limb;
 }
@@ -212,21 +213,30 @@ float3 aphExoworld(float3 p,float f,float4 pr,float4 tr,float3 color,float style
     float fine=aphResolvedNoise(s,35.0f*tr.x,f);
     if(pr.x==aphExoGiantKind) {
         bool irradiated=style==aphMaterialIrradiated, young=style==aphMaterialYoungGiant;
-        float drift=(mid-.5f)*.25f+(coarse-.5f)*.24f;
-        float lat=p.z+drift;
-        float freq=(irradiated?13.0f:young?31.0f:23.5f)*bands;
-        float phase=freq*lat+1.3f*sin(p.z*12.0f)+pr.y*5.0f;
-        float belt=aphResolvedBand(phase,freq,f);
-        float filament=aphResolvedBand(phase*2.4f+5.7f*fine,freq*2.4f,f);
-        float cloud=aphResolvedNoise(float3(s.xy,s.z*2.8f)+belt*.10f,8.0f*tr.x,f);
         float az=pr.y*6.2831853f;
         float3 stormDir=normalize(float3(cos(az),sin(az),.86f*(pr.y-.5f)));
         float3 side=normalize(cross(float3(0,0,1),stormDir));
         float3 up=cross(stormDir,side);
-        float2 q=float2(dot(p,side),dot(p,up)*(1.45f+.5f*pr.y));
-        float vortex=smoothstep(.72f,1.0f,dot(p,stormDir));
-        float twist=dot(q,q)*48.0f+2.0f*atan2(q.y,q.x+1e-5f)+4.0f*mid;
-        float arm=aphResolvedBand(twist,26.0f,f)*vortex*(.15f+.85f*smoothstep(.34f,.72f,pr.y));
+        float aspect=1.6f+.65f*pr.y;
+        float2 q=float2(dot(p,side),dot(p,up)*aspect);
+        float r2=dot(q,q);
+        float front=smoothstep(.75f,.98f,dot(p,stormDir));
+        float storms=irradiated?.22f:young?.55f:.92f;
+        float vortex=front*(1.0f-smoothstep(.018f,.25f,r2))*storms;
+        // Advect the horizontal cloud bands and texture through a local
+        // elliptical swirl, instead of drawing a spiral over undeformed bands.
+        float turn=(1.20f+1.25f*pr.y)*vortex;
+        float2 spun=float2(cos(turn)*q.x-sin(turn)*q.y,sin(turn)*q.x+cos(turn)*q.y);
+        float3 parcel=p+side*(spun.x-q.x)+up*((spun.y-q.y)/aspect);
+        float drift=(mid-.5f)*.19f+(coarse-.5f)*.27f;
+        float lat=clamp(parcel.z,-1.05f,1.05f)+drift;
+        float freq=(irradiated?13.0f:young?31.0f:23.5f)*bands;
+        float phase=freq*lat+1.25f*sin(lat*12.0f)+pr.y*5.0f;
+        float belt=aphResolvedBand(phase,freq,f);
+        float filament=aphResolvedBand(phase*2.4f+5.7f*fine,freq*2.4f,f);
+        float3 cloudPoint=s+(parcel-p);
+        float cloud=aphResolvedNoise(float3(cloudPoint.xy,cloudPoint.z*2.8f)+belt*.10f,8.0f*tr.x,f);
+        float arm=aphResolvedBand(phase*1.7f+4.0f*mid,freq*1.7f,f)*vortex;
         float temperate=t>0.0f?smoothstep(105.0f,820.0f,t):.26f;
         float3 cool=mix(color,float3(.54f,.67f,.78f),.32f);
         float3 warm=mix(color,float3(.86f,.60f,.40f),.34f);
@@ -436,7 +446,10 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         if((mapMode || transparentPreview) && nucleus.a<.5f) discard_fragment();
         return float4(nucleus.rgb,1.0f);
     }
-    bool photosphere = u.light.w>.5f && u.procedural.x >= 2.5f;
+    const bool stellarMaterial=u.procedural.x==3.0f || u.procedural.x==6.0f || u.procedural.x==7.0f;
+    // Material identity, not a lighting flag: a missed emission flag must
+    // never route a red star into the fallback gas giant shader.
+    bool photosphere=stellarMaterial;
     // Displayed close-up optics; the sky map and substellar / compact
     // body illustrations keep their existing rendering.
     const bool luminousCloseUp=photosphere && !mapMode &&
@@ -565,18 +578,13 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     float footprint=min(.5f,1.25f/(max(radius,1.0f)*max(.26f,n.z)));
     if(luminousCloseUp) {
         const float limb=pow(clamp(n.z,0.0f,1.0f),.62f);
-        const float3 luminousCore=mix(starSpectrum,float3(1.0f),.27f+.50f*limb);
-        // Only subtle fine granulation for ordinary stars; never wide dark spots.
-        float granulation=0.0f;
-        if(u.procedural.x==3.0f) {
-            float3 seed=float3(.51f,2.07f,4.31f)*u.procedural.y;
-            granulation=.030f*limb*(aphResolvedNoise(fixedPos+seed,58.0f,footprint)-.5f);
-        }
-        return float4(clamp(luminousCore*(.82f+.18f*limb+granulation),0.0f,1.0f),1.0f);
+        const bool cool=u.signature.x==35.0f || (u.signature.x==31.0f && starSpectrum.b<.60f);
+        const float3 luminousCore=mix(starSpectrum,float3(1.0f),cool?.13f+.28f*limb:.27f+.50f*limb);
+        const float granulation=aphPhotosphericContrast(fixedPos,footprint,u.procedural.y,u.signature,u.traits.y);
+        return float4(clamp(luminousCore*(.81f+.17f*limb)*(1.0f+granulation*limb),0.0f,1.0f),1.0f);
     }
     if(photosphere) {
-        float3 photo=aphPhotosphere(fixedPos,footprint,n.z,u.procedural,u.traits,u.color.xyz);
-        return float4(aphSignaturePhotosphere(fixedPos,footprint,u.procedural.y,u.signature,photo),1);
+        return float4(aphPhotosphere(fixedPos,footprint,n.z,u.procedural,u.traits,u.signature,u.color.xyz),1);
     }
     float2 dx=float2(0),dy=float2(0);
     if(u.color.w>.5f) {

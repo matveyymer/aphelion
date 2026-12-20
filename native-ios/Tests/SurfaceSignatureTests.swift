@@ -59,6 +59,26 @@ final class SurfaceSignatureTests: XCTestCase {
         }
     }
 
+    func testStellarMaterialsNeverUseGiantCloudFamilies() throws {
+        let catalog=try bodies()
+        let expected:[String:SurfaceSignature.Family] = [
+            "sun":.solarCells,"proxima":.redDwarfCells,"barnard":.redDwarfCells,
+            "trappist1":.redDwarfCells,"gj251":.redDwarfCells,"mira":.deepCells,
+            "sirb":.degenerate,"luhman":.patchyDwarf,"v3101cyg-b":.patchyDwarf
+        ]
+        for (id,family) in expected {
+            XCTAssertEqual(signature(try XCTUnwrap(catalog[id])).family,family,id)
+        }
+        let ordinary:[SurfaceSignature.Family]=[.solarCells,.redDwarfCells,.deepCells,.activePatches]
+        for body in catalog.values {
+            let look=ProceduralAppearance.make(for:body,fallback:SIMD3(repeating:0.65))
+            if look.kind == .star {XCTAssertTrue(ordinary.contains(signature(body).family),body.id)}
+            if look.kind.hasExoplanetEnvelope {
+                XCTAssertTrue((20...26).contains(signature(body).family.rawValue),body.id)
+            }
+        }
+    }
+
     func testCompactObjectsAndMapMarkersDoNotUsePlanetSurfaces() throws {
         for body in try bodies().values where body.pulsarPeriod != nil ||
             ["craft","scope","meteor"].contains(body.category) {

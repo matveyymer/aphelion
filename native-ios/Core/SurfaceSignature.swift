@@ -7,7 +7,7 @@ struct SurfaceSignature: Equatable {
         case none=0, basalt=1, strata=2, basins=3, scarps=4, dunes=5, sulphur=6
         case icyMosaic=7, crevasses=8, icePlates=9, frostFields=10, iceBuriedImpacts=11, rubble=12
         case broadJets=20, quietBelts=21, hazyEnvelope=22, stormLanes=23, filamentClouds=24, hotShear=25, convective=26
-        case solarCells=30, deepCells=31, activePatches=32, degenerate=33, coolBands=34
+        case solarCells=30, deepCells=31, activePatches=32, degenerate=33, patchyDwarf=34, redDwarfCells=35
         case cometTerraces=40, cometPits=41, cometFrost=42
     }
     let family: Family
@@ -33,10 +33,12 @@ struct SurfaceSignature: Equatable {
         switch appearance.kind {
         case .star:
             if body.id=="sun" {family = .solarCells}
-            else if (body.type ?? "").contains("гигант") || (body.radius ?? 0)>2_000_000 {family = .deepCells}
+            else if (body.type ?? "").lowercased().contains("гигант") || (body.radius ?? 0)>2_000_000 {family = .deepCells}
+            else if (body.type ?? "").lowercased().contains("красный карлик") ||
+                    (body.type ?? "").contains("(M") {family = .redDwarfCells}
             else {family=pick([.solarCells,.solarCells,.activePatches])}
         case .whiteDwarf: family = .degenerate
-        case .brownDwarf: family = .coolBands
+        case .brownDwarf: family = .patchyDwarf
         case .compact: family = .none // pulsar and thermal-star renderers retain their specific models
         case .comet:
             switch body.id {
