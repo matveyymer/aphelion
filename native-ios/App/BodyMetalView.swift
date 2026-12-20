@@ -206,10 +206,21 @@ struct BodyMetalView: UIViewRepresentable {
                 return
             }
             guard let url=TextureStore.url(id:id) else{return}
-            texture=TextureStore.make(device:device,url:url,maxSize:4096)
-            if id == "earth" {
-                clouds = TextureStore.url(id:"clouds").flatMap { TextureStore.make(device:device,url:$0,maxSize:4096) }
-                night = TextureStore.url(id:"earthnight").flatMap { TextureStore.make(device:device,url:$0,maxSize:4096) }
+            let generation=atlasGeneration
+            TextureStore.load(device:device,url:url,width:4096) { [weak self] atlas in
+                guard let self,self.atlasGeneration==generation,let atlas else{return}
+                self.texture=atlas
+                self.canvas?.setNeedsDisplay()
+                guard id=="earth" else {return}
+                for layer in ["clouds","earthnight"] {
+                    guard let layerURL=TextureStore.url(id:layer) else {continue}
+                    TextureStore.load(device:device,url:layerURL,width:4096) { [weak self] overlay in
+                        guard let self,self.atlasGeneration==generation else{return}
+                        if layer=="clouds" {self.clouds=overlay}
+                        else {self.night=overlay}
+                        self.canvas?.setNeedsDisplay()
+                    }
+                }
             }
         }
 

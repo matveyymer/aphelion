@@ -64,7 +64,7 @@ struct MapMetalView: UIViewRepresentable {
         view.isPaused = true;view.delegate = nil
         coordinator.setPresentationMeter(nil)
     }
-    final class Renderer: NSObject,MTKViewDelegate {
+    @MainActor final class Renderer: NSObject,@preconcurrency MTKViewDelegate {
         var frame:MapRenderFrame?
         var textureLimit=2048
         var transparent=false
@@ -80,6 +80,8 @@ struct MapMetalView: UIViewRepresentable {
         private var accretion: AccretionCardRenderer?
         private var triedAccretion=false
         private var white: MTLTexture?
+        private weak var canvas:MTKView?
+        private var pending=Set<String>()
         private var coarseCache: [String:MTLTexture] = [:]
         private var cache: [String:MTLTexture] = [:]
         private var order: [String] = []
@@ -110,6 +112,7 @@ struct MapMetalView: UIViewRepresentable {
         private let cacheBudget=96*1024*1024
 
         func configure(_ view: MTKView) {
+            canvas=view
             guard let d = view.device,let library = d.makeDefaultLibrary() else { return }
             device = d;queue = d.makeCommandQueue()
             let desc = MTLRenderPipelineDescriptor()
@@ -150,9 +153,14 @@ struct MapMetalView: UIViewRepresentable {
         }
         private func texture(_ id:String,radius:CGFloat)->MTLTexture? {
             let requested=SurfaceTextureLOD.mapWidth(radiusPixels:Double(radius),maxWidth:textureLimit)
+            // Bootstrap a small, permanent fallback. At most one request per
+            // body can be in flight even if a gesture crosses several tiers.
+            let coarse=SurfaceTextureLOD.coarseWidth
+            if coarseCache[id]==nil && !missing.contains("\(id):\(coarse)") {
+                return texture(id,width:coarse)
+            }
             if let exact=texture(id,width:requested) {return exact}
-            // If a larger tier cannot load, keep the best resident lower tier
-            // rather than replacing the actual atlas with a procedural surface.
+            // Keep drawing the best available tier during upgrades or failures.
             for width in SurfaceTextureLOD.fallbackWidths(below:requested) {
                 if width == SurfaceTextureLOD.coarseWidth,let retained=coarseCache[id] {return retained}
                 let key="\(id):\(width)"
@@ -161,27 +169,33 @@ struct MapMetalView: UIViewRepresentable {
                     return retained
                 }
             }
-            return requested > SurfaceTextureLOD.coarseWidth ? texture(id,width:SurfaceTextureLOD.coarseWidth):nil
+            return nil
         }
 
         private func texture(_ id:String,width requested:Int)->MTLTexture? {
             let key="\(id):\(requested)"
             if let t=coarseCache[id],requested==SurfaceTextureLOD.coarseWidth {return t}
             if let t=cache[key] {order.removeAll{$0==key};order.append(key);return t}
-            guard !missing.contains(key),let device,
-                  let url=TextureStore.url(id:id),
-                  let t=TextureStore.make(device:device,url:url,maxSize:requested) else{missing.insert(key);return nil}
-            // Keep distant disks on the same atlas without evicting their small textures
-            // as the map moves. 32 maps at 128×64 RGBA8 + mips cost about 1.34 MiB.
-            if requested==SurfaceTextureLOD.coarseWidth && coarseCache.count<32 {
-                coarseCache[id]=t
-                return t
+            guard !missing.contains(key),!pending.contains(id),let device else {return nil}
+            guard let url=TextureStore.url(id:id) else {missing.insert(key);return nil}
+            pending.insert(id)
+            TextureStore.load(device:device,url:url,width:requested) { [weak self] texture in
+                guard let self else {return}
+                self.pending.remove(id)
+                guard let texture else {self.missing.insert(key);return}
+                if requested==SurfaceTextureLOD.coarseWidth {
+                    self.coarseCache[id]=texture
+                } else {
+                    guard requested<=self.textureLimit else {return}
+                    let bytes=texture.width*texture.height*4*4/3
+                    self.trimRegularCache(adding:bytes)
+                    self.cache[key]=texture
+                    self.order.append(key)
+                    self.cacheBytes+=bytes
+                }
+                if self.canvas?.isPaused==true {self.canvas?.setNeedsDisplay()}
             }
-            // Keep decoded detail levels inside the map's approximate memory budget.
-            let bytes=t.width*t.height*4*4/3
-            trimRegularCache(adding:bytes)
-            cache[key]=t;order.append(key);cacheBytes+=bytes
-            return t
+            return nil
         }
 
         private func trimRegularCache(adding bytes:Int) {
@@ -215,6 +229,7 @@ struct MapMetalView: UIViewRepresentable {
                     self.icyPending.remove(id)
                     guard let pair else{self.icyFailed.insert(key);return}
                     self.storeIcyPair(id:id,nativeWidth:nativeWidth,width:requested,pair:pair)
+                    if self.canvas?.isPaused==true {self.canvas?.setNeedsDisplay()}
                 }
             }
             return resident?.pair ?? base

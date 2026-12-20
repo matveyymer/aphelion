@@ -9,7 +9,7 @@ enum TextureStore {
     // Native dimensions in texture-manifest.json; do not request a higher tier
     // than exists. The companion textures are at most 2048 px wide.
     static let pairedAtlasWidths = ["pluto":4096,"charon":3072,"triton":3072]
-    private static let pairedDecoder=DispatchQueue(label:"app.aphelion.paired-atlas",qos:.userInitiated)
+    private static let decoder=DispatchQueue(label:"app.aphelion.atlas",qos:.userInitiated)
 
     struct Pair {
         let albedo:MTLTexture
@@ -24,7 +24,7 @@ enum TextureStore {
     /// alone is never render-ready: those regions need the companion coverage.
     /// Decode serially off the UI thread; publish both together on the main queue.
     static func loadPair(id:String,device:MTLDevice,width:Int,completion:@escaping (Pair?)->Void) {
-        pairedDecoder.async {
+        decoder.async {
             let pair:Pair? = autoreleasepool {
                 guard let albedoURL=url(id:id),let reliefURL=url(id:id+"relief"),
                       let a=make(device:device,url:albedoURL,maxSize:width),
@@ -33,6 +33,15 @@ enum TextureStore {
                 return Pair(albedo:a,relief:r)
             }
             DispatchQueue.main.async {completion(pair)}
+        }
+    }
+
+    /// Serialize large JPEG decodes to limit temporary memory during fast
+    /// camera flights. Only the renderer that requested a texture can install it.
+    static func load(device:MTLDevice,url:URL,width:Int,completion:@escaping (MTLTexture?)->Void) {
+        decoder.async {
+            let texture=autoreleasepool { make(device:device,url:url,maxSize:width) }
+            DispatchQueue.main.async {completion(texture)}
         }
     }
 
