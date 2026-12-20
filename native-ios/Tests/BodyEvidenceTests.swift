@@ -680,9 +680,23 @@ final class BodyEvidenceTests: XCTestCase {
         XCTAssertNil(pack.bodies["m_gem"]?[.temperatureK])
     }
 
-    func testOnlyEmbeddedHorizonsTracksHaveIntervals() throws {
+    func testOnlyEmbeddedMissionTracksHaveIntervals() throws {
         let pack = try evidence()
-        XCTAssertEqual(pack.bodies.values.filter { $0.status == .horizonsTrack }.count, 11)
+        let path=URL(fileURLWithPath:#filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("ephemerides")
+        let base=try SpacecraftEphemeris.load(path.appendingPathComponent("spacecraft.json"))
+        let additions=try SpacecraftEphemeris.load(path.appendingPathComponent("science-missions.json"))
+        let mercury=try SpacecraftEphemeris.load(path.appendingPathComponent("mercury-orbiters.json"))
+        let expected=base.merging(additions).merging(mercury).tracks
+        let records=pack.bodies.filter { $0.value[.startJD] != nil || $0.value[.endJD] != nil }
+        XCTAssertEqual(Set(records.keys),Set(expected.keys))
+        for (id,track) in expected {
+            let record=try XCTUnwrap(records[id])
+            XCTAssertEqual(record.status,track.source=="ESA SPICE" ? .spiceTrack : .horizonsTrack,id)
+            XCTAssertNotNil(record[.startJD],id)
+            XCTAssertNotNil(record[.endJD],id)
+        }
         let web = try XCTUnwrap(pack.bodies["jwst"])
         XCTAssertGreaterThan(try XCTUnwrap(web[.endJD]?.value), try XCTUnwrap(web[.startJD]?.value))
         XCTAssertEqual(pack.bodies["iss"]?.status, .spacecraftModel)
