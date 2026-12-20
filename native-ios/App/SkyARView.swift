@@ -123,6 +123,7 @@ import simd
             SkyARView(model:model,directionOnly:$directionOnly,showARControls:$showControls)
                 .navigationTitle("skyAR.title")
                 .navigationBarTitleDisplayMode(.inline)
+                .modifier(AphelionSceneChrome())
                 .toolbar {
                     if nightInterface {
                         ToolbarItem(placement:.principal) {
@@ -200,6 +201,7 @@ import simd
             // uses the tab's safe area, independently of full-screen projection.
             ZStack(alignment:.bottomTrailing) {
                 cameraScene(lowerMargin:lowerMargin)
+                    .environment(\.colorScheme,.dark)
                     .ignoresSafeArea(.container,edges:.all)
                 if showZoom {
                     zoomMenu

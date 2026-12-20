@@ -978,3 +978,8 @@
 "skyAR.markerOutline" = "Обводка объектов";
 "skyAR.outlineHint" = "Обводка объекта отмечает его положение, обводка подписи выделяет её фон. При 0% обводка скрыта.";
 "skyAR.catalogSettings" = "Объекты на небе";
+"custom.theme.title" = "Тема";
+"custom.theme.dark" = "Тёмная";
+"custom.theme.light" = "Светлая";
+"custom.theme.system" = "Как в iOS";
+"custom.theme.hint" = "Тема меняет интерфейс. Карта космоса, модели и симуляции сохраняют свой фон.";

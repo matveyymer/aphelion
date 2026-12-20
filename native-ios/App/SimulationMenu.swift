@@ -38,6 +38,7 @@ struct SimulationMenu:View {
                 }
             }
             .id(choice)
+            .modifier(AphelionSceneChrome())
             .navigationTitle(LocalizedStringKey(choice.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

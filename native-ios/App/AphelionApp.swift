@@ -7,9 +7,10 @@ import Combine
 struct AphelionNativeApp: App {
     @AppStorage(FirstLaunchPreferences.languageKey) private var language="ru"
     @AppStorage(AphelionAccent.preferenceKey) private var accent="system"
+    @AppStorage(AphelionTheme.preferenceKey) private var theme=AphelionTheme.defaultValue
     var body: some Scene {
         WindowGroup {
-            RootView().preferredColorScheme(.dark)
+            RootView().preferredColorScheme((AphelionTheme(rawValue:theme) ?? .dark).scheme)
                 .tint((AphelionAccent(rawValue:accent) ?? .system).color)
                 .environment(\.locale,Locale(identifier:language))
         }
@@ -925,8 +926,10 @@ struct SolarMap: View {
                         .frame(maxWidth:.infinity)
                         .padding(.vertical,4)
                         .allowsHitTesting(false)
+                        .environment(\.colorScheme,.dark)
                     }
                 }
+                .modifier(AphelionSceneChrome())
                 .toolbar(hideUI ? .hidden:.visible,for:.navigationBar)
                 .toolbar(hideUI ? .hidden:.visible,for:.tabBar)
                 .statusBarHidden(hideUI)

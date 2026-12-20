@@ -1004,3 +1004,8 @@
 "skyAR.markerOutline" = "Object outline";
 "skyAR.outlineHint" = "The object outline marks its position; the label outline traces the label background. Set either to 0% to hide it.";
 "skyAR.catalogSettings" = "Sky objects";
+"custom.theme.title" = "Appearance";
+"custom.theme.dark" = "Dark";
+"custom.theme.light" = "Light";
+"custom.theme.system" = "System";
+"custom.theme.hint" = "Changes the interface. The space map, models, and simulations keep their own backgrounds.";
