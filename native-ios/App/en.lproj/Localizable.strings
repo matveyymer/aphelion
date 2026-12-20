@@ -984,9 +984,10 @@
 "nearby.ly" = " ly";
 "nearby.catalog" = "CNS5 nearby-star catalog";
 "v3101.accretion" = "Mass transfer";
-"v3101.disclosure" = "Illustration: matter from the brown dwarf feeds the white dwarf’s disk. An orbit takes 77 minutes; the animation is sped up. The stream shape, phase and node orientation are illustrative. The 2019 outburst is not simulated.";
+"v3101.disclosure" = "3D model: gas leaves through L1 and heats up at the disk impact. The pair orbits every 77 minutes. Animation speed, gas color and thickness are illustrative; the 2019 outburst is not simulated.";
 "v3101.diagram" = "V3101 binary: donor, gas stream and disk";
 "v3101.motion" = "V3101 · circular model using the published period";
 "Кандидат в экзопланеты" = "Exoplanet candidate";
 "V3101 Лебедя" = "V3101 Cygni";
 "V3101 Лебедя · донор" = "V3101 Cygni · donor";
+"v3101.drag" = "Drag to change the viewing angle.";

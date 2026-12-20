@@ -19,10 +19,18 @@ struct MapMetalView: UIViewRepresentable {
     let hdrEnabled:Bool
     let presentationMeter: MapFrameMeter?
     var transparent=false
+    var animate=true
+
+    private final class Canvas: MTKView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil,isPaused {setNeedsDisplay()}
+        }
+    }
 
     func makeCoordinator() -> Renderer { Renderer() }
     func makeUIView(context: Context) -> MTKView {
-        let view = MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
+        let view = Canvas(frame:.zero,device:MTLCreateSystemDefaultDevice())
         view.colorPixelFormat = hdrEnabled ? .rgba16Float : .bgra8Unorm
         if hdrEnabled,let layer=view.layer as? CAMetalLayer {
             layer.colorspace=CGColorSpace(name:CGColorSpace.extendedLinearSRGB)
@@ -41,6 +49,7 @@ struct MapMetalView: UIViewRepresentable {
         context.coordinator.frame=frame
         context.coordinator.textureLimit=textureLimit
         context.coordinator.setPresentationMeter(presentationMeter)
+        view.enableSetNeedsDisplay = !animate;view.isPaused = !animate
         return view
     }
     func updateUIView(_ view: MTKView,context: Context) {
@@ -48,6 +57,8 @@ struct MapMetalView: UIViewRepresentable {
         context.coordinator.frame=frame
         context.coordinator.textureLimit=textureLimit
         context.coordinator.setPresentationMeter(presentationMeter)
+        view.enableSetNeedsDisplay = !animate;view.isPaused = !animate
+        if !animate {view.setNeedsDisplay()}
     }
     static func dismantleUIView(_ view: MTKView,coordinator: Renderer) {
         view.isPaused = true;view.delegate = nil
@@ -65,6 +76,8 @@ struct MapMetalView: UIViewRepresentable {
             var geometry,spectral,optics:SIMD4<Float>
         }
         private var overlay: MapOverlayRenderer?
+        private var accretion: AccretionCardRenderer?
+        private var triedAccretion=false
         private var white: MTLTexture?
         private var coarseCache: [String:MTLTexture] = [:]
         private var cache: [String:MTLTexture] = [:]
@@ -218,6 +231,10 @@ struct MapMetalView: UIViewRepresentable {
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
         func draw(in view: MTKView) {
             guard view.window != nil,let frame else { return }
+            if frame.accretion != nil,!triedAccretion,let device {
+                triedAccretion=true
+                accretion=AccretionCardRenderer(device:device,pixelFormat:view.colorPixelFormat)
+            }
             guard let pipeline,let queue,let white,let drawable = view.currentDrawable,
                   let pass = view.currentRenderPassDescriptor,let command = queue.makeCommandBuffer(),
                   let encoder = command.makeRenderCommandEncoder(descriptor:pass) else { return }
@@ -307,6 +324,9 @@ struct MapMetalView: UIViewRepresentable {
                     encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
                     encoder.setRenderPipelineState(pipeline)
                 }
+            }
+            if let gas=frame.accretion {
+                accretion?.draw(encoder,frame:gas,projection:frame.projection,width:width,height:height)
             }
             encoder.setScissorRect(full)
             overlay?.drawForeground(encoder)

@@ -1,46 +1,80 @@
 import SwiftUI
 
-/// Illustrative view only: not a claim that the 2019 outburst is ongoing.
+/// Shared Aphelion surface meshes/materials plus the card-only gas shaders.
 struct AccretionPairView: View {
+    let model: SolarModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(FirstLaunchPreferences.frameRateKey) private var configuredFPS=30
+    @GestureState private var drag:CGSize = .zero
+    @State private var orbit:CGSize = .zero
+    @State private var isVisible=false
+    @State private var timeOrigin=Date()
+    @State private var pausedElapsed=0.0
+    @State private var running=false
+
+    private var animated:Bool {isVisible && scenePhase == .active && !reduceMotion}
+    private var fps:Int {configuredFPS>=60 ? 60:30}
+    private func elapsed(_ date:Date)->Double {
+        pausedElapsed+(running ? max(0,date.timeIntervalSince(timeOrigin)):0)
+    }
+    private func syncClock() {
+        let now=Date()
+        pausedElapsed=elapsed(now)
+        timeOrigin=now
+        running=animated
+    }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval:1.0/30,paused:reduceMotion)) { tick in
-            let angle=reduceMotion ? 0 : tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:10)*2*Double.pi/10
-            Canvas { context,size in
-                let unit=min(size.width/3.55,size.height/2.8)
-                let x=size.width/2,y=size.height/2
-                let ratio=V3101Binary.donorMass/(V3101Binary.primaryMass+V3101Binary.donorMass)
-                func point(_ a:Double,_ b:Double)->CGPoint {CGPoint(x:x+a*unit,y:y+b*unit)}
-                let squash=cos(V3101Binary.inclination)
-                let white=point(-ratio*cos(angle),-ratio*sin(angle)*squash)
-                let brown=point((1-ratio)*cos(angle),(1-ratio)*sin(angle)*squash)
-                func disk(_ center:CGPoint,_ r:Double,_ k:Double=1)->Path {
-                    Path(ellipseIn:CGRect(x:center.x-r*unit,y:center.y-r*unit*k,width:2*r*unit,height:2*r*unit*k))
-                }
-                let sep=V3101Binary.orbitalSeparation*149597870.7
-                let diskR=V3101Binary.diskRadiusKm/sep
-                for i in (1...18).reversed() {
-                    let u=Double(i)/18
-                    let c=Color(red:0.36+0.54*(1-u),green:0.63+0.25*(1-u),blue:1)
-                    context.stroke(disk(white,diskR*u,squash),with:.color(c.opacity(0.12+0.53*(1-u))),lineWidth:2)
-                }
-                let start=point((0.70-ratio)*cos(angle),(0.70-ratio)*sin(angle)*squash)
-                let endAngle=angle-0.58
-                let end=CGPoint(x:white.x+diskR*unit*cos(endAngle),y:white.y+diskR*unit*sin(endAngle)*squash)
-                let mid=point(0.54*cos(angle-0.14),0.54*sin(angle-0.14)*squash)
-                var stream=Path();stream.move(to:start);stream.addQuadCurve(to:end,control:mid)
-                context.stroke(stream,with:.linearGradient(Gradient(colors:[.orange,.cyan]),startPoint:start,endPoint:end),
-                               style:StrokeStyle(lineWidth:2.5,lineCap:.round))
-                context.fill(disk(end,0.032),with:.color(.white))
-                context.fill(disk(white,max(0.036,V3101Binary.whiteDwarfRadiusKm/sep)),with:.color(.white))
-                let r=V3101Binary.donorRadiusKm/sep
-                context.fill(disk(brown,r),with:.radialGradient(Gradient(colors:[Color(red:0.84,green:0.48,blue:0.29),Color(red:0.25,green:0.1,blue:0.1)]),
-                                                               center:brown,startRadius:0,endRadius:r*unit))
+        GeometryReader { view in
+            TimelineView(.animation(minimumInterval:1/Double(fps),paused:!animated)) { tick in
+                let t=elapsed(tick.date)
+                let rendered=scene(size:view.size,seconds:t)
+                MapMetalView(frame:rendered,fps:fps,textureLimit:512,hdrEnabled:false,
+                             presentationMeter:nil,animate: animated)
+                    .allowsHitTesting(false)
             }
         }
-        .frame(height:200)
-        .background(Color(white:0.025))
+        .frame(height:270)
+        .background(.black)
+        .clipped()
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance:12).updating($drag) { value,state,_ in
+            state=value.translation
+        }.onEnded { value in
+            orbit.width += value.translation.width
+            orbit.height = max(-75,min(84,orbit.height+value.translation.height))
+        })
+        .onAppear {isVisible=true;syncClock()}
+        .onDisappear {isVisible=false;syncClock()}
+        .onChange(of:animated) { _,_ in syncClock() }
         .accessibilityLabel(Text("v3101.diagram"))
+    }
+
+    private func scene(size:CGSize,seconds:Double)->MapRenderFrame {
+        let scale=max(1,min(size.width/2.48,size.height/1.60))
+        let yaw = -1.25+2*Double.pi*seconds/19+0.010*Double(orbit.width+drag.width)
+        let tilt = 0.91+0.007*Double(orbit.height+drag.height)
+        let basis=V3101AccretionFlow.camera(yaw:yaw,inclination:tilt)
+        let p=MapProjection(origin:Vector(0.17,0,0),
+                            size:SIMD2(Double(size.width),Double(size.height)),
+                            center:SIMD2(Double(size.width/2),Double(size.height/2)),
+                            scale:Double(scale),side:false,eventView:basis)
+        let pairs:[(String,Vector,Double)] = [
+            (V3101Binary.primary,V3101AccretionFlow.primary,V3101AccretionFlow.primaryRadius),
+            (V3101Binary.donor,V3101AccretionFlow.donor,V3101AccretionFlow.donorRadius)]
+        let stars=pairs.compactMap { id,position,radius -> MapSurface? in
+            guard let body=model.body(id) else{return nil}
+            var input=model.surface(for:body)
+            input.axis=Vector(0,0,1)
+            input.primeMeridian=Vector(1,0,0)
+            input.light=id==V3101Binary.donor ? Vector(-1,0,0):Vector(1,0,0)
+            input.lighting=SurfaceGeometry.Lighting()
+            let point=p.point(position)
+            return .init(id:id,point:.init(x:point.x,y:point.y),radius:CGFloat(radius*Double(scale)),
+                         depth:p.depth(position),input:input,color:BodyColor.rgb(body.color) ?? SIMD3(repeating:0.68))
+        }
+        return MapRenderFrame(projection:p,orbits:[],belts:[],surfaces:stars.sorted{$0.depth<$1.depth},
+                              markers:[],captions:[],accretion:AccretionCardFrame(seconds:seconds))
     }
 }

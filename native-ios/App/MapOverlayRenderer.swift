@@ -32,12 +32,14 @@ final class MapRenderFrame {
     let markers:[MapOverlayMarker]
     let captions:[MapOverlayCaption]
     let tuning:MapVisualTuning
+    let accretion:AccretionCardFrame?
     init(projection:MapProjection,orbits:[MapOrbitGuide],belts:[Vector],
          mission:[Vector]=[],missionOpacity:Float=0,surfaces:[MapSurface],
-         markers:[MapOverlayMarker],captions:[MapOverlayCaption],tuning:MapVisualTuning=MapVisualTuning()) {
+         markers:[MapOverlayMarker],captions:[MapOverlayCaption],tuning:MapVisualTuning=MapVisualTuning(),
+         accretion:AccretionCardFrame?=nil) {
         self.projection=projection;self.orbits=orbits;self.belts=belts;self.surfaces=surfaces
         self.mission=mission;self.missionOpacity=missionOpacity
-        self.markers=markers;self.captions=captions;self.tuning=tuning
+        self.markers=markers;self.captions=captions;self.tuning=tuning;self.accretion=accretion
     }
 }
 

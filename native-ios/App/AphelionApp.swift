@@ -1245,8 +1245,11 @@ struct BodyDetails: View {
             List {
                 if object.id==V3101Binary.primary || object.id==V3101Binary.donor {
                     Section("v3101.accretion") {
-                        AccretionPairView().listRowInsets(EdgeInsets())
-                        Text("v3101.disclosure").font(.caption).foregroundStyle(.secondary)
+                        AccretionPairView(model:model).listRowInsets(EdgeInsets())
+                        VStack(alignment:.leading,spacing:5) {
+                            Label("v3101.drag",systemImage:"hand.draw")
+                            Text("v3101.disclosure")
+                        }.font(.caption).foregroundStyle(.secondary)
                     }
                 } else if BodySurfacePreview.supports(object) {
                     let surface=model.surface(for:object)
