@@ -10,13 +10,16 @@ enum AstronomicalTime {
         (1993,7,28),(1994,7,29),(1996,1,30),(1997,7,31),(1999,1,32),(2006,1,33),
         (2009,1,34),(2012,7,35),(2015,7,36),(2017,1,37)
     ]
-    static func tdbDays(_ date: Date) -> Double {
+    private static let transitions: [(epoch: Date, offset: Int)] = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        var tai = 10
-        for (year,month,seconds) in leapSeconds {
-            if let epoch = calendar.date(from: DateComponents(year:year,month:month,day:1)), date >= epoch { tai = seconds }
+        return leapSeconds.compactMap { year,month,seconds in
+            calendar.date(from: DateComponents(year:year,month:month,day:1)).map { ($0,seconds) }
         }
+    }()
+
+    static func tdbDays(_ date: Date) -> Double {
+        let tai = transitions.last(where: { $0.epoch <= date })?.offset ?? 10
         let tt = (date.timeIntervalSince1970-j2000UTC+Double(tai)+32.184)/86400
         let t = tt/36525
         let b = 0.001657*sin(628.3076*t+6.2401)+0.000022*sin(575.3385*t+4.2970)

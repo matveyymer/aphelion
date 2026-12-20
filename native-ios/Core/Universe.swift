@@ -3,12 +3,19 @@ import Foundation
 // Hierarchical model matching the structure of v205: solar N-body,
 // stellar N-body, binary Alpha Centauri, and separate local systems.
 struct Universe {
+    struct Physics: Equatable, Sendable {
+        var relativistic=true
+        var adaptive=true
+        var j2=true
+    }
+
     struct Subsystem {
         let host: String
         let members: [Catalog.Body]
         var engine: NBody
         let step: Double
         let solarHost: Bool
+        let catalogOblateness: NBody.Oblateness?
     }
 
     /// Inputs selected at initialization, not osculating elements of the live N-body orbit.
@@ -62,7 +69,19 @@ struct Universe {
         return SkyCoordinates.ecliptic(X*north+Y*east+Z*radial)
     }
 
-    static func create(catalog: Catalog, ephemeris: Ephemeris?, lunar: LunarEphemeris?, craft: SpacecraftEphemeris?, day: Double, evidence: BodyEvidence? = nil) throws -> Self {
+    mutating func apply(_ physics: Physics) {
+        solar.relativistic=physics.relativistic
+        solar.adaptive=physics.adaptive
+        for i in subsystems.indices {
+            let oblateness=subsystems[i].catalogOblateness
+            subsystems[i].engine.relativistic=physics.relativistic
+            subsystems[i].engine.oblateness=physics.j2 ? oblateness:nil
+        }
+    }
+
+    static func create(catalog: Catalog, ephemeris: Ephemeris?, lunar: LunarEphemeris?,
+                       craft: SpacecraftEphemeris?, day: Double, evidence: BodyEvidence? = nil,
+                       physics: Physics = Physics()) throws -> Self {
         let lookup = catalog.byID
         let dynamics=evidence.map { EvidenceDynamics(evidence:$0) }
         let exoplanets=Dictionary(grouping:catalog.objects.filter{$0.category == "exo" && $0.parent != nil},by:{$0.parent!})
@@ -95,6 +114,10 @@ struct Universe {
             do { solar = try ephemeris.initialSystem(near:day); source = ephemeris.source }
             catch PhysicsError.outsideEphemeris {}
         }
+        // The first advance from the nearest DE440 epoch can span months.
+        // Use the saved settings for that interval as well as subsequent ticks.
+        solar.relativistic=physics.relativistic
+        solar.adaptive=physics.adaptive
         var ids = Ephemeris.ids
         // Add remaining dwarf planets and test-body comets/heliocentric probes.
         // Initialize every heliocentric body at the same epoch as the planetary states.
@@ -201,14 +224,16 @@ struct Universe {
                 used.append(b);minPeriod = min(minPeriod,revised?.period ?? p)
             }
             guard !used.isEmpty else { continue }
-            n.barycentre();n.time = day;n.relativistic = true
+            n.barycentre();n.time = day
             if let j = catalog.j2[host],j.count == 2,let k = vector(catalog.poles[host]?.n) {
                 let radius = j[1]/149597870.7
                 n.oblateness = .init(coefficient:central*j[0]*radius*radius,axis:k)
             }
-            systems.append(.init(host:host,members:used,engine:n,step:min(0.02,minPeriod/50),solarHost:hostInSolar))
+            systems.append(.init(host:host,members:used,engine:n,step:min(0.02,minPeriod/50),
+                                 solarHost:hostInSolar,catalogOblateness:n.oblateness))
         }
         var universe = Self(catalog:catalog,solar:solar,solarIDs:ids,stellar:stars,stellarIDs:starIDs,binary:binary,subsystems:systems,craft:craft,halos:halos,source:source,day:day)
+        universe.apply(physics)
         universe.minimumMassIDs=minimumMassIDs
         if dynamics != nil {
             universe.transverseOnlyIDs=AdditionalStarMotion.transverseOnly

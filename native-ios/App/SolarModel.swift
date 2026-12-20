@@ -63,13 +63,22 @@ import Combine
     @Published private(set) var diagnostics = ""
     @Published private(set) var loading = false
     @Published var relativistic = UserDefaults.standard.object(forKey:"physics.1pn") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(relativistic,forKey:"physics.1pn") }
+        didSet {
+            UserDefaults.standard.set(relativistic,forKey:"physics.1pn")
+            if oldValue != relativistic {updatePhysics()}
+        }
     }
     @Published var adaptive = UserDefaults.standard.object(forKey:"physics.adaptive") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(adaptive,forKey:"physics.adaptive") }
+        didSet {
+            UserDefaults.standard.set(adaptive,forKey:"physics.adaptive")
+            if oldValue != adaptive {updatePhysics()}
+        }
     }
     @Published var j2 = UserDefaults.standard.object(forKey:"physics.j2") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(j2,forKey:"physics.j2") }
+        didSet {
+            UserDefaults.standard.set(j2,forKey:"physics.j2")
+            if oldValue != j2 {updatePhysics()}
+        }
     }
     @Published var timeRate = 1.0
     @Published private var preEventRate:Double?
@@ -81,14 +90,27 @@ import Combine
     private var tickTask: Task<Void,Never>?
     private var rotation = RotationModel()
     private var belts = Belts()
-    private var orbitOblateness: [String:NBody.Oblateness] = [:]
+    private var physics:Universe.Physics {
+        Universe.Physics(relativistic:relativistic,adaptive:adaptive,j2:j2)
+    }
+
+    /// A pending batch still has the old flags. Invalidate only that batch,
+    /// never an in-progress date change. Paused forecasts use the new flags too.
+    private func updatePhysics() {
+        if let task=tickTask {
+            generation += 1
+            task.cancel()
+            tickTask=nil
+        }
+        engine?.apply(physics)
+    }
 
     func start() async {
         guard engine == nil, !loading else { return }
         loading = true
         defer { loading = false }
         let initialDate=Date()
-        guard let build = Self.builder(day:AstronomicalTime.tdbDays(initialDate)) else {
+        guard let build = Self.builder(day:AstronomicalTime.tdbDays(initialDate),physics:physics) else {
             status = "Каталог не найден"; return
         }
         do {
@@ -98,7 +120,7 @@ import Combine
     }
 
     /// Returns a closure that loads resources and builds the universe for a TDB day, or nil without a catalog.
-    static func builder(day: Double) -> (@Sendable () throws -> Universe)? {
+    static func builder(day: Double,physics:Universe.Physics = .init()) -> (@Sendable () throws -> Universe)? {
         guard let catalogURL = Bundle.main.url(forResource:"catalog",withExtension:"json") else { return nil }
         let ephemerisURL = Bundle.main.url(forResource:"de",withExtension:"json")
         let lunarURL = Bundle.main.url(forResource:"moon",withExtension:"bin")
@@ -112,14 +134,15 @@ import Combine
             let lunar = lunarURL.flatMap { try? LunarEphemeris(url:$0) }
             let sources=[craftURL,scienceURL,mercuryURL].compactMap{$0}.compactMap{try? SpacecraftEphemeris.load($0)}
             let craft=sources.first.map { first in sources.dropFirst().reduce(first) { $0.merging($1) } }
-            return try Universe.create(catalog:catalog,ephemeris:eph,lunar:lunar,craft:craft,day:day,evidence:BodyEvidence.bundled)
+            return try Universe.create(catalog:catalog,ephemeris:eph,lunar:lunar,craft:craft,day:day,
+                                       evidence:BodyEvidence.bundled,physics:physics)
         }
     }
 
     /// Re-initializes the physical model at an arbitrary date (the integrator only moves forward).
     @discardableResult
     func jump(to newDate: Date,holdAtEvent:Bool=false,afterInstall:(()->Void)?=nil,onFailure:(()->Void)?=nil) -> Bool {
-        guard !loading,let build = Self.builder(day:AstronomicalTime.tdbDays(newDate)) else { return false }
+        guard !loading,let build = Self.builder(day:AstronomicalTime.tdbDays(newDate),physics:physics) else { return false }
         generation += 1
         let mine = generation
         tickTask?.cancel();tickTask = nil
@@ -149,6 +172,7 @@ import Combine
 
     private func install(_ universe: Universe, at initialDate: Date) {
         engine=universe
+        engine?.apply(physics)
         objects=universe.catalog.objects
         surfacePhases=Dictionary(uniqueKeysWithValues:objects.enumerated().map { index,object in
             (object.id,Self.surfacePhase(at:index))
@@ -162,9 +186,6 @@ import Combine
         epochDate=initialDate;epochDay=universe.day
         playback=MapPlayback(initial:universe.mapSample(),wall:CACurrentMediaTime())
         orbitReferences=universe.mapOrbitReferences()
-        orbitOblateness=Dictionary(uniqueKeysWithValues:universe.subsystems.compactMap { s in
-            s.engine.oblateness.map { (s.host,$0) }
-        })
         rotation=RotationModel();rotation.update(universe)
         belts=Belts();belts.reset(at:universe.day)
         beltBefore=nil;beltAfter=(universe.day,belts.positions)
@@ -221,16 +242,9 @@ import Combine
         let targets=playback.targets(at:wall,from:u.day,period:period)
         guard let end=targets.last else{return}
         let start=u.day,mine=generation
-        let r=relativistic,a=adaptive,useJ2=j2
-        let oblateness=orbitOblateness
         var spin=rotation,particles=belts
         tickTask=Task { [weak self] in
             let worker=Task.detached(priority:.userInitiated) {
-                u.solar.relativistic=r;u.solar.adaptive=a
-                for i in u.subsystems.indices {
-                    u.subsystems[i].engine.relativistic=r
-                    u.subsystems[i].engine.oblateness=useJ2 ? oblateness[u.subsystems[i].host]:nil
-                }
                 var samples:[MapMotionSample]=[]
                 samples.reserveCapacity(targets.count)
                 for target in targets {
