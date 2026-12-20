@@ -296,6 +296,11 @@ struct AphelionNativeApp: App {
 
     func surface(for object: Catalog.Body) -> SurfaceInput {
         if let cached=surfaceCache[object.id]{return cached}
+        if let nebula=NebulaCatalog.records[object.id] {
+            let axis=object.position.flatMap { vector($0) }.flatMap { RotationModel.unit($0) } ?? Vector(0,0,1)
+            let prime=CartographicFrame.referenceMeridian(axis:axis,angle:0)
+            return SurfaceInput(axis:axis,primeMeridian:prime,usesAtlas:false,nebulaStyle:nebula.style)
+        }
         guard let u = engine else { return SurfaceInput() }
         let frame=CartographicFrame.frame(for:object.id,day:u.day)
         let axis = frame?.pole ?? rotation.axes[object.id] ?? Vector(0,0,1)
@@ -336,6 +341,7 @@ struct AphelionNativeApp: App {
     }
     func mapSurface(for object: Catalog.Body, day: Double, positions: [String:Vector], detail: Bool) -> SurfaceInput {
         var input=surface(for:object)
+        if object.category=="nebula" {return input}
         guard let u=engine else{return input}
         let evidence=BodyEvidence.bundled
         let phaseIndex=u.catalog.objects.firstIndex(where:{$0.id == object.id}) ?? 0
@@ -370,6 +376,7 @@ struct AphelionNativeApp: App {
     }
 
     func label(_ id: String) -> String {
+        if NebulaCatalog.records[id] != nil {return "nebula.fixed"}
         if nearby.byID[id] != nil {return "nearby.source"}
         if id==V3101Binary.primary || id==V3101Binary.donor {return "v3101.motion"}
         return engine?.modelLabel(for:id) ?? "Нет расчёта"
@@ -440,7 +447,8 @@ struct AphelionNativeApp: App {
 
     weak var model:SolarModel?
     @Published private var viewport=MapCameraViewport()
-    @Published private(set) var side=false
+    @Published private var orbit=MapOrbitCamera()
+    private var perspective=false
     @Published private var eventView:EventViewingBasis?
     @Published var selected="sun"
     @Published var focus="sun"
@@ -473,15 +481,18 @@ struct AphelionNativeApp: App {
 
     func projection(size:CGSize,positions:[String:Vector],wall:Double)->MapProjection {
         var projection=renderViewport(at:wall,positions:positions).projection(
-            size:SIMD2(Double(size.width),Double(size.height)),following:positions[focus],side:side)
+            size:SIMD2(Double(size.width),Double(size.height)),following:positions[focus],side:false)
         projection.eventView=eventView
+        if perspective { projection.cameraBasis=orbit.basis }
         return projection
     }
 
-    func setSide(_ value:Bool) {
-        guard side != value || eventView != nil else{return}
-        NativeHaptics.selection()
-        side=value;eventView=nil
+    func setPerspective(_ enabled:Bool) {
+        guard perspective != enabled else{return}
+        beginManualInteraction()
+        perspective=enabled
+        viewport.pan = .zero
+        eventView=nil
     }
 
     func clearEventView() {eventView=nil}
@@ -543,7 +554,7 @@ struct AphelionNativeApp: App {
         }
         let start=MapCameraFlight.Pose(center:from,scale:visible.scale,pan:visible.pan)
         viewport=MapCameraViewport(center:from,scale:visible.scale,pan:visible.pan)
-        let path=MapCameraFlight(start:start,target:target,goal:goal,viewport:size,side:side)
+        let path=MapCameraFlight(start:start,target:target,goal:goal,viewport:size,cameraBasis:perspective ? orbit.basis:nil)
         startMotion(.flight(path,id:id,fallback:target),duration:path.duration)
     }
 
@@ -560,7 +571,12 @@ struct AphelionNativeApp: App {
     func move(_ delta:CGSize) {
         guard delta != .zero else {return}
         beginManualInteraction()
-        viewport.translate(SIMD2(Double(delta.width),Double(delta.height)))
+        if perspective {
+            clearEventView()
+            orbit.rotate(horizontal:Double(delta.width),vertical:Double(delta.height))
+        } else {
+            viewport.translate(SIMD2(Double(delta.width),Double(delta.height)))
+        }
     }
 
     func zoom(by factor:CGFloat,from old:CGPoint,to new:CGPoint,size:CGSize) {
@@ -587,7 +603,9 @@ struct AphelionNativeApp: App {
     func fly(to b:Catalog.Body) {
         let small=["craft","scope","meteor"].contains(b.category)
         let target:Double
-        if b.mode=="nearby" {
+        if let nebula=NebulaCatalog.records[b.id] {
+            target=100/nebula.radiusAU
+        } else if b.mode=="nearby" {
             target=MapBodyPresentation.approachScale(radiusKm:CatalogStarNavigation.illustrativeRadiusKm)
         } else if !small,let r=b.radius,r>0.1 {
             target=MapBodyPresentation.approachScale(radiusKm:r)
@@ -835,6 +853,7 @@ struct SolarMap: View {
     @AppStorage(MapVisualTuning.key) private var mapTuning=Data()
     @AppStorage(MapEDR.preferenceKey) private var mapHDR=false
     @AppStorage("graphics.labels") private var showLabels=true
+    @AppStorage(MapOrbitCamera.preferenceKey) private var perspectiveMap=false
     @AppStorage(FirstLaunchPreferences.frameRateKey) private var mapFPS=30
     @AppStorage("graphics.textureLimit") private var textureLimit=2048
     @AppStorage(MapFrameMeter.settingKey) private var showFrameMeter=false
@@ -855,12 +874,6 @@ struct SolarMap: View {
                             Button("Вся система",systemImage:"scope"){
                                 NativeHaptics.control()
                                 camera.home()
-                            }
-                            Button("Вид сверху",systemImage:"arrow.down.to.line"){
-                                camera.setSide(false)
-                            }
-                            Button("Вид сбоку",systemImage:"arrow.right.to.line"){
-                                camera.setSide(true)
                             }
                             Divider()
                             Menu {
@@ -883,7 +896,9 @@ struct SolarMap: View {
                             if let current {
                                 Divider()
                                 Button("К объекту",systemImage:"location.fill"){camera.fly(to:current)}
-                                Button("Система",systemImage:"circle.dotted"){camera.system(of:current,objects:model.objects)}
+                                if current.category != "nebula" {
+                                    Button("Система",systemImage:"circle.dotted"){camera.system(of:current,objects:model.objects)}
+                                }
                             }
                         }label:{Image(systemName:"ellipsis")}
                         .accessibilityLabel(Text("Меню"))
@@ -975,7 +990,7 @@ struct SolarMap: View {
                             }
                             // A tap on an actual foreground disk still belongs to that
                             // body. Otherwise a closer star can beat a planet's padding.
-                            let disks=matches.filter{!$0.isMarker && $0.radius>=5 &&
+                            let disks=matches.filter{!$0.isMarker && $0.body.category != "nebula" && $0.radius>=5 &&
                                 hypot($0.point.x-point.x,$0.point.y-point.y)<=$0.radius}
                             let picked=disks.max(by:{$0.depth<$1.depth}) ?? matches.min(by:{
                                 let x=hypot($0.point.x-point.x,$0.point.y-point.y)
@@ -997,7 +1012,11 @@ struct SolarMap: View {
                 .frame(width:proxy.size.width,height:proxy.size.height)
                 .clipped()
             }
-            .onAppear { mapVisible=true;camera.updateViewportSize(proxy.size) }
+            .onAppear {
+                mapVisible=true;camera.updateViewportSize(proxy.size)
+                camera.setPerspective(perspectiveMap)
+            }
+            .onChange(of:perspectiveMap) { _,next in camera.setPerspective(next) }
             .onDisappear { mapVisible=false }
             .onChange(of:proxy.size) { _,size in camera.updateViewportSize(size) }
         }
@@ -1018,19 +1037,17 @@ struct SolarMap: View {
         let zoom=projection.scale,size=projection.size
         let span=max(1,min(size.x,size.y)*0.95)/zoom
         let strength=tuning.value(.distanceFade)
-        let screenOffset=(size/2-projection.center)/zoom
-        let rangeCenter:Vector
-        if projection.eventView != nil {rangeCenter=projection.origin}
-        else if projection.side {rangeCenter=projection.origin+Vector(screenOffset.x,0,-screenOffset.y)}
-        else {rangeCenter=projection.origin+Vector(screenOffset.x,-screenOffset.y,0)}
+        let rangeCenter=projection.rangeCenter
         var visible:[MapItem]=model.objects.compactMap { b in
-            guard let p=positions[b.id] else {return nil}
+            guard let p=positions[b.id],let apparentScale=projection.localScale(at:p) else {return nil}
             if b.category != "craft", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
-               norm(p-h)*zoom < 12 {return nil}
+               norm(p-h)*apparentScale < 12 {return nil}
             let at=projection.point(p)
-            let physical=(b.radius ?? 0)/149597870.7*zoom
+            let nebula=NebulaCatalog.records[b.id]
+            let physical=(nebula?.radiusAU ?? (b.radius ?? 0)/149597870.7)*apparentScale
             let priority=b.id==selectedID || b.id==focusID
-            let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor"
+            if nebula != nil && !priority && norm(p-rangeCenter)>max(span*4,12*(nebula?.radiusAU ?? 0)) {return nil}
+            let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor" || (nebula != nil && physical<3)
             let screenBased=b.category != "star" && b.category != "meteor" && b.category != "scope"
             let distant=MapDetailVisibility.bodyRangeOpacity(worldDistance:screenBased ? 0:norm(p-rangeCenter),
                 screenOffset:at-size/2,scale:zoom,reference:span,strength:strength,
@@ -1048,7 +1065,7 @@ struct SolarMap: View {
                 : b.id == "saturn" ? 2.2 : b.pulsarPeriod != nil ? 7 : shape*(1+max(atmosphereHalo,proceduralHalo))
             let stellarExtent=(b.id=="sun" || b.category=="star") && b.pulsarPeriod==nil
                 ? StellarGlareStyle.extent(radius:radius,shortEdge:min(size.x,size.y),spread:tuning.value(.glowSize)) : 0
-            let extent=max(radius*extentFactor,stellarExtent)
+            let extent=max(radius*(nebula == nil ? extentFactor:1.18),stellarExtent)
             guard at.x.isFinite,at.y.isFinite,at.x+extent>=0,at.y+extent>=0,
                   at.x-extent<=size.x,at.y-extent<=size.y else {return nil}
             return MapItem(body:b,point:CGPoint(x:at.x,y:at.y),radius:CGFloat(radius),
@@ -1057,7 +1074,8 @@ struct SolarMap: View {
         func addNeighbor(_ star:NearbyMapStars.Star,opacity:Double,priority:Bool) {
             let p=star.position
             let pt=projection.point(p)
-            let projected=CatalogStarNavigation.mapRadius(scale:zoom,selected:priority)
+            guard let localScale=projection.localScale(at:p) else{return}
+            let projected=CatalogStarNavigation.mapRadius(scale:localScale,selected:priority)
             let radius=min(1e8,max(priority ? 3.8:1.65,projected))
             let extent=radius*1.5
             guard pt.x.isFinite,pt.y.isFinite,pt.x>=(-extent),pt.y>=(-extent),
@@ -1075,7 +1093,7 @@ struct SolarMap: View {
             addNeighbor(star,opacity:alpha,priority:false)
         }
         let occluders=visible.compactMap { item -> (item:MapItem,radius:Double)? in
-            guard !item.isMarker,item.body.category != "comet",
+            guard !item.isMarker,item.body.category != "comet",item.body.category != "nebula",
                   let physicalRadius=item.body.radius,physicalRadius.isFinite,physicalRadius>0 else{return nil}
             // Use the whole spherical disc, or the inner opaque disc for
             // elongated/oblate bodies. Do not block with atmospheres or rings.
@@ -1107,7 +1125,11 @@ struct SolarMap: View {
             guard let reference=candidates[b.id] else {return nil}
             var apparentDistance=Double.infinity
             if let parent=b.parent,let center=positions[parent],let body=positions[b.id] {
-                apparentDistance=norm(body-center)*projection.scale
+                if let local=projection.localScale(at:body) {
+                    apparentDistance=norm(body-center)*local
+                } else if projection.isPerspective {
+                    apparentDistance=norm(body-center)*projection.scale
+                }
             }
             let important=Ephemeris.ids.contains(b.id) || b.id==selectedID || b.id==focusID
             let opacity=MapGuideVisibility.opacity(apparentDistance:apparentDistance,
@@ -1142,6 +1164,10 @@ struct SolarMap: View {
                     markers.append(.glow(item.point,1.4,SIMD4(tint,min(0.6,guideOpacity*0.30*Float(tuning.value(.glow)))),spread))
                 }
                 markers.append(.skyDot(item.point,SIMD4(tint,guideOpacity),Float(max(1.3,item.radius))))
+            } else if b.category=="nebula",dot {
+                let strength=min(1,guideOpacity*0.85)
+                markers.append(.glow(item.point,2,SIMD4(color,strength*0.42),4))
+                markers.append(.dot(item.point,SIMD4(color,strength),1.7))
             } else if dotMix>=1 {
                 markers.append(.dot(item.point,SIMD4(color,guideOpacity),1.65))
             } else if dot {
@@ -1206,12 +1232,13 @@ struct BodyDetails: View {
     @ObservedObject var model: SolarModel
     @Environment(\.dismiss) private var dismiss
     private var canOrbitPreview: Bool {
-        ["planet","dwarf","moon","exo","comet","star"].contains(object.category)
+        ["planet","dwarf","moon","exo","comet","star","nebula"].contains(object.category)
     }
     private var surfaceColor: SIMD3<Float> {
         BodyColor.rgb(object.color) ?? SIMD3(repeating:0.7)
     }
     private var surfaceDisclosure: String {
+        if object.category=="nebula" {return "nebula.model"}
         if object.mode=="nearby" {return "nearby.surfaceModel"}
         if object.pulsarPeriod != nil {
             return object.pulsarRadio == true
@@ -1253,7 +1280,7 @@ struct BodyDetails: View {
                     let surface=model.surface(for:object)
                     Section("card.appearance") {
                         BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
-                                           canOrbit:canOrbitPreview,liveClock:!model.loading && model.timeRate>1,
+                                           canOrbit:canOrbitPreview,liveClock:object.category != "nebula" && !model.loading && model.timeRate>1,
                                            sampleSurface:{ wall in model.previewSurface(for:object,at:wall) })
                             .id(object.id)
                             .frame(height:300)
@@ -1264,7 +1291,9 @@ struct BodyDetails: View {
                             }
                             Text(LocalizedStringKey(surfaceDisclosure))
                         }.font(.caption).foregroundStyle(.secondary)
-                        SurfaceAttribution(bodyID:object.id,usesAtlas:surface.usesAtlas)
+                        if object.category != "nebula" {
+                            SurfaceAttribution(bodyID:object.id,usesAtlas:surface.usesAtlas)
+                        }
                     }
                 }
                 Section("card.overview") {
@@ -1303,6 +1332,39 @@ struct BodyDetails: View {
                         Text("card.motionModel").font(.caption).foregroundStyle(.secondary)
                         Text(LocalizedStringKey(model.label(object.id)))
                     }.accessibilityElement(children:.combine)
+                }
+                if let nebula=NebulaCatalog.records[object.id] {
+                    Section("nebula.observations") {
+                        LabeledContent("nebula.distance") {
+                            Text(nebula.distanceLY,format:.number.precision(.fractionLength(0))) + Text("nearby.ly")
+                        }
+                        LabeledContent("nebula.stars") {Text(LocalizedStringKey(nebula.stellarKey))}
+                        if let previewURL=URL(string:nebula.imagePreview) {
+                            AsyncImage(url:previewURL) { phase in
+                                switch phase {
+                                case .success(let photo):
+                                    photo.resizable().scaledToFit()
+                                        .frame(maxWidth:.infinity,maxHeight:260)
+                                        .clipShape(.rect(cornerRadius:10))
+                                        .accessibilityLabel(Text("nebula.nasaPhoto"))
+                                case .failure:
+                                    Label("gallery.unavailable",systemImage:"photo")
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                default:
+                                    ProgressView()
+                                        .frame(maxWidth:.infinity,minHeight:90)
+                                        .accessibilityLabel(Text("gallery.loading"))
+                                }
+                            }
+                        }
+                        if let imageURL=URL(string:nebula.imagePage) {
+                            Link(destination:imageURL) {Label("nebula.nasaPhoto",systemImage:"photo")}
+                            Text(verbatim:nebula.credits).font(.caption).foregroundStyle(.secondary)
+                        }
+                        if let coordinateURL=URL(string:"https://simbad.cds.unistra.fr/simbad/sim-id?Ident=\(object.id)") {
+                            Link("nebula.coordinates",destination:coordinateURL)
+                        }
+                    }
                 }
                 if object.mode=="nearby",let position=model.position(object.id) {
                     Section("nearby.source") {

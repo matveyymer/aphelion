@@ -7,8 +7,8 @@ struct CatalogSearchSheet:View {
     @Environment(\.dismiss) private var dismiss
     @State private var query=""
     @State private var searchPresented=true
-    private let categories=["planet","dwarf","moon","star","exo","comet","craft","scope","meteor"]
-    private let names=["Планеты","Карликовые планеты","Спутники","Звёзды","Экзопланеты","Кометы","Аппараты","Телескопы","Метеоры"]
+    private let categories=["planet","dwarf","moon","star","exo","comet","craft","scope","meteor","nebula"]
+    private let names=["Планеты","Карликовые планеты","Спутники","Звёзды","Экзопланеты","Кометы","Аппараты","Телескопы","Метеоры","Туманности"]
 
     private let missionAliases = [
         "v3101cyg":"V3101 Cyg TCP J21040470+4631129 3101 Лебедя",
@@ -29,6 +29,7 @@ struct CatalogSearchSheet:View {
             if term.isEmpty {return $0.mode != "nearby"}
             return $0.name.localizedCaseInsensitiveContains(term) || $0.id.localizedCaseInsensitiveContains(term)
                 || missionAliases[$0.id]?.localizedCaseInsensitiveContains(term) == true
+                || NebulaCatalog.records[$0.id]?.aliases.localizedCaseInsensitiveContains(term) == true
         }
         let grouped=Dictionary(grouping:matches,by:{ $0.category })
         NavigationStack {

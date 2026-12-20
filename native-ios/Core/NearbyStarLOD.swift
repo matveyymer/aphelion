@@ -39,6 +39,22 @@ struct NearbyStarLOD {
     func sample(for p:MapProjection)->[Point] {
         guard p.eventView==nil,p.scale.isFinite,p.scale>0,
               p.size.x.isFinite,p.size.y.isFinite,p.size.x>0,p.size.y>0 else{return []}
+        if p.isPerspective {
+            // The orthographic XY/XZ grids do not bound an oblique view frustum.
+            // Check the bounded astrometric data against this frustum, with the
+            // same cap and an edge fade before we allocate any render items.
+            var result:[Point]=[]
+            result.reserveCapacity(220)
+            for id in positions.indices {
+                let q=p.point(positions[id])
+                guard q.x.isFinite,q.y.isFinite else{continue}
+                let margin=min(q.x,q.y,p.size.x-q.x,p.size.y-q.y)
+                guard margin>0 else{continue}
+                result.append(.init(id:id,opacity:Self.smooth(margin/16)))
+                if result.count==220 {break}
+            }
+            return result
+        }
         let level=max(Double(Self.coarseRange.lowerBound),min(Double(Self.coarseRange.upperBound),log2(44/p.scale)))
         let lower=Int(floor(level)), upper=min(Self.coarseRange.upperBound,lower+1)
         let mix=Self.smooth(level-Double(lower))

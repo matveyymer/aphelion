@@ -62,6 +62,39 @@ final class MapProjectionTests: XCTestCase {
         }
     }
 
+    func testSpatialMapPerspectiveAndNearPlane() throws {
+        var p=MapProjection(origin:.zero,size:SIMD2(400,800),center:SIMD2(200,400),scale:100,side:false)
+        p.cameraBasis=MapOrbitCamera(yaw:0,pitch:Double.pi/2).basis
+        let near=Vector(0.5,0,1.2),far=Vector(0.5,0,-1.2)
+        XCTAssertGreaterThan(try XCTUnwrap(p.localScale(at:near)),try XCTUnwrap(p.localScale(at:far)))
+        XCTAssertGreaterThan(p.point(near).x,p.point(far).x)
+        XCTAssertNil(p.localScale(at:Vector(0,0,7)))
+        let segment=try XCTUnwrap(p.projectSegment(Vector(-0.3,0,1),Vector(0.01,0,6)))
+        XCTAssertTrue(segment.1.x.isFinite)
+        XCTAssertFalse(p.includesSphere(center:Vector(0,0,8),radius:0.25))
+    }
+
+    func testSpatialRotationKeepsFocalObjectCenteredAndBasisOrthonormal() {
+        var camera=MapOrbitCamera()
+        camera.rotate(horizontal:200,vertical:-300)
+        let focus=Vector(203_000,180_000,-97_000),size=SIMD2<Double>(390,760)
+        var p=MapProjection(origin:focus,size:size,center:size/2,scale:70,side:false)
+        p.cameraBasis=camera.basis
+        XCTAssertEqual(p.point(focus),size/2)
+        XCTAssertEqual(norm(p.viewCoordinates(Vector(1,2,3))),sqrt(14),accuracy:1e-12)
+    }
+
+    func testOrbitPerspectiveSharesMarkerAnchor() throws {
+        let delta=Vector(0.02,0,0)
+        let ellipse=try XCTUnwrap(OsculatingOrbit(position:delta,velocity:Vector(0,sqrt(50),0),gm:1,origin:.zero))
+        let orbit=try XCTUnwrap(OrbitMapPath(ellipse:ellipse,relativePosition:delta,displayedPosition:delta))
+        let size=SIMD2<Double>(390,760)
+        var p=MapProjection(origin:delta,size:size,center:size/2,scale:24_000,side:false)
+        p.cameraBasis=MapOrbitCamera().basis
+        let marker=p.point(delta)
+        XCTAssertTrue(orbit.segments(in:p).contains{$0.a==marker || $0.b==marker})
+    }
+
     func testLongOffscreenLinesAreClippedBeforeCastingToFloat() throws {
         let p=MapProjection(origin:.zero,size:SIMD2(400,800),center:SIMD2(200,400),scale:10,side:false)
         let line=try XCTUnwrap(p.clip(SIMD2(-1e12,200),SIMD2(1e12,200)))

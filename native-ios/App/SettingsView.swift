@@ -76,6 +76,7 @@ private struct GraphicsSettings:View {
     @AppStorage("graphics.labels") private var labels=true
     @AppStorage(MapVisualTuning.key) private var mapTuning=Data()
     @AppStorage(MapEDR.preferenceKey) private var mapHDR=false
+    @AppStorage(MapOrbitCamera.preferenceKey) private var perspectiveMap=false
     @State private var confirmReset=false
 
     var body:some View {
@@ -97,6 +98,14 @@ private struct GraphicsSettings:View {
                 Text("graphics.map.hdr.note")
             }
             Section("settings.graphics.map") {
+                Picker("map.camera.mode",selection:$perspectiveMap) {
+                    Text("2D").tag(false)
+                    Text("3D").tag(true)
+                }
+                .pickerStyle(.segmented)
+                if perspectiveMap {
+                    Text("map.camera.hint").font(.footnote).foregroundStyle(.secondary)
+                }
                 ForEach(GraphicsCategory.allCases,id:\.self) { category in
                     NavigationLink {
                         MapGraphicsSettings(category:category)
@@ -124,6 +133,7 @@ private struct GraphicsSettings:View {
         orbitBrightness=MapGuideVisibility.defaultBrightness
         mapTuning=Data()
         mapHDR=false
+        perspectiveMap=false
     }
 }
 

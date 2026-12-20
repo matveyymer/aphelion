@@ -1,16 +1,64 @@
 import Foundation
 
 /// Every spatial layer projects against the same immutable camera and viewport.
+struct MapOrbitCamera: Equatable {
+    static let preferenceKey="map.camera.perspective"
+    var yaw=0.42
+    var pitch=0.69
+
+    mutating func rotate(horizontal:Double,vertical:Double) {
+        yaw=(yaw-horizontal*0.006).truncatingRemainder(dividingBy:2*Double.pi)
+        pitch=max(-1.54,min(1.54,pitch+vertical*0.006))
+    }
+
+    var basis: MapCameraBasis { MapCameraBasis(yaw:yaw,pitch:pitch) }
+}
+
+struct MapCameraBasis {
+    let right,up,toward:Vector
+
+    init(yaw:Double,pitch:Double) {
+        let cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch)
+        right=Vector(cy,sy,0)
+        up=Vector(-sy*sp,cy*sp,cp)
+        toward=Vector(sy*cp,-cy*cp,sp)
+    }
+
+    func project(_ delta:Vector)->Vector {
+        Vector(dot(delta,right),dot(delta,up),dot(delta,toward))
+    }
+}
+
 struct MapProjection {
     let origin: Vector
     let size, center: SIMD2<Double>
     let scale: Double
     let side: Bool
     var eventView: EventViewingBasis? = nil
+    var cameraBasis: MapCameraBasis? = nil
+    var isPerspective: Bool {cameraBasis != nil && eventView == nil}
+    var focal:Double { max(1,min(size.x,size.y))*0.86 }
+    var eyeDistance:Double { focal/scale }
+    var near:Double { eyeDistance*0.025 }
+
+    /// Screen pan translated back into the plane through the camera target.
+    var rangeCenter:Vector {
+        let p=(size/2-center)/scale
+        if eventView != nil {return origin}
+        if let cameraBasis {return origin+cameraBasis.right*p.x-cameraBasis.up*p.y}
+        return origin+(side ? Vector(p.x,0,-p.y):Vector(p.x,-p.y,0))
+    }
+
+    func localScale(at world:Vector)->Double? {
+        guard isPerspective else{return scale}
+        let d=eyeDistance-depth(world)
+        return d>=near ? focal/d:nil
+    }
 
     /// Right/up/viewer coordinates; lighting, surfaces and orbit guides share this frame.
     func viewCoordinates(_ vector: Vector) -> Vector {
         if let eventView { return eventView.project(vector) }
+        if let cameraBasis {return cameraBasis.project(vector)}
         return side ? Vector(vector.x,vector.z,-vector.y) : vector
     }
 
@@ -20,7 +68,36 @@ struct MapProjection {
     }
 
     func point(_ world: Vector) -> SIMD2<Double> {
-        center+offset(world-origin)
+        guard isPerspective else {return center+offset(world-origin)}
+        let p=viewCoordinates(world-origin),d=eyeDistance-p.z
+        guard d>=near else {return SIMD2(repeating:Double.nan)}
+        return perspectivePoint(p)
+    }
+
+    private func perspectivePoint(_ p:Vector)->SIMD2<Double> {
+        center+SIMD2(p.x,-p.y)*(focal/max(near,eyeDistance-p.z))
+    }
+
+    /// Clip in camera space before projective division, then clip to the viewport.
+    func projectSegment(_ a:Vector,_ b:Vector)->(SIMD2<Double>,SIMD2<Double>)? {
+        guard isPerspective else{return clip(point(a),point(b))}
+        var p=viewCoordinates(a-origin),q=viewCoordinates(b-origin)
+        let limit=eyeDistance-near
+        if p.z>limit && q.z>limit {return nil}
+        if p.z>limit {p=p+(q-p)*((limit-p.z)/(q.z-p.z))}
+        if q.z>limit {q=q+(p-q)*((limit-q.z)/(p.z-q.z))}
+        return clip(perspectivePoint(p),perspectivePoint(q))
+    }
+
+    /// Conservative frustum test for orbit bounding spheres.
+    func includesSphere(center world:Vector,radius:Double)->Bool {
+        guard isPerspective else{return true}
+        let p=viewCoordinates(world-origin),d=eyeDistance-p.z
+        guard d+radius>=near else{return false}
+        let l=(-center.x-2)/focal,r=(size.x-center.x+2)/focal
+        let bottom=(center.y-size.y-2)/focal,top=(center.y+2)/focal
+        return p.x-l*d >= -radius*hypot(1,l) && r*d-p.x >= -radius*hypot(1,r)
+            && p.y-bottom*d >= -radius*hypot(1,bottom) && top*d-p.y >= -radius*hypot(1,top)
     }
 
     func depth(_ world: Vector) -> Double {

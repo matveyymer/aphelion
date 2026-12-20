@@ -7,6 +7,25 @@ final class ExpandedCatalogTests: XCTestCase {
         URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
+    func testNebulaCentersStayInCatalogWithoutBodiesForGravity() throws {
+        let catalog=try Catalog.load(native.appendingPathComponent("Resources/catalog.json"))
+        let universe=try Universe.create(catalog:catalog,ephemeris:nil,lunar:nil,craft:nil,day:0)
+        let nebulae=catalog.objects.filter { $0.category=="nebula" }
+        XCTAssertEqual(Set(nebulae.map(\.id)),Set(NebulaCatalog.records.keys))
+        XCTAssertEqual(nebulae.count,4)
+        for body in nebulae {
+            let record=try XCTUnwrap(NebulaCatalog.records[body.id])
+            let position=try XCTUnwrap(universe.positions[body.id])
+            XCTAssertEqual(norm(position)/63_241.077,record.distanceLY,accuracy:1e-7)
+            XCTAssertLessThan(record.renderRadiusLY,record.distanceLY*0.05)
+            XCTAssertEqual(body.relativeGM,0)
+            XCTAssertNil(body.radius)
+            XCTAssertNil(universe.mapOrbit(for:body.id))
+            XCTAssertEqual(URL(string:record.imagePage)?.host,"science.nasa.gov")
+            XCTAssertEqual(URL(string:record.imagePreview)?.host,"science.nasa.gov")
+        }
+    }
+
     func testCandidateOrbitsDoNotGravitateAndConfirmedPlanetsHaveTheCorrectHosts() throws {
         let catalog=try Catalog.load(native.appendingPathComponent("Resources/catalog.json"))
         let evidence=try BodyEvidence.load(native.appendingPathComponent("Resources/body-evidence.json"))

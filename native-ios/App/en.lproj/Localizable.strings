@@ -1010,3 +1010,26 @@
 "custom.theme.system" = "System";
 "custom.theme.hint" = "Changes the interface. The space map, models, and simulations keep their own backgrounds.";
 "nearby.surfaceModel" = "Procedural model. Position is from CNS5; size and surface details are illustrative. Color follows the catalogue when available.";
+
+"Туманности" = "Nebulae";
+"nebula.emission" = "Emission nebula";
+"nebula.remnant" = "Supernova remnant";
+"nebula.planetary" = "Planetary nebula";
+"nebula.model" = "Volumetric gas and dust model. Shape, colors and internal star positions are illustrative, not a photograph or a measured 3D reconstruction.";
+"nebula.distance" = "Approximate distance";
+"nebula.stars" = "Stars within";
+"nebula.observations" = "Observations";
+"nebula.nasaPhoto" = "View NASA image";
+"nebula.coordinates" = "Coordinates in SIMBAD";
+"nebula.fixed" = "Approximate catalog center; motion not simulated";
+"M42 · Туманность Ориона" = "M42 · Orion Nebula";
+"nebula.m42.stars" = "Trapezium cluster";
+"M8 · Туманность Лагуна" = "M8 · Lagoon Nebula";
+"nebula.m8.stars" = "Herschel 36";
+"M1 · Крабовидная туманность" = "M1 · Crab Nebula";
+"nebula.m1.stars" = "Crab Pulsar (PSR B0531+21)";
+"M57 · Туманность Кольцо" = "M57 · Ring Nebula";
+"nebula.m57.stars" = "Central white dwarf";
+
+"map.camera.mode" = "Map view";
+"map.camera.hint" = "Drag to orbit the camera. Pinch to move closer or farther away.";

@@ -71,6 +71,7 @@ struct MapMetalView: UIViewRepresentable {
         private var device: MTLDevice?
         private var queue: MTLCommandQueue?
         private var pipeline: MTLRenderPipelineState?
+        private var nebulaPipeline: MTLRenderPipelineState?
         private var stellarGlarePipeline: MTLRenderPipelineState?
         private struct StellarGlareUniforms {
             var geometry,spectral,optics:SIMD4<Float>
@@ -117,6 +118,14 @@ struct MapMetalView: UIViewRepresentable {
             desc.fragmentFunction = library.makeFunction(name:usesEDR ? "aphSurfaceFragmentEDR":"aphSurfaceFragment")
             desc.colorAttachments[0].pixelFormat = view.colorPixelFormat
             pipeline = try? d.makeRenderPipelineState(descriptor:desc)
+            if let attachment=desc.colorAttachments[0] {
+                attachment.isBlendingEnabled=true
+                attachment.sourceRGBBlendFactor = .sourceAlpha
+                attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                attachment.sourceAlphaBlendFactor = .one
+                attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            }
+            nebulaPipeline = try? d.makeRenderPipelineState(descriptor:desc)
             let glow=MTLRenderPipelineDescriptor()
             glow.label="Bounded stellar camera glare"
             glow.vertexFunction=desc.vertexFunction
@@ -258,13 +267,19 @@ struct MapMetalView: UIViewRepresentable {
                 return SIMD3(Float(p.x),Float(p.y),Float(p.z))
             }
             for s in frame.surfaces {
+                let isNebula=s.input.nebulaStyle>0
+                if isNebula {
+                    guard let nebulaPipeline else {continue}
+                    encoder.setRenderPipelineState(nebulaPipeline)
+                } else {encoder.setRenderPipelineState(pipeline)}
                 let r = s.radius*min(sx,sy),cx=s.point.x*sx,cy=s.point.y*sy
                 let pulsar = s.input.period>0
                 let geometry = SurfaceRenderGeometry.make(id:s.id,input:s.input,project:screen)
                 let halo: CGFloat = s.input.emissive && !s.input.usesAtlas ? 0.5 : 0
                 let isComet=s.input.procedural.x == ProceduralAppearance.Kind.comet.rawValue
                 let extentMultiplier:CGFloat
-                if isComet {extentMultiplier=CGFloat(CometAppearance.maximumExtent)}
+                if isNebula {extentMultiplier=1.18}
+                else if isComet {extentMultiplier=CGFloat(CometAppearance.maximumExtent)}
                 else if pulsar {extentMultiplier=s.input.radio ? 6.5 : 2.2}
                 else if s.id == "saturn" {extentMultiplier=2.37}
                 else {extentMultiplier=CGFloat(geometry.shape.x)*(1+max(halo,CGFloat(geometry.atmosphere.w)))}
@@ -302,7 +317,7 @@ struct MapMetalView: UIViewRepresentable {
                     extraLight0:geometry.extraLight0,extraTint0:geometry.extraTint0,
                     extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
                     planetshine:geometry.planetshine,
-                    display:SIMD4(MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io"),0,0,0),
+                    display:SIMD4(MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io"),0,0,s.input.nebulaStyle),
                     signature:s.input.signature)
                 encoder.setScissorRect(MTLScissorRect(x:x0,y:y0,width:x1-x0,height:y1-y0))
                 encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)

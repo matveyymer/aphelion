@@ -131,10 +131,9 @@ final class MapOverlayRenderer {
             }
         }
         if scene.missionOpacity>0,let first=scene.mission.first {
-            var last=scene.projection.point(first)
+            var last=first
             for point in scene.mission.dropFirst() {
-                let next=scene.projection.point(point)
-                if let (a,b)=scene.projection.clip(last,next) {
+                if let (a,b)=scene.projection.projectSegment(last,point) {
                     let u=pixel(a),v=pixel(b)
                     if u != v {
                         background.append(Instance(ends:SIMD4(u.x,u.y,v.x,v.y),
@@ -142,7 +141,7 @@ final class MapOverlayRenderer {
                                                    style:SIMD4(0,0,max(0.85,orbitWidth)*lineScale,0)))
                     }
                 }
-                last=next
+                last=point
             }
         }
         var guides:[Instance]=[]

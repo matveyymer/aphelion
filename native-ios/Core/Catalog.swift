@@ -108,3 +108,35 @@ func vector(_ values: [Double]?) -> Vector? {
     guard let values, values.count == 3, values.allSatisfy({$0.isFinite}) else { return nil }
     return Vector(values[0],values[1],values[2])
 }
+
+
+/// Observational links and illustrative render bounds are not body radii
+/// or dynamical inputs. Distances correspond to the bundled map centres.
+enum NebulaCatalog {
+    struct Record: Sendable {
+        let distanceLY: Double
+        let renderRadiusLY: Double
+        let style: Float
+        let stellarKey: String
+        let imagePage: String
+        let imagePreview: String
+        let credits: String
+        let aliases: String
+        var radiusAU: Double { renderRadiusLY * 63_241.077 }
+    }
+
+    static let records: [String:Record] = [
+        "m42": .init(distanceLY:1500,renderRadiusLY:20,style:1,stellarKey:"nebula.m42.stars",
+                     imagePage:"https://science.nasa.gov/image-detail/orion-nebula-xlarge_web/",
+                     imagePreview:"https://science.nasa.gov/wp-content/uploads/2023/04/orion-nebula-xlarge_web-jpg.webp",credits:"NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team",aliases:"NGC 1976 Orion Орион Трапеция"),
+        "m8": .init(distanceLY:4000,renderRadiusLY:25,style:2,stellarKey:"nebula.m8.stars",
+                     imagePage:"https://science.nasa.gov/image-detail/hubble-lagoon-nebula-visible-light/",
+                     imagePreview:"https://science.nasa.gov/wp-content/uploads/2024/03/hubble-lagoon-nebula-visible-light.jpg",credits:"NASA, ESA, and STScI",aliases:"NGC 6523 Lagoon Лагуна Herschel 36"),
+        "m1": .init(distanceLY:6500,renderRadiusLY:3,style:3,stellarKey:"nebula.m1.stars",
+                     imagePage:"https://science.nasa.gov/image-detail/hubble-nebula-crab-nebula-display-1/",
+                     imagePreview:"https://science.nasa.gov/wp-content/uploads/2023/04/hubble-nebula-crab-nebula-display-1-jpg.webp",credits:"NASA, ESA, J. Hester and A. Loll (Arizona State University)",aliases:"NGC 1952 Crab Краб B0531+21"),
+        "m57": .init(distanceLY:2000,renderRadiusLY:0.65,style:4,stellarKey:"nebula.m57.stars",
+                     imagePage:"https://science.nasa.gov/image-detail/ring-nebula-full_jpg/",
+                     imagePreview:"https://science.nasa.gov/wp-content/uploads/2023/04/ring-nebula-full_jpg-jpg.webp",credits:"NASA, ESA and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration",aliases:"NGC 6720 Ring Кольцо")
+    ]
+}

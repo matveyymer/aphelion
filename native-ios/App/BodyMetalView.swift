@@ -28,6 +28,7 @@ struct SurfaceInput {
     var appearanceStyle: Float = 0 // packed into sourceTint.w for non-pulsars
     var tint: SIMD3<Float>? = nil
     var usesAtlas = true
+    var nebulaStyle: Float = 0
 
     func pulsarFrame(at seconds: Double) -> Pulsar.Frame? {
         period>0 ? Pulsar.frame(seconds:seconds,period:period,radio:radio):nil
@@ -250,7 +251,7 @@ struct BodyMetalView: UIViewRepresentable {
                              extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
                              planetshine:geometry.planetshine,
                              display:SIMD4(MapBodyPresentation.nightFloor(isComet:input.procedural.x==ProceduralAppearance.Kind.comet.rawValue,
-                                                                          isIo:id=="io"),previewScale,transparentBackground ? 1:0,0),
+                                                                          isIo:id=="io"),previewScale,transparentBackground ? 1:0,input.nebulaStyle),
                              signature:input.signature)
             encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)

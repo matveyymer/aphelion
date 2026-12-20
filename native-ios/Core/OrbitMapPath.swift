@@ -48,6 +48,7 @@ struct OrbitMapPath {
         let size=projection.size
         guard projection.scale.isFinite,projection.scale>0,size.x>0,size.y>0,
               tolerance.isFinite,tolerance>0 else{return []}
+        if projection.isPerspective {return perspectiveSegments(in:projection,tolerance:tolerance)}
         let start=projection.point(anchor)
         let u=projection.offset(radial),v=projection.offset(tangent)
         let ux=hypot(u.x,v.x),uy=hypot(u.y,v.y)
@@ -84,5 +85,37 @@ struct OrbitMapPath {
         visit(-Double.pi,0,point(-Double.pi),start,0)
         visit(0,Double.pi,start,point(Double.pi),0)
         return result
+    }
+
+    private func perspectiveSegments(in p:MapProjection,tolerance:Double)->[Segment] {
+        // The rotated pair (radial,tangent) spans the whole ellipse.
+        let bound=hypot(norm(radial),norm(tangent))
+        guard bound.isFinite,p.includesSphere(center:anchor-radial,radius:bound) else{return []}
+        var output:[Segment]=[]
+        let pixelTolerance=max(0.35,tolerance)
+        func visit(_ a:Double,_ b:Double,_ start:Vector,_ end:Vector,_ level:Int) {
+            let m=(a+b)/2,mid=anchor+offset(at:m)
+            // Conservative local bound: speed is no greater than bound AU/radian.
+            guard p.includesSphere(center:mid,radius:bound*(b-a)/2) else{return}
+            let x=p.point(start),y=p.point(end),z=p.point(mid)
+            let delta=y-x
+            let length=max(1e-12,delta.x*delta.x+delta.y*delta.y)
+            let dz=z-x
+            let t=max(0,min(1,(dz.x*delta.x+dz.y*delta.y)/length))
+            let error=hypot(dz.x-t*delta.x,dz.y-t*delta.y)
+            if level<7 && (!error.isFinite || error>pixelTolerance) {
+                visit(a,m,start,mid,level+1)
+                visit(m,b,mid,end,level+1)
+            } else if let (u,v)=p.projectSegment(start,end) {
+                output.append(Segment(a:u,b:v,errorBound:error.isFinite ? error:pixelTolerance))
+            }
+        }
+        let count=32
+        for i in 0..<count {
+            let a=(Double(i)-16)*Double.pi/16
+            let b=(Double(i+1)-16)*Double.pi/16
+            visit(a,b,anchor+offset(at:a),anchor+offset(at:b),0)
+        }
+        return output
     }
 }

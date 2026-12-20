@@ -414,6 +414,99 @@ static float2 aphAtlasDerivative(float3 n,float2 screenStep,float3 axis,float3 e
     const float dv=-dot(dn,axis)*rsqrt(max(1.0f-axial*axial,1e-8f));
     return float2(du*0.15915494309f,dv*0.31830988618f);
 }
+
+/* Procedural emission/absorption, not a deprojection of the linked images.
+   The integrator is bounded and only evaluates inside the cloud sphere. */
+static float aphNebulaField(float3 p) {
+    return sin(dot(p,float3(6.0f,9.3f,7.7f))+sin(p.z*9.0f))
+          *sin(dot(p,float3(4.7f,-6.8f,5.2f))+sin(p.y*7.0f))
+          +.32f*sin(dot(p,float3(-22.1f,18.7f,31.5f))+sin(p.x*15.0f));
+}
+static float3 aphNebulaCoords(float3 p,float3 east,float3 north,float3 normal) {
+    return float3(dot(p,east),dot(p,north),dot(p,normal));
+}
+static float4 aphNebula(float2 q,float radius,constant SurfaceUniforms& u,bool mapMode,bool transparentPreview) {
+    float r2=dot(q,q);
+    if(r2>=1.0f) {
+        if(mapMode || transparentPreview) discard_fragment();
+        return float4(0,0,0,1);
+    }
+    float3 normal=normalize(u.axis.xyz);
+    float3 reference=abs(normal.z)>.99f ? float3(0,1,0):float3(0,0,1);
+    // Same prime-meridian basis as the surface pipeline.
+    float3 ex=normalize(cross(normal,reference));
+    float3 ey=cross(ex,normal);
+    float3 east=cos(u.axis.w)*ey+sin(u.axis.w)*ex;
+    float3 north=cross(normal,east);
+    int kind=int(u.display.w+.5f);
+    float shell=sqrt(1.0f-r2);
+    int count=radius<45.0f ? 6:(radius<160.0f ? 10:14);
+    float step=2.0f*shell/float(count);
+    float3 light=float3(0);
+    float transmit=1.0f;
+    for(int i=0;i<count;++i) {
+        float t=shell-(float(i)+.5f)*step;
+        float3 p=aphNebulaCoords(float3(q,t),east,north,normal);
+        float n=aphNebulaField(p+float(kind)*.15f);
+        float l=length(p);
+        float edge=1.0f-smoothstep(.62f,1.0f,l);
+        float gas=0.0f, dust=0.0f;
+        float3 color=u.color.xyz;
+        if(kind==4) {
+            // Ionized barrel shell and faint polar lobes.
+            float rho=length(float2(p.x,p.y*1.18f));
+            float ring=(rho-.59f+.075f*n)*8.5f;
+            gas=exp(-ring*ring-p.z*p.z*5.0f)*(.68f+.32f*n);
+            gas+=.30f*exp(-(rho*rho*8.0f+p.z*p.z*2.0f));
+            color=mix(float3(.29f,.68f,1.0f),float3(1.0f,.49f,.19f),smoothstep(.41f,.72f,rho));
+            dust=.16f*gas;
+        } else if(kind==3) {
+            // Crab: a soft inner synchrotron component amid knotted ejecta.
+            float ellipsoid=length(p*float3(1.36f,1.04f,1.22f));
+            float f=1.0f-smoothstep(.04f,.36f,abs(n));
+            float profile=(ellipsoid-.64f)*5.0f;
+            float tube=exp(-profile*profile);
+            float core=exp(-l*l*10.0f);
+            gas=tube*f*.86f+core*.40f;
+            color=mix(float3(.38f,.64f,1.0f),float3(1.0f,.49f,.22f),saturate(tube*f*1.4f));
+            dust=.23f*tube*max(0.0f,n);
+        } else {
+            float3 centered=p*float3(kind==2 ? .97f:1.20f,1.26f,1.72f);
+            float sheet=centered.z+.24f*sin(p.x*5.0f+float(kind))+.14f*n;
+            float cloud=exp(-dot(centered.xy,centered.xy)*2.5f-sheet*sheet*3.6f);
+            float ridges=smoothstep(-.58f,.65f,n);
+            gas=cloud*(.22f+.95f*ridges)+.33f*exp(-l*l*21.0f);
+            float lane=p.y+.23f*sin(p.x*5.9f)+.11f*n+.06f;
+            dust=(.23f+1.52f*exp(-lane*lane*78.0f))*cloud*clamp(.58f-n*.44f,.12f,1.1f);
+            float3 hot=kind==2 ? float3(.95f,.62f,.48f):float3(.42f,.84f,1.0f);
+            color=mix(u.color.xyz,hot,saturate(.22f+.55f*exp(-l*l*8.0f)+n*.22f));
+        }
+        gas=max(0.0f,gas)*edge;
+        dust=max(0.0f,dust)*edge;
+        float absorption=exp(-(gas*1.2f+dust*2.1f)*step);
+        light+=transmit*color*gas*step*1.29f;
+        transmit*=absorption;
+    }
+    // Small hot cores represent documented central stars, never catalogued
+    // coordinates within the cloud. Orion has the illustrated four-star Trapezium.
+    float st=0.0f;
+    int stars=kind==1 ? 4:1;
+    float3 points[4]={float3(-.075f,.035f,.042f),float3(.039f,.052f,-.038f),
+                      float3(.069f,-.043f,.014f),float3(-.021f,-.056f,-.058f)};
+    for(int k=0;k<stars;++k) {
+        float3 p=kind==1 ? points[k]:float3(kind==2 ? -.13f:.0f,kind==2 ? .041f:0.0f,.034f);
+        float3 v=east*p.x+north*p.y+normal*p.z;
+        float2 delta=q-v.xy;
+        float blur=max(1.25f/radius,.008f);
+        st+=exp(-dot(delta,delta)/max(.000003f,blur*blur))*.93f
+           +exp(-dot(delta,delta)/max(.00001f,blur*blur*13.0f))*.16f;
+    }
+    light+=float3(.84f,.92f,1.0f)*st*(.40f+.60f*sqrt(transmit));
+    float opacity=saturate(1.0f-transmit+st*.68f);
+    if(mapMode) return float4(saturate(light/max(.03f,opacity)),opacity);
+    return float4(saturate(light),transparentPreview ? opacity:1.0f);
+}
+
 static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
                               texture2d<float> map,texture2d<float> cloudMap,texture2d<float> nightMap) {
     constexpr sampler tex(coord::normalized,s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
@@ -426,6 +519,7 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     float2 center=mapMode?u.viewport.zw:u.viewport.xy*.5f;
     float2 q=(in.position.xy-center)/max(radius,1.0f);
     q.y=-q.y;
+    if(u.display.w>.5f) return aphNebula(q,radius,u,mapMode,transparentPreview);
     float b=length(q);
     float3 axis=normalize(u.axis.xyz);
     if(isPulsar) {

@@ -25,15 +25,18 @@ struct MapCameraFlight {
     let retreatTime,travelTime,approachTime:Double
     private let fromLog,toLog,wideLog:Double
 
-    init(start:Pose,target:Vector,goal:Double,viewport:SIMD2<Double> = SIMD2(390,760),side:Bool=false) {
+    init(start:Pose,target:Vector,goal:Double,viewport:SIMD2<Double> = SIMD2(390,760),side:Bool=false,cameraBasis:MapCameraBasis?=nil) {
         self.start=start;self.goal=goal
         let a=log(start.scale),b=log(goal)
         fromLog=a;toLog=b
         let delta=target-start.center
-        let worldOffset=SIMD2(delta.x,-(side ? delta.z:delta.y))+start.pan/start.scale
+        let projected=cameraBasis?.project(delta) ?? (side ? Vector(delta.x,delta.z,-delta.y):delta)
+        let worldOffset=SIMD2(projected.x,-projected.y)+start.pan/start.scale
         let horizontal=max(24,viewport.x/2-28)
         let vertical=max(24,viewport.y/2-52)
-        let screenExtent=max(abs(worldOffset.x)*start.scale/horizontal,abs(worldOffset.y)*start.scale/vertical)
+        let planarExtent=max(abs(worldOffset.x)*start.scale/horizontal,abs(worldOffset.y)*start.scale/vertical)
+        let depthExtent=cameraBasis == nil ? 0 : abs(projected.z)*start.scale/(0.66*min(viewport.x,viewport.y))
+        let screenExtent=max(planarExtent,depthExtent)
         if screenExtent<=1 {
             mode = .nearby
             wideLog=a
