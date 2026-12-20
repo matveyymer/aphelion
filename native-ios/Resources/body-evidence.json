@@ -4649,18 +4649,14 @@
           "value": -35.85307088
         },
         "distancePC": {
-          "detail": "TICv8",
-          "kind": "estimate",
-          "reference": "https://ui.adsabs.harvard.edu/abs/2019AJ....158..138S/abstract",
-          "source": "exo:lacb",
-          "value": 3.28679
+          "value": 3.28679,
+          "source": "exo:gj887",
+          "kind": "estimate"
         },
         "massSolar": {
-          "detail": "Hartogh et al. 2026",
-          "kind": "estimate",
-          "reference": "https://ui.adsabs.harvard.edu/abs/2026A&A...707A..93H/abstract",
-          "source": "exo:lacb",
-          "value": 0.495
+          "value": 0.495,
+          "source": "exo:gj887",
+          "kind": "estimate"
         },
         "parallaxMas": {
           "kind": "measured",
@@ -4676,11 +4672,9 @@
           "value": 346.4668158
         },
         "radiusSolar": {
-          "detail": "Hartogh et al. 2026",
-          "kind": "estimate",
-          "reference": "https://ui.adsabs.harvard.edu/abs/2026A&A...707A..93H/abstract",
-          "source": "exo:lacb",
-          "value": 0.468
+          "value": 0.468,
+          "source": "exo:gj887",
+          "kind": "estimate"
         },
         "rotationDays": {
           "detail": "Hartogh et al. 2026",
@@ -4690,17 +4684,14 @@
           "value": 38.7
         },
         "temperatureK": {
-          "detail": "Hartogh et al. 2026",
-          "kind": "estimate",
-          "minus": 86,
-          "plus": 86,
-          "reference": "https://ui.adsabs.harvard.edu/abs/2026A&A...707A..93H/abstract",
-          "source": "exo:lacb",
-          "value": 3688
+          "value": 3688.0,
+          "source": "exo:gj887",
+          "kind": "estimate"
         }
       },
       "links": [
-        "simbad:lacaille"
+        "simbad:lacaille",
+        "exo:gj887"
       ],
       "spectralType": "M2V"
     },
@@ -11132,6 +11123,299 @@
         "esa-bepi-spice"
       ],
       "trajectory": "bc_mmo_jlp_20261209_20271210_v01.bsp"
+    },
+    "v3101cyg": {
+      "externalName": "V3101 Лебедя",
+      "status": "crossMatched",
+      "fields": {
+        "massSolar": {
+          "value": 0.47,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 0.01,
+          "minus": 0.01
+        },
+        "radiusSolar": {
+          "value": 0.0152,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 0.0003,
+          "minus": 0.0003
+        },
+        "temperatureK": {
+          "value": 6954,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 654,
+          "minus": 654
+        },
+        "orbitalDays": {
+          "value": 0.05352083333333333,
+          "source": "v3101-pala",
+          "kind": "measured",
+          "plus": 1.388888888888889e-05,
+          "minus": 1.388888888888889e-05
+        },
+        "distancePC": {
+          "value": 108.3,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 0.7,
+          "minus": 0.7
+        }
+      },
+      "links": [
+        "v3101-pala",
+        "v3101-simbad"
+      ],
+      "trajectory": "Круговая модель с опубликованным периодом; фаза и направление узла условны."
+    },
+    "v3101cyg-b": {
+      "externalName": "V3101 Лебедя · донор",
+      "status": "crossMatched",
+      "fields": {
+        "massSolar": {
+          "value": 0.041,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 0.007,
+          "minus": 0.007
+        },
+        "radiusSolar": {
+          "value": 0.095,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 0.004,
+          "minus": 0.004
+        },
+        "temperatureK": {
+          "value": 1351,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 114,
+          "minus": 114
+        },
+        "orbitalDays": {
+          "value": 0.05352083333333333,
+          "source": "v3101-pala",
+          "kind": "measured",
+          "plus": 1.388888888888889e-05,
+          "minus": 1.388888888888889e-05
+        },
+        "distancePC": {
+          "value": 108.3,
+          "source": "v3101-pala",
+          "kind": "estimate",
+          "plus": 0.7,
+          "minus": 0.7
+        }
+      },
+      "links": [
+        "v3101-pala",
+        "v3101-simbad"
+      ],
+      "trajectory": "Круговая модель с опубликованным периодом; фаза и направление узла условны."
+    },
+    "gj251": {
+      "externalName": "GJ 251",
+      "status": "crossMatched",
+      "fields": {
+        "massSolar": {
+          "value": 0.35,
+          "source": "exo:gj251",
+          "kind": "estimate"
+        },
+        "radiusSolar": {
+          "value": 0.36,
+          "source": "exo:gj251",
+          "kind": "estimate"
+        },
+        "temperatureK": {
+          "value": 3342.0,
+          "source": "exo:gj251",
+          "kind": "estimate"
+        },
+        "distancePC": {
+          "value": 5.58057,
+          "source": "exo:gj251",
+          "kind": "estimate"
+        }
+      },
+      "links": [
+        "exo:gj251"
+      ]
+    },
+    "gj251b": {
+      "externalName": "GJ 251 b",
+      "status": "crossMatched",
+      "fields": {
+        "orbitAU": {
+          "value": 0.0808,
+          "source": "exo:gj251",
+          "kind": "estimate"
+        },
+        "orbitalDays": {
+          "value": 14.237,
+          "source": "exo:gj251",
+          "kind": "measured"
+        },
+        "massEarth": {
+          "value": 3.85,
+          "source": "exo:gj251",
+          "kind": "lowerLimit"
+        }
+      },
+      "links": [
+        "exo:gj251"
+      ],
+      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
+    },
+    "gj251c": {
+      "externalName": "GJ 251 c",
+      "status": "crossMatched",
+      "fields": {
+        "orbitAU": {
+          "value": 0.196,
+          "source": "exo:gj251",
+          "kind": "estimate"
+        },
+        "orbitalDays": {
+          "value": 53.647,
+          "source": "exo:gj251",
+          "kind": "measured"
+        },
+        "massEarth": {
+          "value": 3.88,
+          "source": "exo:gj251",
+          "kind": "lowerLimit"
+        }
+      },
+      "links": [
+        "exo:gj251"
+      ],
+      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
+    },
+    "gj887b": {
+      "externalName": "GJ 887 b",
+      "status": "crossMatched",
+      "fields": {
+        "orbitAU": {
+          "value": 0.0683,
+          "source": "exo:gj887",
+          "kind": "estimate"
+        },
+        "orbitalDays": {
+          "value": 9.2619,
+          "source": "exo:gj887",
+          "kind": "measured"
+        },
+        "massEarth": {
+          "value": 3.9,
+          "source": "exo:gj887",
+          "kind": "lowerLimit"
+        }
+      },
+      "links": [
+        "exo:gj887"
+      ],
+      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
+    },
+    "gj887c": {
+      "externalName": "GJ 887 c",
+      "status": "crossMatched",
+      "fields": {
+        "orbitAU": {
+          "value": 0.121,
+          "source": "exo:gj887",
+          "kind": "estimate"
+        },
+        "orbitalDays": {
+          "value": 21.784,
+          "source": "exo:gj887",
+          "kind": "measured"
+        },
+        "massEarth": {
+          "value": 6.5,
+          "source": "exo:gj887",
+          "kind": "lowerLimit"
+        }
+      },
+      "links": [
+        "exo:gj887"
+      ],
+      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
+    },
+    "gj887d": {
+      "externalName": "GJ 887 d",
+      "status": "crossMatched",
+      "fields": {
+        "orbitAU": {
+          "value": 0.212,
+          "source": "exo:gj887",
+          "kind": "estimate"
+        },
+        "orbitalDays": {
+          "value": 50.77,
+          "source": "exo:gj887",
+          "kind": "measured"
+        },
+        "massEarth": {
+          "value": 6.1,
+          "source": "exo:gj887",
+          "kind": "lowerLimit"
+        }
+      },
+      "links": [
+        "exo:gj887"
+      ],
+      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
+    },
+    "gj887e": {
+      "externalName": "GJ 887 e",
+      "status": "crossMatched",
+      "fields": {
+        "orbitAU": {
+          "value": 0.0417,
+          "source": "exo:gj887",
+          "kind": "estimate"
+        },
+        "orbitalDays": {
+          "value": 4.4249,
+          "source": "exo:gj887",
+          "kind": "measured"
+        },
+        "massEarth": {
+          "value": 1.46,
+          "source": "exo:gj887",
+          "kind": "lowerLimit"
+        }
+      },
+      "links": [
+        "exo:gj887"
+      ],
+      "trajectory": "Орбита по опубликованному периоду, неизвестные углы и фаза условны."
+    },
+    "gj887f": {
+      "externalName": "GJ 887 f",
+      "status": "candidate",
+      "fields": {
+        "orbitAU": {
+          "value": 0.0263185067243659,
+          "source": "arxiv:gj887f",
+          "kind": "estimate"
+        },
+        "orbitalDays": {
+          "value": 2.21656,
+          "source": "arxiv:gj887f",
+          "kind": "measured",
+          "plus": 0.00011,
+          "minus": 0.00011
+        }
+      },
+      "links": [
+        "arxiv:gj887f"
+      ],
+      "trajectory": "Сигнал лучевой скорости. Орбита иллюстративная, гравитационная масса в модели нулевая."
     }
   },
   "checked": "2026-12-12",
@@ -11956,6 +12240,26 @@
     "mission:bepi-mio": {
       "title": "BepiColombo · Mio · mission",
       "url": "https://www.esa.int/articles/about-us/directorates/science/bepicolombo/arrival-bepicolombo-becomes-first-two-spacecraft-mission-at-mercury"
+    },
+    "v3101-pala": {
+      "title": "Pala et al. (2026) · Nature Astronomy",
+      "url": "https://www.nature.com/articles/s41550-026-03028-9"
+    },
+    "v3101-simbad": {
+      "title": "SIMBAD · V3101 Cyg / Gaia DR3",
+      "url": "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=V3101%20Cyg"
+    },
+    "exo:gj251": {
+      "title": "NASA Exoplanet Archive · GJ 251",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ-251"
+    },
+    "exo:gj887": {
+      "title": "NASA Exoplanet Archive · GJ 887",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ-887"
+    },
+    "arxiv:gj887f": {
+      "title": "Hartogh et al. (2026) · RedDots",
+      "url": "https://arxiv.org/abs/2602.08929"
     }
   }
 }

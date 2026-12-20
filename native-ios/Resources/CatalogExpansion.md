@@ -53,3 +53,25 @@ are predictions and may not match the real spacecraft to that accuracy.
 CHEOPS and XMM-Newton are explicitly nominal Earth-centred models from
 ESA orbit descriptions, not an orbit prediction for a particular date.
 The node and starting phase are not observations.
+
+## Local stellar map and V3101 Cyg, 2026-12-20
+
+The separate read-only astrometric pack is the corrected
+[CNS5 catalogue](https://doi.org/10.26093/cds/vizier.36700019) by Golovin et
+al. (Gaia EDR3, Hipparcos and infrared input surveys). The app uses positive
+parallaxes corresponding to <=25 pc (about 82 ly), removes overlapping
+curated entries and unresolved aggregate rows where appropriate, and puts
+individual sources at J2000 positions. Photometric colour is illustrative.
+This is not a complete census out to 424 ly. Marker density is bounded
+independently of catalogue search; the catalogue does not participate
+in spacecraft or stellar N-body integration.
+
+V3101 Cyg has separate white-dwarf and brown-dwarf entries. The illustrative
+circular relative orbit uses the 77.07-minute period, 0.47 and 0.041 solar
+masses and a 38 degree inclination from
+[Pala et al. (2026)](https://www.nature.com/articles/s41550-026-03028-9).
+The model's phase, node and schematic disk/stream are not resolved
+observations. 2034 is an extrapolated cooling date, not a scheduled outburst.
+The confirmed GJ 251 and GJ 887 planets follow NASA Exoplanet Archive status;
+the GJ 887 f radial-velocity signal is a zero-mass candidate in the app
+following [Hartogh et al. (2026)](https://arxiv.org/abs/2602.08929).

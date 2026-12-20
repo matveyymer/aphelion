@@ -18,6 +18,19 @@ struct AphelionNativeApp: App {
 
 @MainActor final class SolarModel: ObservableObject {
     @Published private(set) var objects: [Catalog.Body] = []
+    @Published private(set) var searchObjects:[Catalog.Body]=[]
+    private var nearby=NearbyMapStars(nil)
+    var neighbors:[NearbyMapStars.Star] {nearby.records}
+    func neighbor(_ id:String)->NearbyMapStars.Star? {nearby.byID[id]}
+    func body(_ id:String)->Catalog.Body? {
+        nearby.byID[id]?.body ?? objects.first{$0.id==id}
+    }
+    func position(_ id:String)->Vector? {nearby.byID[id]?.position ?? positions[id]}
+    func mapPositions(_ positions:[String:Vector],including ids:[String])->[String:Vector] {
+        var result=positions
+        for id in ids {if let star=nearby.byID[id] {result[id]=star.position}}
+        return result
+    }
     private(set) var orbitReferences:[String:MapOrbitReference]=[:]
     private var playback:MapPlayback?
     private var trackOnlyIDs:Set<String>=[]
@@ -104,6 +117,7 @@ struct AphelionNativeApp: App {
         let scienceURL = Bundle.main.url(forResource:"science-missions",withExtension:"json")
         let mercuryURL = Bundle.main.url(forResource:"mercury-orbiters",withExtension:"json")
         return {
+            _ = NearbyMapStars.bundled // Decode off the main thread.
             let catalog = try Catalog.load(catalogURL)
             let eph = ephemerisURL.flatMap { try? Ephemeris.load($0) }
             let lunar = lunarURL.flatMap { try? LunarEphemeris(url:$0) }
@@ -147,6 +161,8 @@ struct AphelionNativeApp: App {
     private func install(_ universe: Universe, at initialDate: Date) {
         engine=universe
         objects=universe.catalog.objects
+        nearby=NearbyMapStars.bundled
+        searchObjects=objects+nearby.records.map(\.body)
         trackOnlyIDs=Set(objects.filter{$0.mode=="track"}.map(\.id))
         epochDate=initialDate;epochDay=universe.day
         playback=MapPlayback(initial:universe.mapSample(),wall:CACurrentMediaTime())
@@ -168,12 +184,16 @@ struct AphelionNativeApp: App {
         let sample=playback?.sample(at:wall) ?? MapMotionSample(day:epochDay,bodies:[:])
         // Missions use their original Horizons Hermite track whenever available,
         // not a second interpolation over top of an ephemeris knot.
-        guard let craft=engine?.craft else{return sample}
         var bodies=sample.bodies
-        for (id,track) in craft.tracks {
+        for (id,track) in engine?.craft?.tracks ?? [:] {
             let host=track.centerBody.flatMap {sample.bodies[$0]}
             if let state=track.resolvedState(at:sample.day,host:host) { bodies[id]=state }
             else if trackOnlyIDs.contains(id) { bodies.removeValue(forKey:id) }
+        }
+        if let anchor=engine?.catalog.objects.first(where:{$0.id==V3101Binary.primary})?.position,
+           let origin=vector(anchor) {
+            let (wd,donor)=V3101Binary.components(anchor:origin,day:sample.day)
+            bodies[V3101Binary.primary]=wd;bodies[V3101Binary.donor]=donor
         }
         return MapMotionSample(day:sample.day,bodies:bodies)
     }
@@ -346,7 +366,11 @@ struct AphelionNativeApp: App {
         return input
     }
 
-    func label(_ id: String) -> String { engine?.modelLabel(for:id) ?? "Нет расчёта" }
+    func label(_ id: String) -> String {
+        if nearby.byID[id] != nil {return "nearby.source"}
+        if id==V3101Binary.primary || id==V3101Binary.donor {return "v3101.motion"}
+        return engine?.modelLabel(for:id) ?? "Нет расчёта"
+    }
     func bodyOrbitSetup(_ id: String) -> Universe.BodyOrbitSetup? { engine?.bodyOrbitSetup(for: id) }
     private func auditLabels(_ universe:Universe)->[String:String] {
         let ids=Set(DistanceAuditRecord.Pair.primary.flatMap {[$0.origin,$0.target]})
@@ -497,7 +521,8 @@ struct AphelionNativeApp: App {
     private func animate(to id:String,scale requested:Double) {
         clearEventView()
         let now=CACurrentMediaTime()
-        let positions=model?.sample(at:now).positions ?? [:]
+        let sample=model?.sample(at:now).positions ?? [:]
+        let positions=model?.mapPositions(sample,including:[id,selected,focus]) ?? sample
         let visible=renderViewport(at:now,positions:positions)
         stopMotion()
         let size=SIMD2(Double(viewportSize.width),Double(viewportSize.height))
@@ -522,7 +547,8 @@ struct AphelionNativeApp: App {
     func beginManualInteraction() {
         guard motion != nil else{return}
         let wall=CACurrentMediaTime()
-        viewport=renderViewport(at:wall,positions:model?.sample(at:wall).positions ?? [:])
+        let sample=model?.sample(at:wall).positions ?? [:]
+        viewport=renderViewport(at:wall,positions:model?.mapPositions(sample,including:[selected,focus]) ?? sample)
         stopMotion()
         // Interrupt a flight in place. If we're already following an object
         // (including during a zoom), gestures only change the screen offset.
@@ -558,7 +584,11 @@ struct AphelionNativeApp: App {
     func fly(to b:Catalog.Body) {
         let small=["craft","scope","meteor"].contains(b.category)
         let target:Double
-        if !small,let r=b.radius,r>0.1 {
+        if b.mode=="nearby" {
+            target=0.00045
+        } else if b.id==V3101Binary.primary || b.id==V3101Binary.donor {
+            target=100/V3101Binary.orbitalSeparation
+        } else if !small,let r=b.radius,r>0.1 {
             target=72*149597870.7/r
         } else if let m=model,let p=m.positions[b.id],let host=b.parent.flatMap({m.positions[$0]}),norm(p-host)>1e-12 {
             // Spacecraft and telescopes: frame the craft together with the body it belongs to.
@@ -662,7 +692,7 @@ struct RootView: View {
         .sheet(item:$mapSheet) { sheet in
             switch sheet {
             case .search:
-                CatalogSearchSheet(objects:model.objects) { body in
+                CatalogSearchSheet(objects:model.searchObjects) { body in
                     NativeHaptics.selection()
                     hideUI=false
                     if body.mode=="track",model.positions[body.id]==nil {
@@ -678,7 +708,7 @@ struct RootView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             case .details:
-                if let body=searchedBodyDetails ?? model.objects.first(where:{$0.id==camera.selected}) {
+                if let body=searchedBodyDetails ?? model.body(camera.selected) {
                     BodyDetails(object:body,model:model)
                 }
             case .eclipses:
@@ -725,7 +755,7 @@ struct RootView: View {
             guard scenePhase == .active else{return}
             let period=camera.trackingID.flatMap { id in model.objects.first{$0.id==id}?.period }
             let rotationDays = mapSheet == .details
-                ? model.objects.first(where:{$0.id==camera.selected}).flatMap { model.previewRotationDays(for:$0) }
+                ? model.body(camera.selected).flatMap { model.previewRotationDays(for:$0) }
                 : nil
             model.tick(period:period,surfaceRotationDays:rotationDays,fps:mapFPS)
         }
@@ -813,7 +843,7 @@ struct SolarMap: View {
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
     @State private var mapVisible=false
-    private var current:Catalog.Body? {model.objects.first{$0.id==camera.selected}}
+    private var current:Catalog.Body? {model.body(camera.selected)}
     var body:some View {
         NavigationStack {
             Group {
@@ -951,7 +981,7 @@ struct SolarMap: View {
                 // Camera, positions, orbit anchors and hit testing use one physical sample.
                 let wall=CACurrentMediaTime()
                 let sample=model.sample(at:wall)
-                let positions=sample.positions
+                let positions=model.mapPositions(sample.positions,including:[camera.selected,camera.focus])
                 let projection=camera.projection(size:proxy.size,positions:positions,wall:wall)
                 let selectedID=camera.selected,focusID=camera.focus
                 let displayed=visibleObjects(projection:projection,positions:positions,selectedID:selectedID,focusID:focusID,tuning:tuning)
@@ -1007,7 +1037,7 @@ struct SolarMap: View {
         let zoom=projection.scale,size=projection.size
         let span=max(1,min(size.x,size.y)*0.95)/zoom
         let strength=tuning.value(.distanceFade)
-        let visible:[MapItem]=model.objects.compactMap { b in
+        var visible:[MapItem]=model.objects.compactMap { b in
             guard let p=positions[b.id] else {return nil}
             if b.category != "craft", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
                norm(p-h)*zoom < 12 {return nil}
@@ -1035,6 +1065,38 @@ struct SolarMap: View {
                   at.x-extent<=size.x,at.y-extent<=size.y else {return nil}
             return MapItem(body:b,point:CGPoint(x:at.x,y:at.y),radius:CGFloat(radius),
                            depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail)
+        }
+        // One astrometric marker per screen cell; the catalog is never copied
+        // into the integrator. Selected stars remain accessible at any zoom.
+        var occupied=Set<SIMD2<Int>>()
+        func cell(_ x:Double,_ y:Double)->SIMD2<Int> {
+            SIMD2(Int(floor(x/22)),Int(floor(y/22)))
+        }
+        for i in visible where i.point.x>=0 && i.point.y>=0
+            && i.point.x<=size.x && i.point.y<=size.y {
+            occupied.insert(cell(i.point.x,i.point.y))
+        }
+        func addNeighbor(_ star:NearbyMapStars.Star,priority:Bool) {
+            let p=star.position
+            let delta=p-projection.origin
+            if !priority && dot(delta,delta)>(span*1.2)*(span*1.2) {return}
+            let pt=projection.point(p)
+            guard pt.x>=0,pt.y>=0,pt.x<=size.x,pt.y<=size.y else{return}
+            if !priority && !occupied.insert(cell(pt.x,pt.y)).inserted {return}
+            visible.append(.init(body:star.body,point:.init(x:pt.x,y:pt.y),radius:priority ? 4:1.8,
+                                 depth:projection.depth(p),isMarker:true,guideOpacity:priority ? 1:0.65))
+        }
+        for id in Set([selectedID,focusID]) {
+            if let star=model.neighbor(id) {addNeighbor(star,priority:true)}
+        }
+        if span>=10000 {
+            var added=0
+            for star in model.neighbors where star.body.id != selectedID && star.body.id != focusID {
+                if added>=220 {break}
+                let before=visible.count
+                addNeighbor(star,priority:false)
+                if visible.count>before {added+=1}
+            }
         }
         let occluders=visible.compactMap { item -> (item:MapItem,radius:Double)? in
             guard !item.isMarker,item.body.category != "comet",
@@ -1084,7 +1146,9 @@ struct SolarMap: View {
             let dot=item.isMarker
             let guideOpacity=Float(item.guideOpacity)
             let color=BodyColor.rgb(b.color) ?? SIMD3<Float>(repeating:0.7)
-            if dot {
+            if b.mode=="nearby" {
+                priorityMarkers.append(.dot(item.point,SIMD4(color,guideOpacity),Float(item.radius)))
+            } else if dot {
                 let focused=b.id==selectedID || b.id==focusID
                 let tint=focused ? color : color*0.45+SIMD3<Float>(repeating:0.35)
                 let control:MapVisualTuning.Control=b.category=="scope" ? .telescopeLight
@@ -1114,6 +1178,7 @@ struct SolarMap: View {
                 let tint=color*0.35+SIMD3<Float>(repeating:0.65)
                 priorityMarkers.append(.glow(item.point,radius,SIMD4(tint,0.78*guideOpacity),spread))
             }
+            if b.mode=="nearby" && b.id != selectedID && b.id != focusID {continue}
             guard showLabels,guideOpacity>0,tuning.value(.labelOpacity)>0,b.category != "meteor",
                   let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:guide>0.3 ? max(4.2,Double(item.radius)):Double(item.radius),
                                                          viewportHeight:projection.size.y) else {continue}
@@ -1169,7 +1234,12 @@ struct BodyDetails: View {
         let setup=model.bodyOrbitSetup(object.id)
         NavigationStack {
             List {
-                if BodySurfacePreview.supports(object) {
+                if object.id==V3101Binary.primary || object.id==V3101Binary.donor {
+                    Section("v3101.accretion") {
+                        AccretionPairView().listRowInsets(EdgeInsets())
+                        Text("v3101.disclosure").font(.caption).foregroundStyle(.secondary)
+                    }
+                } else if BodySurfacePreview.supports(object) {
                     let surface=model.surface(for:object)
                     Section("card.appearance") {
                         BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
@@ -1224,6 +1294,14 @@ struct BodyDetails: View {
                         Text(LocalizedStringKey(model.label(object.id)))
                     }.accessibilityElement(children:.combine)
                 }
+                if object.mode=="nearby",let position=model.position(object.id) {
+                    Section("nearby.source") {
+                        LabeledContent("nearby.distance") {
+                            Text(norm(position)/63241.077,format:.number.precision(.fractionLength(2))) + Text("nearby.ly")
+                        }
+                        Link("nearby.catalog",destination:URL(string:"https://doi.org/10.26093/cds/vizier.36700019")!)
+                    }
+                }
                 Section {
                     if BodyGallery.bundled?.photos(for:object.id).isEmpty == false {
                         let galleryTitle:LocalizedStringKey = (object.category=="scope" || object.category=="craft")
@@ -1236,7 +1314,7 @@ struct BodyDetails: View {
                         }
                     }
                     NavigationLink {
-                        BodyCalculationDetails(object:object,setup:setup,position:model.positions[object.id])
+                        BodyCalculationDetails(object:object,setup:setup,position:model.position(object.id))
                     } label: {
                         Label("card.calculation",systemImage:"function")
                     }

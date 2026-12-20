@@ -22,6 +22,8 @@ targets:
         buildPhase: resources
       - path: Resources/catalog.json
         buildPhase: resources
+      - path: Resources/nearby-stars.json
+        buildPhase: resources
       - path: Resources/body-evidence.json
         buildPhase: resources
       - path: Resources/Textures

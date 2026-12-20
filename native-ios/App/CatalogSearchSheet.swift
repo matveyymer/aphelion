@@ -11,6 +11,9 @@ struct CatalogSearchSheet:View {
     private let names=["Планеты","Карликовые планеты","Спутники","Звёзды","Экзопланеты","Кометы","Аппараты","Телескопы","Метеоры"]
 
     private let missionAliases = [
+        "v3101cyg":"V3101 Cyg TCP J21040470+4631129 3101 Лебедя",
+        "v3101cyg-b":"V3101 Cyg TCP J21040470+4631129 3101 Лебедя",
+        "lacaille":"GJ 887 Gliese 887 Глизе 887",
         "europaclipper":"Европа Клиппер Юпитер Europa Jupiter",
         "juice":"Джус Юпитер Европа Ганимед Jupiter Europa Ganymede",
         "bepi-mpo":"БепиКоломбо Бепи Коломбо Меркурий Mercury MPO",
@@ -23,7 +26,8 @@ struct CatalogSearchSheet:View {
     var body:some View {
         let term=query.trimmingCharacters(in:.whitespacesAndNewlines)
         let matches=objects.filter {
-            term.isEmpty || $0.name.localizedCaseInsensitiveContains(term) || $0.id.localizedCaseInsensitiveContains(term)
+            if term.isEmpty {return $0.mode != "nearby"}
+            return $0.name.localizedCaseInsensitiveContains(term) || $0.id.localizedCaseInsensitiveContains(term)
                 || missionAliases[$0.id]?.localizedCaseInsensitiveContains(term) == true
         }
         let grouped=Dictionary(grouping:matches,by:{ $0.category })

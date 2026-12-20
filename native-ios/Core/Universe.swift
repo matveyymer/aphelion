@@ -352,6 +352,12 @@ struct Universe {
             }
             subsystems[i] = s
         }
+        if let anchor=out[V3101Binary.primary],
+           catalog.objects.contains(where:{$0.id==V3101Binary.donor}) {
+            let (primary,donor)=V3101Binary.components(anchor:anchor,day:target)
+            out[V3101Binary.primary]=primary.position;velocities[V3101Binary.primary]=primary.velocity
+            out[V3101Binary.donor]=donor.position;velocities[V3101Binary.donor]=donor.velocity
+        }
         if let craft {
             for (id,track) in craft.tracks {
                 let host=track.centerBody.flatMap { id in
