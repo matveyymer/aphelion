@@ -20,7 +20,9 @@ struct AphelionNativeApp: App {
     @Published private(set) var objects: [Catalog.Body] = []
     @Published private(set) var searchObjects:[Catalog.Body]=[]
     private var nearby=NearbyMapStars(nil)
-    var neighbors:[NearbyMapStars.Star] {nearby.records}
+    func neighbors(in p:MapProjection)->[(NearbyMapStars.Star,Double)] {
+        nearby.index.sample(for:p).map { (nearby.records[$0.id],$0.opacity) }
+    }
     func neighbor(_ id:String)->NearbyMapStars.Star? {nearby.byID[id]}
     func body(_ id:String)->Catalog.Body? {
         nearby.byID[id]?.body ?? objects.first{$0.id==id}
@@ -999,9 +1001,11 @@ struct SolarMap: View {
                         tap:{point in
                             let matches=displayed.filter {
                                 ($0.guideOpacity>=0.12 || (!$0.isMarker && $0.radius>=5)) &&
-                                hypot($0.point.x-point.x,$0.point.y-point.y)<=max(22,$0.radius)
+                                hypot($0.point.x-point.x,$0.point.y-point.y)<=max($0.body.mode=="nearby" ? 14:22,$0.radius)
                             }
-                            if let item=matches.min(by:{
+                            // Catalogue dots never steal taps intended for a planet or moon.
+                            let primary=matches.filter{$0.body.mode != "nearby"}
+                            if let item=(primary.isEmpty ? matches:primary).min(by:{
                                 let x=hypot($0.point.x-point.x,$0.point.y-point.y)
                                 let y=hypot($1.point.x-point.x,$1.point.y-point.y)
                                 if abs(x-y)<1{return $0.depth>$1.depth}
@@ -1037,6 +1041,11 @@ struct SolarMap: View {
         let zoom=projection.scale,size=projection.size
         let span=max(1,min(size.x,size.y)*0.95)/zoom
         let strength=tuning.value(.distanceFade)
+        let screenOffset=(size/2-projection.center)/zoom
+        let rangeCenter:Vector
+        if projection.eventView != nil {rangeCenter=projection.origin}
+        else if projection.side {rangeCenter=projection.origin+Vector(screenOffset.x,0,-screenOffset.y)}
+        else {rangeCenter=projection.origin+Vector(screenOffset.x,-screenOffset.y,0)}
         var visible:[MapItem]=model.objects.compactMap { b in
             guard let p=positions[b.id] else {return nil}
             if b.category != "craft", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
@@ -1045,7 +1054,7 @@ struct SolarMap: View {
             let physical=(b.radius ?? 0)/149597870.7*zoom
             let priority=b.id==selectedID || b.id==focusID
             let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor"
-            let distant=MapDetailVisibility.rangeOpacity(distance:norm(p-projection.origin),
+            let distant=MapDetailVisibility.rangeOpacity(distance:norm(p-rangeCenter),
                                                           reference:span,strength:strength,priority:priority)
             let resolved=isMarker ? 0:min(1,max(0,(physical-1)/6))
             let detail=max(distant,resolved)
@@ -1066,37 +1075,20 @@ struct SolarMap: View {
             return MapItem(body:b,point:CGPoint(x:at.x,y:at.y),radius:CGFloat(radius),
                            depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail)
         }
-        // One astrometric marker per screen cell; the catalog is never copied
-        // into the integrator. Selected stars remain accessible at any zoom.
-        var occupied=Set<SIMD2<Int>>()
-        func cell(_ x:Double,_ y:Double)->SIMD2<Int> {
-            SIMD2(Int(floor(x/22)),Int(floor(y/22)))
-        }
-        for i in visible where i.point.x>=0 && i.point.y>=0
-            && i.point.x<=size.x && i.point.y<=size.y {
-            occupied.insert(cell(i.point.x,i.point.y))
-        }
-        func addNeighbor(_ star:NearbyMapStars.Star,priority:Bool) {
+        func addNeighbor(_ star:NearbyMapStars.Star,opacity:Double,priority:Bool) {
             let p=star.position
-            let delta=p-projection.origin
-            if !priority && dot(delta,delta)>(span*1.2)*(span*1.2) {return}
             let pt=projection.point(p)
             guard pt.x>=0,pt.y>=0,pt.x<=size.x,pt.y<=size.y else{return}
-            if !priority && !occupied.insert(cell(pt.x,pt.y)).inserted {return}
-            visible.append(.init(body:star.body,point:.init(x:pt.x,y:pt.y),radius:priority ? 4:1.8,
-                                 depth:projection.depth(p),isMarker:true,guideOpacity:priority ? 1:0.65))
+            let visibility=priority ? 1 : opacity*0.68*MapDetailVisibility.rangeOpacity(
+                distance:norm(p-rangeCenter),reference:span,strength:strength,priority:false)
+            guard visibility>0 else{return}
+            visible.append(.init(body:star.body,point:.init(x:pt.x,y:pt.y),radius:priority ? 3.8:1.65,
+                                 depth:projection.depth(p),isMarker:true,guideOpacity:visibility))
         }
-        for id in Set([selectedID,focusID]) {
-            if let star=model.neighbor(id) {addNeighbor(star,priority:true)}
-        }
-        if span>=10000 {
-            var added=0
-            for star in model.neighbors where star.body.id != selectedID && star.body.id != focusID {
-                if added>=220 {break}
-                let before=visible.count
-                addNeighbor(star,priority:false)
-                if visible.count>before {added+=1}
-            }
+        if let star=model.neighbor(selectedID) {addNeighbor(star,opacity:1,priority:true)}
+        if focusID != selectedID,let star=model.neighbor(focusID) {addNeighbor(star,opacity:1,priority:true)}
+        for (star,alpha) in model.neighbors(in:projection) where star.body.id != selectedID && star.body.id != focusID {
+            addNeighbor(star,opacity:alpha,priority:false)
         }
         let occluders=visible.compactMap { item -> (item:MapItem,radius:Double)? in
             guard !item.isMarker,item.body.category != "comet",
@@ -1141,13 +1133,28 @@ struct SolarMap: View {
         let localization=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
         var surfaces:[MapSurface]=[],markers:[MapOverlayMarker]=[],captions:[MapOverlayCaption]=[]
         var priorityMarkers:[MapOverlayMarker]=[]
+        var catalogCaptions=0
         for item in displayed {
             let b=item.body
             let dot=item.isMarker
             let guideOpacity=Float(item.guideOpacity)
             let color=BodyColor.rgb(b.color) ?? SIMD3<Float>(repeating:0.7)
+            let focused=b.id==selectedID || b.id==focusID
+            let angularRadius=(b.radius ?? 0)/149597870.7*projection.scale
             if b.mode=="nearby" {
-                priorityMarkers.append(.dot(item.point,SIMD4(color,guideOpacity),Float(item.radius)))
+                priorityMarkers.append(.skyDot(item.point,SIMD4(color,guideOpacity),Float(item.radius)))
+            } else if b.category=="star",b.pulsarPeriod==nil,angularRadius<0.9 {
+                // Subpixel stars do not need a separate surface/glare draw.
+                let neutral=SIMD3<Float>(repeating:max(color.x,max(color.y,color.z)))
+                let tint=neutral+Float(tuning.value(.starColor))*(color-neutral)
+                let spread=Float(tuning.value(.glowSize))*4
+                if tuning.value(.glow)>0 {
+                    markers.append(.glow(item.point,1.4,SIMD4(tint,min(0.6,guideOpacity*0.30*Float(tuning.value(.glow)))),spread))
+                }
+                markers.append(.skyDot(item.point,SIMD4(tint,guideOpacity),Float(max(1.3,item.radius))))
+            } else if !focused, ["planet","dwarf","exo"].contains(b.category),b.id != "sun",angularRadius<0.75 {
+                // Keep tiny planets visible without a shaded subpixel surface.
+                markers.append(.dot(item.point,SIMD4(color,guideOpacity),Float(max(1.5,item.radius))))
             } else if dot {
                 let focused=b.id==selectedID || b.id==focusID
                 let tint=focused ? color : color*0.45+SIMD3<Float>(repeating:0.35)
@@ -1178,12 +1185,14 @@ struct SolarMap: View {
                 let tint=color*0.35+SIMD3<Float>(repeating:0.65)
                 priorityMarkers.append(.glow(item.point,radius,SIMD4(tint,0.78*guideOpacity),spread))
             }
-            if b.mode=="nearby" && b.id != selectedID && b.id != focusID {continue}
+            let catalogLabel=b.mode=="nearby" && !focused
+            if catalogLabel && (guideOpacity<0.26 || catalogCaptions>=14) {continue}
             guard showLabels,guideOpacity>0,tuning.value(.labelOpacity)>0,b.category != "meteor",
                   let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:guide>0.3 ? max(4.2,Double(item.radius)):Double(item.radius),
                                                          viewportHeight:projection.size.y) else {continue}
-            let rank=b.id==selectedID ? 0:(b.id==focusID || b.id=="sun") ? 1:(b.category=="planet" || b.category=="dwarf") ? 2:3
-            let title=localization.localizedString(forKey:b.name,value:b.name,table:nil)
+            let rank=b.id==selectedID ? 0:(b.id==focusID || b.id=="sun") ? 1:(b.category=="planet" || b.category=="dwarf") ? 2:(catalogLabel ? 4:3)
+            if catalogLabel {catalogCaptions+=1}
+            let title=b.mode=="nearby" ? b.name:localization.localizedString(forKey:b.name,value:b.name,table:nil)
             captions.append(MapOverlayCaption(text:title,point:CGPoint(x:item.point.x,y:CGFloat(y)),rank:rank,radius:item.radius,opacity:guideOpacity))
         }
         let mission=showOrbits ? model.missionPath(for:selectedID,in:sample):[]

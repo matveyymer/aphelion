@@ -3,6 +3,7 @@ import MetalKit
 
 enum MapOverlayMarker {
     case dot(CGPoint,SIMD4<Float>,Float)
+    case skyDot(CGPoint,SIMD4<Float>,Float)
     case ring(CGPoint,CGFloat,SIMD4<Float>,Float)
     case glow(CGPoint,CGFloat,SIMD4<Float>,Float)
 }
@@ -146,6 +147,8 @@ final class MapOverlayRenderer {
             switch marker {
             case let .dot(p,color,r):
                 guides.append(spot(SIMD2(Double(p.x),Double(p.y)),color:color,radius:r))
+            case let .skyDot(p,color,r):
+                background.append(spot(SIMD2(Double(p.x),Double(p.y)),color:color,radius:r))
             case let .ring(p,r,color,stroke):
                 guides.append(spot(SIMD2(Double(p.x),Double(p.y)),color:color,radius:Float(r),stroke:stroke))
             case let .glow(p,r,color,spread):
@@ -161,10 +164,10 @@ final class MapOverlayRenderer {
         // the actual Dynamic Type size. Rasterize each string once per font/scale.
         var used:[CGRect]=[]
         captions.removeAll(keepingCapacity:true)
-        if glyphs.count>384 {glyphs.removeAll(keepingCapacity:true)}
         guard labelOpacity>0 else {return}
         let attributes:[NSAttributedString.Key:Any]=[.font:font,.foregroundColor:UIColor.white]
         var ordinary=0
+        var newCatalogueGlyphs=0
         // Higher density also lets neighboring names sit closer together.
         let gap=CGFloat(max(0,3-2*scene.tuning.value(.labelDensity)))
         for label in scene.captions where label.rank<2 || ordinary<captionLimit {
@@ -178,8 +181,11 @@ final class MapOverlayRenderer {
             let x=max(margin,min(label.point.x-w/2,CGFloat(size.x)-w-margin))
             let y=max(margin,min(label.point.y-h/2,CGFloat(size.y)-h-margin))
             let rect=CGRect(x:x,y:y,width:w,height:h)
-            guard label.rank<2 || !used.contains(where:{$0.insetBy(dx:-gap,dy:-gap).intersects(rect)}),
+            let coldCatalogueGlyph=label.rank>=4 && glyphs[label.text]==nil
+            guard (label.rank<2 || !used.contains(where:{$0.insetBy(dx:-gap,dy:-gap).intersects(rect)})),
+                  (!coldCatalogueGlyph || newCatalogueGlyphs<3),
                   let mask=glyph(label.text,size:rect.size,attributes:attributes,scale:displayScale) else {continue}
+            if coldCatalogueGlyph {newCatalogueGlyphs+=1}
             if label.rank>=2 {ordinary += 1}
             used.append(rect)
             captions.append(DrawCaption(glyph:mask,rect:SIMD4(Float(Double(rect.minX)*sx),Float(Double(rect.minY)*sy),
@@ -232,6 +238,7 @@ final class MapOverlayRenderer {
             }
         }
         let entry=Glyph(texture:texture,size:size)
+        if glyphs.count>=384,let stale=glyphs.keys.first {glyphs.removeValue(forKey:stale)}
         glyphs[text]=entry
         return entry
     }
