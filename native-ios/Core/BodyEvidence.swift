@@ -29,7 +29,7 @@ struct BodyEvidence: Decodable {
         let plus, minus: Double?
     }
     enum Status: String, Decodable {
-        case crossMatched, notInArchive, candidate, controversial, refuted, spacecraftModel, horizonsTrack, meteorStream, catalogModelOnly
+        case crossMatched, notInArchive, candidate, controversial, refuted, spacecraftModel, horizonsTrack, spiceTrack, meteorStream, catalogModelOnly
     }
     struct Record: Decodable {
         let fields: [String: Value]

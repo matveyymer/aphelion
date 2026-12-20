@@ -10,10 +10,21 @@ struct CatalogSearchSheet:View {
     private let categories=["planet","dwarf","moon","star","exo","comet","craft","scope","meteor"]
     private let names=["Планеты","Карликовые планеты","Спутники","Звёзды","Экзопланеты","Кометы","Аппараты","Телескопы","Метеоры"]
 
+    private let missionAliases = [
+        "europaclipper":"Европа Клиппер Юпитер Europa Jupiter",
+        "juice":"Джус Юпитер Европа Ганимед Jupiter Europa Ganymede",
+        "bepi-mpo":"БепиКоломбо Бепи Коломбо Меркурий Mercury MPO",
+        "bepi-mio":"БепиКоломбо Бепи Коломбо Меркурий Mercury Мио Mio MMO",
+        "osirisapex":"Апофис Apophis OSIRIS-REx Осирис",
+        "hera":"Гера Дидим Диморф Didymos Dimorphos",
+        "hayabusa2":"Хаябуса Хаябуса-2"
+    ]
+
     var body:some View {
         let term=query.trimmingCharacters(in:.whitespacesAndNewlines)
         let matches=objects.filter {
             term.isEmpty || $0.name.localizedCaseInsensitiveContains(term) || $0.id.localizedCaseInsensitiveContains(term)
+                || missionAliases[$0.id]?.localizedCaseInsensitiveContains(term) == true
         }
         let grouped=Dictionary(grouping:matches,by:{ $0.category })
         NavigationStack {

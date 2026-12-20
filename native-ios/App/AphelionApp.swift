@@ -20,6 +20,39 @@ struct AphelionNativeApp: App {
     @Published private(set) var objects: [Catalog.Body] = []
     private(set) var orbitReferences:[String:MapOrbitReference]=[:]
     private var playback:MapPlayback?
+    private var trackOnlyIDs:Set<String>=[]
+    func missionIsCovered(_ id:String,at date:Date)->Bool {
+        engine?.craft?.tracks[id]?.dayRange?.contains(AstronomicalTime.tdbDays(date)) == true
+    }
+    func missionMetrics(_ id:String) -> (speed:Double,distance:Double?,local:Bool)? {
+        let sample=sample(at:CACurrentMediaTime())
+        guard let track=engine?.craft?.tracks[id],let state=track.state(at:sample.day) else{return nil}
+        let local=track.centerBody != nil
+        var distance:Double?=nil
+        if local {distance=norm(state.position)*149597870.7}
+        else if (id=="europaclipper" || id=="juice"),let jupiter=sample.bodies["jupiter"] {
+            distance=norm(state.position-jupiter.position)*149597870.7
+        }
+        return (norm(state.velocity)*149597870.7/86400,distance,local)
+    }
+    func missionPath(for id:String,in sample:MapMotionSample)->[Vector] {
+        guard let track=engine?.craft?.tracks[id],let range=track.dayRange,
+              range.contains(sample.day),let current=sample.bodies[id]?.position else{return []}
+        let host=track.centerBody.flatMap {sample.bodies[$0]?.position} ?? .zero
+        let local=track.centerBody != nil
+        // Plot the recorded route, or a short section of the actual local orbit.
+        let start=local ? max(range.lowerBound,sample.day-0.55):range.lowerBound
+        let end=local ? min(range.upperBound,sample.day+0.55):range.upperBound
+        let count=local ? 160:360
+        var points:[Vector]=[]
+        for i in 0...count {
+            let day=i==count ? end:start+(end-start)*Double(i)/Double(count)
+            let prior=start+(end-start)*Double(i-1)/Double(count)
+            if i>0,prior<sample.day,sample.day<day {points.append(current)}
+            if let position=track.position(at:day) {points.append(host+position)}
+        }
+        return points
+    }
     private var epochDate=Date()
     private var epochDay=0.0
     private var workerCapacity=Double.infinity
@@ -71,11 +104,14 @@ struct AphelionNativeApp: App {
         let ephemerisURL = Bundle.main.url(forResource:"de",withExtension:"json")
         let lunarURL = Bundle.main.url(forResource:"moon",withExtension:"bin")
         let craftURL = Bundle.main.url(forResource:"spacecraft",withExtension:"json")
+        let scienceURL = Bundle.main.url(forResource:"science-missions",withExtension:"json")
+        let mercuryURL = Bundle.main.url(forResource:"mercury-orbiters",withExtension:"json")
         return {
             let catalog = try Catalog.load(catalogURL)
             let eph = ephemerisURL.flatMap { try? Ephemeris.load($0) }
             let lunar = lunarURL.flatMap { try? LunarEphemeris(url:$0) }
-            let craft = craftURL.flatMap { try? SpacecraftEphemeris.load($0) }
+            let sources=[craftURL,scienceURL,mercuryURL].compactMap{$0}.compactMap{try? SpacecraftEphemeris.load($0)}
+            let craft=sources.first.map { first in sources.dropFirst().reduce(first) { $0.merging($1) } }
             return try Universe.create(catalog:catalog,ephemeris:eph,lunar:lunar,craft:craft,day:day,evidence:BodyEvidence.bundled)
         }
     }
@@ -114,6 +150,7 @@ struct AphelionNativeApp: App {
     private func install(_ universe: Universe, at initialDate: Date) {
         engine=universe
         objects=universe.catalog.objects
+        trackOnlyIDs=Set(objects.filter{$0.mode=="track"}.map(\.id))
         epochDate=initialDate;epochDay=universe.day
         playback=MapPlayback(initial:universe.mapSample(),wall:CACurrentMediaTime())
         orbitReferences=universe.mapOrbitReferences()
@@ -137,7 +174,9 @@ struct AphelionNativeApp: App {
         guard let craft=engine?.craft else{return sample}
         var bodies=sample.bodies
         for (id,track) in craft.tracks {
-            if let state=track.state(at:sample.day) { bodies[id]=state }
+            let host=track.centerBody.flatMap {sample.bodies[$0]}
+            if let state=track.resolvedState(at:sample.day,host:host) { bodies[id]=state }
+            else if trackOnlyIDs.contains(id) { bodies.removeValue(forKey:id) }
         }
         return MapMotionSample(day:sample.day,bodies:bodies)
     }
@@ -543,7 +582,7 @@ struct AphelionNativeApp: App {
 
 
 private enum MapSheet: String, Identifiable {
-    case search, details, eclipses
+    case search, details, eclipses, missions
     var id: String { rawValue }
 }
 
@@ -601,6 +640,26 @@ struct RootView: View {
         else { withAnimation(.easeOut(duration:0.20)) { introVisible=false } }
     }
 
+    @State private var missionDetail:Catalog.Body?
+
+    private func followMission(_ body:Catalog.Body, today:Bool) {
+        guard !model.loading else{return}
+        if today {
+            let now=Date()
+            guard model.missionIsCovered(body.id,at:now),
+                  model.jump(to:now,afterInstall:{
+                      model.timeRate=1
+                      camera.fly(to:body)
+                  }) else{return}
+        } else {
+            guard model.positions[body.id] != nil else{return}
+            camera.fly(to:body)
+        }
+        NativeHaptics.selection()
+        hideUI=false
+        mapSheet=nil
+    }
+
     private var workspace:some View {
         TabView(selection:tabSelection) {
             Tab("Космос",systemImage:"globe.americas",value:MainPage.space) {
@@ -610,7 +669,7 @@ struct RootView: View {
                     SolarMap(model:model,camera:camera,hideUI:$hideUI,arEnabled:skyAREnabled && page == .space,
                              openAR:openSkyAR,exitAR:{skyAREnabled=false},
                              showCalendar:{mapSheet = .eclipses},showSearch:{mapSheet = .search},
-                             showObject:{mapSheet = .details})
+                             showObject:{missionDetail=nil;mapSheet = .details},showMissions:{mapSheet = .missions})
                         .transition(.identity)
                 }
             }
@@ -628,13 +687,21 @@ struct RootView: View {
                     NativeHaptics.selection()
                     mapSheet=nil
                     hideUI=false
-                    camera.fly(to:body)
+                    if body.mode=="track",model.positions[body.id]==nil {
+                        if model.missionIsCovered(body.id,at:Date()) {followMission(body,today:true)}
+                        else {missionDetail=body;mapSheet = .details}
+                    } else {camera.fly(to:body)}
                 }
                 // Keep one height so opening the keyboard cannot also expand the sheet.
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+            case .missions:
+                ScienceMissionsView(model:model,open:followMission,details:{ body in
+                    missionDetail=body
+                    mapSheet = .details
+                })
             case .details:
-                if let body=model.objects.first(where:{$0.id==camera.selected}) {
+                if let body=missionDetail ?? model.objects.first(where:{$0.id==camera.selected}) {
                     BodyDetails(object:body,model:model)
                 }
             case .eclipses:
@@ -751,7 +818,7 @@ struct SolarMap: View {
     @Binding var hideUI:Bool
     let arEnabled:Bool
     let openAR,exitAR:()->Void
-    let showCalendar,showSearch,showObject:()->Void
+    let showCalendar,showSearch,showObject,showMissions:()->Void
     @State private var arDirectionOnly=false
     @State private var arControlsPresented=false
     @AppStorage(SkyARAppearance.nightKey) private var arNightInterface=false
@@ -798,6 +865,8 @@ struct SolarMap: View {
                                 }
                             } else {
                             Button("skyAR.title",systemImage:"camera.viewfinder",action:openAR)
+                            Button("missions.title",systemImage:"point.topleft.down.to.point.bottomright.curvepath",action:showMissions)
+                                .disabled(model.loading)
                             Divider()
                             Button("Вся система",systemImage:"scope"){
                                 NativeHaptics.control()
@@ -965,7 +1034,7 @@ struct SolarMap: View {
         let strength=tuning.value(.distanceFade)
         let visible:[MapItem]=model.objects.compactMap { b in
             guard let p=positions[b.id] else {return nil}
-            if b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
+            if b.category != "craft", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
                norm(p-h)*zoom < 12 {return nil}
             let at=projection.point(p)
             let physical=(b.radius ?? 0)/149597870.7*zoom
@@ -1077,7 +1146,9 @@ struct SolarMap: View {
             let title=localization.localizedString(forKey:b.name,value:b.name,table:nil)
             captions.append(MapOverlayCaption(text:title,point:CGPoint(x:item.point.x,y:CGFloat(y)),rank:rank,radius:item.radius,opacity:guideOpacity))
         }
-        return MapRenderFrame(projection:projection,orbits:paths,belts:dots,
+        let mission=showOrbits ? model.missionPath(for:selectedID,in:sample):[]
+        return MapRenderFrame(projection:projection,orbits:paths,belts:dots,mission:mission,
+                              missionOpacity:Float(max(0,min(1,orbitBrightness))*0.62),
                               surfaces:surfaces.sorted{$0.depth<$1.depth},markers:markers+priorityMarkers,
                               captions:captions.sorted{$0.rank == $1.rank ? $0.radius>$1.radius:$0.rank<$1.rank},tuning:tuning)
     }
@@ -1171,7 +1242,7 @@ struct BodyDetails: View {
                     else { Text(LocalizedStringKey(object.type ?? object.category)) }
                     if object.category != "exo",object.pulsarPeriod == nil,
                        let description=object.description,!description.isEmpty {
-                        Text(verbatim:description).font(.subheadline).foregroundStyle(.secondary)
+                        Text(LocalizedStringKey(description)).font(.subheadline).foregroundStyle(.secondary)
                     }
                     VStack(alignment:.leading,spacing:3) {
                         Text("card.motionModel").font(.caption).foregroundStyle(.secondary)
@@ -1193,6 +1264,18 @@ struct BodyDetails: View {
                         BodyCalculationDetails(object:object,setup:setup,position:model.positions[object.id])
                     } label: {
                         Label("card.calculation",systemImage:"function")
+                    }
+                }
+                if let motion=model.missionMetrics(object.id) {
+                    Section("missions.position") {
+                        LabeledContent(LocalizedStringKey(motion.local ? "missions.speed.mercury" : "missions.speed.sun")) {
+                            Text(motion.speed,format:.number.precision(.fractionLength(1...2))) + Text("missions.kms")
+                        }
+                        if let distance=motion.distance {
+                            LabeledContent(LocalizedStringKey(motion.local ? "missions.distance.mercury" : "missions.distance.jupiter")) {
+                                Text(distance,format:.number.precision(.fractionLength(0))) + Text("missions.km")
+                            }
+                        }
                     }
                 }
                 MissionMediaSection(sources:MissionMediaLink.sources(for:object.id)) { missionMedia=$0 }

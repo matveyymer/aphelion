@@ -42,9 +42,8 @@ extension Universe {
     func mapOrbit(for id: String) -> OrbitMapPath? {
         // A mission track (and its transition belt) is not the simulated
         // two-body ellipse. Do not give a Horizons marker a mismatched guide.
-        if let track=craft?.tracks[id] {
-            let end=track.first+track.step*Double(track.states.count-1)
-            if day>track.first-7 && day<end+7 {return nil}
+        if let range=craft?.tracks[id]?.dayRange {
+            if day>range.lowerBound-7 && day<range.upperBound+7 {return nil}
         }
         guard let s=osculatingState(for:id),let displayed=positions[id],
               let ellipse=OsculatingOrbit(position:s.r,velocity:s.v,gm:s.gm,origin:s.origin)

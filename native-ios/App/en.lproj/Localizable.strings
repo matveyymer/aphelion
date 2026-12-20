@@ -955,3 +955,34 @@
 "settings.graphics.resetNote" = "This resets graphics and map appearance only.";
 "settings.about.codes" = "Easter eggs";
 "settings.cancel" = "Cancel";
+
+/* Science missions */
+"missions.title" = "Science missions";
+"missions.jupiter" = "Jupiter and icy moons";
+"missions.mercury" = "At Mercury";
+"missions.asteroids" = "Asteroids";
+"missions.distant" = "Deep space";
+"missions.today" = "Show position today";
+"missions.follow" = "Follow on map";
+"missions.noPosition" = "Position unavailable for this date";
+"missions.details" = "About the mission";
+"missions.disclosure" = "Positions are calculated for the map time from JPL Horizons or ESA SPICE, not live telemetry.";
+"mission.spice.disclosure" = "Predicted ESA SPICE trajectory relative to Mercury’s center, not live telemetry.";
+"ESA SPICE · интерполяция" = "ESA SPICE · interpolation";
+"Научный орбитальный аппарат" = "Science orbiter";
+"Аппарат NASA для исследования океана подо льдом Европы. Ищет признаки возможных выбросов водяного пара; их наличие не считается установленным. Выход на орбиту Юпитера запланирован на апрель 2030 года." = "NASA spacecraft studying Europa’s subsurface ocean and looking for possible water-vapor plumes. Jupiter orbit insertion is planned for April 2030.";
+"Аппарат ESA изучит Ганимед, Каллисто и Европу. Прибытие к Юпитеру запланировано на июль 2031 года; главная цель миссии — Ганимед." = "ESA spacecraft studying Ganymede, Callisto and Europa. Jupiter arrival is planned for July 2031, with Ganymede as the main target.";
+"Аппарат NASA исследует троянские астероиды Юпитера. Первый пролёт троянца Эврибата запланирован на август 2027 года." = "NASA spacecraft exploring Jupiter’s Trojan asteroids, with a first Trojan encounter at Eurybates planned for August 2027.";
+"Аппарат NASA направляется к богатому металлами астероиду Психея. Начало научной программы запланировано на август 2029 года; опубликованный участок траектории в приложении заканчивается раньше." = "NASA spacecraft heading for the metal-rich asteroid Psyche. Science operations are planned for August 2029; the bundled trajectory ends earlier.";
+"Аппарат ESA обследует Дидим и Диморф, чтобы измерить результат удара зонда DART и понять, как можно отклонять астероиды." = "ESA spacecraft surveying Didymos and Dimorphos to measure the outcome of the DART impact.";
+"Бывший OSIRIS-REx. После доставки образцов Бенну направился к Апофису, чтобы изучить его после пролёта мимо Земли в 2029 году." = "Formerly OSIRIS-REx. After returning samples from Bennu, the spacecraft set out to study Apophis after its 2029 Earth flyby.";
+"Аппарат JAXA доставил образцы Рюгу и продолжает расширенную миссию к околоземным астероидам." = "JAXA spacecraft that returned Ryugu samples and continues an extended mission to near-Earth asteroids.";
+"Европейский орбитальный аппарат изучает поверхность и внутреннее строение Меркурия. Отделился от японского Mio 9 декабря 2026 года по UTC. Положение рассчитано по прогнозным данным ESA SPICE." = "ESA orbiter studying Mercury’s surface and interior. It separated from JAXA’s Mio on 9 December 2026 UTC. Positions are based on ESA SPICE predictions.";
+"Японский орбитальный аппарат JAXA исследует магнитосферу Меркурия с более вытянутой орбиты. Положение рассчитано по прогнозным данным ESA SPICE." = "JAXA orbiter studying Mercury’s magnetosphere from a more elongated orbit. Positions are based on ESA SPICE predictions.";
+"missions.position" = "Position and speed";
+"missions.speed.mercury" = "Speed relative to Mercury";
+"missions.speed.sun" = "Speed relative to the Sun";
+"missions.distance.mercury" = "From Mercury’s center";
+"missions.distance.jupiter" = "From Jupiter";
+"missions.kms" = " km/s";
+"missions.km" = " km";

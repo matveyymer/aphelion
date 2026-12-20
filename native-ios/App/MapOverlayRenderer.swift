@@ -25,13 +25,17 @@ final class MapRenderFrame {
     let projection:MapProjection
     let orbits:[MapOrbitGuide]
     let belts:[Vector]
+    let mission:[Vector]
+    let missionOpacity:Float
     let surfaces:[MapSurface]
     let markers:[MapOverlayMarker]
     let captions:[MapOverlayCaption]
     let tuning:MapVisualTuning
-    init(projection:MapProjection,orbits:[MapOrbitGuide],belts:[Vector],surfaces:[MapSurface],
+    init(projection:MapProjection,orbits:[MapOrbitGuide],belts:[Vector],
+         mission:[Vector]=[],missionOpacity:Float=0,surfaces:[MapSurface],
          markers:[MapOverlayMarker],captions:[MapOverlayCaption],tuning:MapVisualTuning=MapVisualTuning()) {
         self.projection=projection;self.orbits=orbits;self.belts=belts;self.surfaces=surfaces
+        self.mission=mission;self.missionOpacity=missionOpacity
         self.markers=markers;self.captions=captions;self.tuning=tuning
     }
 }
@@ -120,6 +124,21 @@ final class MapOverlayRenderer {
                 guard u != v else {continue}
                 background.append(Instance(ends:SIMD4(u.x,u.y,v.x,v.y),color:SIMD4(1,1,1,orbit.opacity),
                                            style:SIMD4(0,0,orbitWidth*lineScale,0)))
+            }
+        }
+        if scene.missionOpacity>0,let first=scene.mission.first {
+            var last=scene.projection.point(first)
+            for point in scene.mission.dropFirst() {
+                let next=scene.projection.point(point)
+                if let (a,b)=scene.projection.clip(last,next) {
+                    let u=pixel(a),v=pixel(b)
+                    if u != v {
+                        background.append(Instance(ends:SIMD4(u.x,u.y,v.x,v.y),
+                                                   color:SIMD4(0.32,0.9,0.75,scene.missionOpacity),
+                                                   style:SIMD4(0,0,max(0.85,orbitWidth)*lineScale,0)))
+                    }
+                }
+                last=next
             }
         }
         var guides:[Instance]=[]

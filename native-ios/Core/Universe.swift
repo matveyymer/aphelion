@@ -354,9 +354,12 @@ struct Universe {
         }
         if let craft {
             for (id,track) in craft.tracks {
-                if let state=track.state(at:target) {
+                let host=track.centerBody.flatMap { id in
+                    out[id].map { MapMotionState(position:$0,velocity:velocities[id] ?? .zero) }
+                }
+                if let state=track.resolvedState(at:target,host:host) {
                     out[id]=state.position; velocities[id]=state.velocity
-                } else if let fallback=out[id] {
+                } else if track.centerBody==nil,let fallback=out[id] {
                     out[id]=track.blendBoundary(at:target,fallback:fallback)
                     guard let span=track.dayRange, target>=span.lowerBound-7,target<=span.upperBound+7 else{continue}
                     let h=0.0001,v=velocities[id] ?? .zero
@@ -412,7 +415,9 @@ struct Universe {
     }
 
     func modelLabel(for id: String) -> String {
-        if craft?.tracks[id]?.position(at:day) != nil { return "JPL Horizons · интерполяция" }
+        if let track=craft?.tracks[id],track.position(at:day) != nil {
+            return (track.source ?? "JPL Horizons")+" · интерполяция"
+        }
         if let h=halos[id] {
             _=h;return "Гало-орбита L1/L2 · N-body"
         }

@@ -19,7 +19,7 @@ final class BodyGalleryTests: XCTestCase {
             if body.id == "tiangong" {
                 XCTAssertGreaterThanOrEqual(entries.filter { $0.kind == .archive }.count, 2)
                 XCTAssertTrue(entries.allSatisfy { $0.image == nil })
-            } else if ["cheops","xmmnewton","europaclipper","psychecraft","lucy","juice"].contains(body.id) {
+            } else if ["cheops","xmmnewton","europaclipper","psychecraft","lucy","juice","hera","osirisapex","hayabusa2"].contains(body.id) {
                 XCTAssertTrue(entries.contains { $0.kind == .archive && $0.image == nil },body.id)
             } else {
                 XCTAssertGreaterThanOrEqual(entries.filter { $0.image != nil }.count, 2, body.id)

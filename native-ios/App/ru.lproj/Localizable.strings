@@ -940,3 +940,25 @@
 "settings.graphics.resetNote" = "Сбросятся только графика и внешний вид карты.";
 "settings.about.codes" = "Пасхалки";
 "settings.cancel" = "Отмена";
+
+/* Science missions */
+"missions.title" = "Научные миссии";
+"missions.jupiter" = "К Юпитеру и ледяным лунам";
+"missions.mercury" = "У Меркурия";
+"missions.asteroids" = "Астероиды";
+"missions.distant" = "Дальний космос";
+"missions.today" = "К положению на сегодня";
+"missions.follow" = "Следить на карте";
+"missions.noPosition" = "Нет данных на эту дату";
+"missions.details" = "О миссии";
+"missions.disclosure" = "Положение рассчитано на время карты по данным JPL Horizons или ESA SPICE. Это не живая телеметрия.";
+"mission.spice.disclosure" = "Расчётная траектория ESA SPICE относительно центра Меркурия. Не живая телеметрия.";
+"ESA SPICE · интерполяция" = "ESA SPICE · интерполяция";
+"Научный орбитальный аппарат" = "Научный орбитальный аппарат";
+"missions.position" = "Положение и скорость";
+"missions.speed.mercury" = "Скорость относительно Меркурия";
+"missions.speed.sun" = "Скорость относительно Солнца";
+"missions.distance.mercury" = "До центра Меркурия";
+"missions.distance.jupiter" = "До Юпитера";
+"missions.kms" = " км/с";
+"missions.km" = " км";

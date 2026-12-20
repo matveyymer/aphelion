@@ -51,7 +51,7 @@ struct BodyGallery: Decodable {
     private static func official(_ url: URL) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
               let host = url.host?.lowercased() else { return false }
-        return ["nasa.gov", "esa.int", "gov.cn"].contains { host == $0 || host.hasSuffix("." + $0) }
+        return ["nasa.gov", "esa.int", "jaxa.jp", "gov.cn"].contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
     enum LoadError: Error { case invalidManifest }

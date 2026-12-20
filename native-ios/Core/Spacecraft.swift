@@ -6,30 +6,102 @@ struct SpacecraftEphemeris: Decodable {
         let first: Double
         let step: Double
         let states: [[Double]]
+        /// Optional nonuniform TDB knot offsets from `first` (for dense flyby coverage).
+        let offsets: [Double]?
+        let solution: String?
+        let centerBody: String?
+        let source: String?
+
+        private enum CodingKeys:String,CodingKey {
+            case id,first,step,states,offsets,solution,centerBody,source,packedStates
+        }
+
+        init(id:Int,first:Double,step:Double,states:[[Double]]) {
+            self.id=id;self.first=first;self.step=step;self.states=states
+            offsets=nil;solution=nil;centerBody=nil;source=nil
+        }
+
+        init(from decoder:Decoder) throws {
+            let c=try decoder.container(keyedBy:CodingKeys.self)
+            id=try c.decode(Int.self,forKey:.id)
+            first=try c.decode(Double.self,forKey:.first)
+            step=try c.decode(Double.self,forKey:.step)
+            offsets=try c.decodeIfPresent([Double].self,forKey:.offsets)
+            solution=try c.decodeIfPresent(String.self,forKey:.solution)
+            centerBody=try c.decodeIfPresent(String.self,forKey:.centerBody)
+            source=try c.decodeIfPresent(String.self,forKey:.source)
+            if let data=try c.decodeIfPresent(Data.self,forKey:.packedStates) {
+                // Six signed little-endian samples per knot:
+                // positions in 0.75 km, velocities in 0.25 m/s.
+                let stride=12
+                guard data.count%stride==0 else{throw PhysicsError.invalidState}
+                states=data.withUnsafeBytes { buffer in
+                    (0..<(data.count/stride)).map { row in
+                        (0..<6).map { axis in
+                            let bits=buffer.loadUnaligned(fromByteOffset:row*stride+axis*2,as:Int16.self)
+                            let factor=axis<3 ? 0.75/149597870.7 : 0.00025*86400/149597870.7
+                            return Double(Int16(littleEndian:bits))*factor
+                        }
+                    }
+                }
+            } else {
+                states=try c.decode([[Double]].self,forKey:.states)
+            }
+        }
+
+        private func day(at index:Int) -> Double { first+(offsets?[index] ?? step*Double(index)) }
+
         func blendBoundary(at day:Double,fallback:Vector)->Vector {
-            guard step>0,states.count>=2,day.isFinite else{return fallback}
-            let last=first+step*Double(states.count-1)
-            guard day<first || day>last else{return position(at:day) ?? fallback}
-            let before=day<first,elapsed=day-(before ? first:last)
+            guard let span=dayRange,day.isFinite else{return fallback}
+            if span.contains(day) {return position(at:day) ?? fallback}
+            let before=day<span.lowerBound,elapsed=day-(before ? span.lowerBound:span.upperBound)
             let u=min(1,abs(elapsed)/7)
             guard u<1,let row=before ? states.first:states.last,row.count==6 else{return fallback}
             let p=Vector(row[0],row[1],row[2])+elapsed*Vector(row[3],row[4],row[5])
             let w=u*u*(3-2*u)
             return (1-w)*p+w*fallback
         }
+
         var dayRange: ClosedRange<Double>? {
             guard step>0,states.count>=2,first.isFinite,step.isFinite else{return nil}
-            let end=first+step*Double(states.count-1)
-            return end.isFinite ? first...end : nil
+            if let offsets,offsets.count != states.count {return nil}
+            let end=day(at:states.count-1)
+            return end.isFinite && end>first ? first...end : nil
+        }
+
+        var isValid: Bool {
+            guard dayRange != nil,states.allSatisfy({$0.count==6 && $0.allSatisfy{$0.isFinite}}),
+                  centerBody==nil || centerBody=="mercury" else{return false}
+            guard let offsets else{return true}
+            return offsets.first==0 && offsets.allSatisfy{$0.isFinite} && zip(offsets,offsets.dropFirst()).allSatisfy{$0.0<$0.1}
         }
 
         func position(at day: Double) -> Vector? { state(at:day)?.position }
 
+        func resolvedState(at day:Double,host:MapMotionState?) -> MapMotionState? {
+            guard let relative=state(at:day) else{return nil}
+            if centerBody==nil {return relative}
+            guard let host else{return nil}
+            return MapMotionState(position:relative.position+host.position,velocity:relative.velocity+host.velocity)
+        }
+
         func state(at day: Double) -> MapMotionState? {
-            guard step > 0, states.count >= 2, day.isFinite else { return nil }
-            let t = (day-first)/step
-            guard t >= 0, t <= Double(states.count-1) else { return nil }
-            let i = min(states.count-2,Int(floor(t))), u = t-Double(i)
+            guard let span=dayRange,span.contains(day) else{return nil}
+            let i:Int
+            if offsets != nil {
+                var lo=0,hi=states.count-1
+                while hi-lo>1 {
+                    let mid=(lo+hi)/2
+                    if self.day(at:mid)<=day {lo=mid} else {hi=mid}
+                }
+                i=lo
+            } else {
+                i=min(states.count-2,Int((day-first)/step))
+            }
+            let left=self.day(at:i)
+            let step=self.day(at:i+1)-left
+            guard step>0 else{return nil}
+            let u=(day-left)/step
             let u2 = u*u, u3 = u2*u
             let a = states[i], b = states[i+1]
             guard a.count == 6,b.count == 6 else { return nil }
@@ -50,9 +122,15 @@ struct SpacecraftEphemeris: Decodable {
     let time: String
     let units: String
     let tracks: [String:Track]
+    func merging(_ overrides:Self?) -> Self {
+        guard let overrides else{return self}
+        return Self(schema:schema,source:source,frame:frame,center:center,time:time,units:units,
+                    tracks:tracks.merging(overrides.tracks){_,new in new})
+    }
     static func load(_ url: URL) throws -> Self {
         let e = try JSONDecoder().decode(Self.self,from:Data(contentsOf:url))
-        guard e.schema == 1,e.source == "JPL Horizons",e.frame == "ECLIPJ2000",e.center == 10,e.time == "TDB",e.units == "AU-D" else { throw PhysicsError.invalidState }
+        guard e.schema == 1,["JPL Horizons","ESA SPICE"].contains(e.source),e.frame == "ECLIPJ2000",e.center == 10,e.time == "TDB",e.units == "AU-D",
+              e.tracks.values.allSatisfy(\.isValid) else { throw PhysicsError.invalidState }
         return e
     }
 }

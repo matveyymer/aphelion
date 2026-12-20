@@ -195,6 +195,8 @@ struct BodyEvidenceView: View {
             return "Для этого объекта нет отдельной траектории Horizons в комплекте. Положение показано по модели."
         case .horizonsTrack:
             return "Интервал встроенной траектории JPL Horizons. Это не живая телеметрия."
+        case .spiceTrack:
+            return "mission.spice.disclosure"
         case .meteorStream:
             return "Это поток частиц, а не одиночное тело. Радиус и масса для одной сферы не применимы."
         case .catalogModelOnly:

@@ -1,26 +1,6 @@
 {
   "schema": 1,
   "bodies": {
-    "bepi": [
-      {
-        "id": "bepi-1",
-        "kind": "hardware",
-        "titleRU": "Модули BepiColombo перед стартом",
-        "titleEN": "BepiColombo’s stacked modules before launch",
-        "credit": "ESA–C. Carreau · CC BY-SA 3.0 IGO",
-        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2017/07/bepicolombo_spacecraft_stack/17057039-1-eng-GB/201384/image-thumb__201384__social_share/BepiColombo_spacecraft_stack.a5743bb1.jpg",
-        "source": "https://www.esa.int/ESA_Multimedia/Images/2017/07/BepiColombo_spacecraft_stack"
-      },
-      {
-        "id": "bepi-2",
-        "kind": "hardware",
-        "titleRU": "BepiColombo перед отправкой в космос",
-        "titleEN": "BepiColombo before departure",
-        "credit": "ESA–A. Le Floch · ESA Standard Licence",
-        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2020/04/bepi_before_space/21924159-1-eng-GB/236656/image-thumb__236656__social_share/Bepi_before_space.8210036c.jpg",
-        "source": "https://www.esa.int/ESA_Multimedia/Images/2020/04/Bepi_before_space"
-      }
-    ],
     "callisto": [
       {
         "id": "callisto-1",
@@ -637,6 +617,76 @@
         "titleEN": "Official mission site",
         "credit": "ESA",
         "source": "https://www.esa.int/articles/about-us/directorates/science/xmm-newton/xmm-newton-factsheet"
+      }
+    ],
+    "bepi-mpo": [
+      {
+        "id": "bepi-1",
+        "kind": "hardware",
+        "titleRU": "Модули BepiColombo перед стартом",
+        "titleEN": "BepiColombo’s stacked modules before launch",
+        "credit": "ESA–C. Carreau · CC BY-SA 3.0 IGO",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2017/07/bepicolombo_spacecraft_stack/17057039-1-eng-GB/201384/image-thumb__201384__social_share/BepiColombo_spacecraft_stack.a5743bb1.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2017/07/BepiColombo_spacecraft_stack"
+      },
+      {
+        "id": "bepi-2",
+        "kind": "hardware",
+        "titleRU": "BepiColombo перед отправкой в космос",
+        "titleEN": "BepiColombo before departure",
+        "credit": "ESA–A. Le Floch · ESA Standard Licence",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2020/04/bepi_before_space/21924159-1-eng-GB/236656/image-thumb__236656__social_share/Bepi_before_space.8210036c.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2020/04/Bepi_before_space"
+      }
+    ],
+    "bepi-mio": [
+      {
+        "id": "bepi-1",
+        "kind": "hardware",
+        "titleRU": "Модули BepiColombo перед стартом",
+        "titleEN": "BepiColombo’s stacked modules before launch",
+        "credit": "ESA–C. Carreau · CC BY-SA 3.0 IGO",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2017/07/bepicolombo_spacecraft_stack/17057039-1-eng-GB/201384/image-thumb__201384__social_share/BepiColombo_spacecraft_stack.a5743bb1.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2017/07/BepiColombo_spacecraft_stack"
+      },
+      {
+        "id": "bepi-2",
+        "kind": "hardware",
+        "titleRU": "BepiColombo перед отправкой в космос",
+        "titleEN": "BepiColombo before departure",
+        "credit": "ESA–A. Le Floch · ESA Standard Licence",
+        "image": "https://media.esa.int/legacy/web/images/esa_multimedia/images/2020/04/bepi_before_space/21924159-1-eng-GB/236656/image-thumb__236656__social_share/Bepi_before_space.8210036c.jpg",
+        "source": "https://www.esa.int/ESA_Multimedia/Images/2020/04/Bepi_before_space"
+      }
+    ],
+    "hera": [
+      {
+        "kind": "archive",
+        "titleRU": "Официальные материалы миссии Hera",
+        "titleEN": "Hera official mission resources",
+        "credit": "ESA",
+        "source": "https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/hera-closes-in-on-worldlet-in-motion",
+        "id": "hera-official"
+      }
+    ],
+    "hayabusa2": [
+      {
+        "kind": "archive",
+        "titleRU": "Официальные материалы миссии Hayabusa2",
+        "titleEN": "Hayabusa2 official mission resources",
+        "credit": "JAXA",
+        "source": "https://www.hayabusa2.jaxa.jp/en/topics/2026_TorifuneCamp2s_e/",
+        "id": "hayabusa2-official"
+      }
+    ],
+    "osirisapex": [
+      {
+        "kind": "archive",
+        "titleRU": "Официальные материалы миссии OSIRIS-APEX",
+        "titleEN": "OSIRIS-APEX official mission resources",
+        "credit": "NASA",
+        "source": "https://science.nasa.gov/mission/osiris-apex/",
+        "id": "osirisapex-official"
       }
     ]
   }

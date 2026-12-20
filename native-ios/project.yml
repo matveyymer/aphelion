@@ -16,6 +16,10 @@ targets:
         buildPhase: resources
       - path: ../ephemerides/spacecraft.json
         buildPhase: resources
+      - path: ../ephemerides/science-missions.json
+        buildPhase: resources
+      - path: ../ephemerides/mercury-orbiters.json
+        buildPhase: resources
       - path: Resources/catalog.json
         buildPhase: resources
       - path: Resources/body-evidence.json

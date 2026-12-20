@@ -58,6 +58,8 @@ jobs:
           test "$VERSION" = "${APHELION_RELEASE_VERSION}.0.0"
           echo "Verified installed Aphelion version: $APHELION_RELEASE_VERSION (bundle $VERSION; CI build $GITHUB_RUN_NUMBER)"
           cmp native-ios/Resources/body-evidence.json "$APP/body-evidence.json"
+          cmp ephemerides/science-missions.json "$APP/science-missions.json"
+          cmp ephemerides/mercury-orbiters.json "$APP/mercury-orbiters.json"
           python3 native-ios/tools/verify_ios_surfaces.py "$APP"
           cmp native-ios/App/body-gallery.json "$APP/body-gallery.json"
           echo "Verified curated body gallery bundled in IPA"

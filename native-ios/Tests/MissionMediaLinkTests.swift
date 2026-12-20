@@ -26,7 +26,7 @@ final class MissionMediaLinkTests:XCTestCase {
             XCTAssertTrue(links.contains{$0.kind == .gallery || $0.kind == .latest || $0.kind == .image},telescope.id)
             XCTAssertTrue(links.allSatisfy { link in !hardware.photos(for:telescope.id).contains{$0.source==link.url} })
         }
-        for id in ["tiangong","mro","bepi","parker","voyager1","voyager2","pioneer10","pioneer11",
+        for id in ["tiangong","mro","bepi-mpo","parker","voyager1","voyager2","pioneer10","pioneer11",
                    "newhorizons","europaclipper","psychecraft","lucy","juice"] {
             XCTAssertTrue(MissionMediaLink.sources(for:id).contains{$0.kind == .gallery || $0.kind == .image},id)
         }

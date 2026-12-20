@@ -36,19 +36,33 @@ final class ExpandedCatalogTests: XCTestCase {
     func testNewHorizonsEntriesUseOnlyBundledCoverage() throws {
         let catalog=try Catalog.load(native.appendingPathComponent("Resources/catalog.json"))
         let evidence=try BodyEvidence.load(native.appendingPathComponent("Resources/body-evidence.json"))
-        let tracks=try SpacecraftEphemeris.load(native.deletingLastPathComponent().appendingPathComponent("ephemerides/spacecraft.json"))
-        let day=9847.5
+        let path=native.deletingLastPathComponent().appendingPathComponent("ephemerides")
+        let baseline=try SpacecraftEphemeris.load(path.appendingPathComponent("spacecraft.json"))
+        let science=try SpacecraftEphemeris.load(path.appendingPathComponent("science-missions.json"))
+        let orbiters=try SpacecraftEphemeris.load(path.appendingPathComponent("mercury-orbiters.json"))
+        let tracks=baseline.merging(science).merging(orbiters)
+        let day=9849.75
         let model=try Universe.create(catalog:catalog,ephemeris:nil,lunar:nil,craft:tracks,day:day,evidence:evidence)
         let outside=try Universe.create(catalog:catalog,ephemeris:nil,lunar:nil,craft:tracks,day:0,evidence:evidence)
-        for id in ["europaclipper","psychecraft","lucy","juice"] {
+        for id in ["europaclipper","psychecraft","lucy","juice","hera","osirisapex","hayabusa2","bepi-mpo","bepi-mio"] {
             let track=try XCTUnwrap(tracks.tracks[id])
             let range=try XCTUnwrap(track.dayRange)
-            XCTAssertEqual(track.step,1)
-            XCTAssertEqual(evidence.bodies[id]?[.startJD]?.value,range.lowerBound+2451545)
-            XCTAssertEqual(evidence.bodies[id]?[.endJD]?.value,range.upperBound+2451545)
-            XCTAssertEqual(model.positions[id],try XCTUnwrap(track.position(at:day)))
+            XCTAssertEqual(try XCTUnwrap(evidence.bodies[id]?[.startJD]?.value),range.lowerBound+2451545,accuracy:1e-8)
+            XCTAssertEqual(try XCTUnwrap(evidence.bodies[id]?[.endJD]?.value),range.upperBound+2451545,accuracy:1e-8)
+            let position=try XCTUnwrap(track.position(at:day))
+            let host=track.centerBody.flatMap { model.positions[$0] } ?? .zero
+            XCTAssertEqual(model.positions[id],position+host)
+            XCTAssertNil(track.position(at:range.upperBound+0.01))
             XCTAssertNil(outside.positions[id])
             XCTAssertNil(outside.mapOrbit(for:id))
         }
+        XCTAssertGreaterThan(try XCTUnwrap(tracks.tracks["europaclipper"]?.dayRange?.upperBound),11055)
+        XCTAssertGreaterThan(try XCTUnwrap(tracks.tracks["juice"]?.dayRange?.upperBound),11500)
+        let mercury=try XCTUnwrap(model.positions["mercury"])
+        let mpo=try XCTUnwrap(model.positions["bepi-mpo"])
+        let mio=try XCTUnwrap(model.positions["bepi-mio"])
+        XCTAssertGreaterThan(norm(mpo-mercury)*149597870.7,2439.7)
+        XCTAssertGreaterThan(norm(mio-mercury)*149597870.7,2439.7)
+        XCTAssertGreaterThan(norm(mpo-mio)*149597870.7,100)
     }
 }

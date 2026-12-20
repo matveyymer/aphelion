@@ -61,9 +61,18 @@ struct MissionMediaLink: Identifiable {
         "mro": [
             (.gallery,"HiRISE / University of Arizona","https://www.uahirise.org/catalog/")
         ],
-        "bepi": [
+        "bepi-mpo": [
             (.image,"ESA / JAXA · SIMBIO-SYS","https://www.esa.int/media/first-image-of-mercury-by-bepicolombo-s-science-camera"),
             (.archive,"ESA Planetary Science Archive","https://psa.esa.int/psa/")
+        ],
+        "bepi-mio": [
+            (.archive,"ESA / JAXA Planetary Science Archive","https://psa.esa.int/psa/")
+        ],
+        "hera": [
+            (.image,"ESA / Hera","https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/hera-closes-in-on-worldlet-in-motion")
+        ],
+        "osirisapex": [
+            (.gallery,"NASA / OSIRIS-APEX","https://science.nasa.gov/gallery/osiris-rex-full-mission-gallery/")
         ],
         "parker": [
             (.gallery,"NASA SPDF / NRL · WISPR","https://data.nasa.gov/dataset/parker-solar-probe-wispr-png-images"),
