@@ -1,70 +1,50 @@
-# Aphelion Native — Swift/Xcode port (incomplete)
+# Aphelion для iPhone
 
-Source baseline: v205, e7e637b0f9c7148ced7978323415f26f1a48655b.
-The main branch contains only the native iOS app; no WebView or runtime JavaScript.
+Нативное приложение на SwiftUI и Metal для iOS 18 и новее. Проект Xcode создаётся из [project.yml](project.yml). Версия исходного порта v205 соответствует коммиту `e7e637b0f9c7148ced7978323415f26f1a48655b`.
 
-## First launch and local profile
+## Сборка на macOS
 
-The first launch offers an optional on-device display name and a short setup for language, 30/60 FPS and haptics. Skip leaves the existing preferences untouched. A widget link received during setup is opened afterward. Under Settings → Profile, the display name can be created, changed or removed without resetting preferences. No network account, email, password, sync or additional permissions are involved.
+Понадобятся Xcode с поддержкой Icon Composer, XcodeGen и Python 3. Запускайте команды из корня репозитория. Для подготовки модели сегментации неба потребуется подключение к сети. Скрипт использует закреплённую версию и проверяет контрольные суммы скачанных файлов.
 
-## Implemented in source
-- Original 218-object catalog exported from the v205 source into static JSON (names, object types, initial orbital elements, rotation periods, masses, descriptions).
-- Double-precision N-body Yoshida/RK4, 1PN, adaptive stepping, J2 and external differential acceleration.
-- Planetary DE440s state vectors, Standish fallback, Moon Chebyshev reader, Horizons spacecraft interpolation.
-- Solar N-body with dwarf planets and massless bodies, stellar subsystem including Alpha Centauri barycentre, binary Alpha Centauri local orbit, satellites/exoplanet local systems.
-- SwiftUI map with search, object focus, pan/zoom, top/side camera, approximate planetary orbit paths, object cards and physics toggles.
-- Kerr parameters and numerical geodesics core, initial Metal ray renderer for Kerr and approximate Schwarzschild with interactive camera.
-- Axial precession/Cassini model, host-star illumination, initial Metal textured-sphere detail renderer and pulsar shader using the catalogued periods. The native app bundles its own offline Solar System atlas and does not copy old maps from the web app.
+```sh
+swift test --package-path native-ios -c release
+python3 native-ios/tools/validate_texture_atlas.py
+bash native-ios/prepare-icon.sh
+bash native-ios/tools/prepare_sky_model.sh
+cd native-ios
+xcodegen generate
+open AphelionNative.xcodeproj
+```
 
-- Live osculating orbital paths from integrated positions and velocities, plus native mathematical self-check screen with measured numerical results (subset of v205).
+Схема приложения называется `AphelionNative`. После изменений в списке файлов или настройках целей заново выполните `xcodegen generate`. Описание разрешений приложения и расширения хранится в `project.yml`.
 
-- Big Bang and Milky Way analytic simulations ported from v205 to Swift with Metal particle rendering. Original postprocessing and exact visual parity remain incomplete.
+[Сборка iOS](../.github/workflows/native-swift.yml) проверяет тесты, текстуры, состав приложения и расширение виджетов. Номер версии в CI равен 205 плюс номер запуска. Архив с неподписанным `AphelionNative.ipa` находится в артефактах успешного запуска.
 
-- Galaxy collision and solar formation models now implemented in Swift with Metal point rendering. Galaxy Metal Compute path uses 72,000 test stars with persistent GPU buffers; two massive cores integrated in Double on CPU, kick stages passed to Float32 compute as in v205. CPU fallback uses 16,000 stars; formation uses 12,000 grains. Physics equations follow v205 but scheduling, numerical precision, particle counts and rendering differ. All five simulation entries are connected.
+## Устройство проекта
 
-- v205 atmosphere parameters, projected flattening and elongation, approximate per-pixel finite stellar disk occultation (up to four spherical blockers), Saturn ring shadow, and original 452-entry NASA eclipse timestamp calendar. Multiple overlapping blockers and atmospheric radiative transfer are approximated; the rest of the astronomy calendar is not yet ported.
+- [App/AphelionApp.swift](App/AphelionApp.swift) управляет вкладками, первым запуском, переходами из виджетов и открытием экранов. Имя профиля и настройки хранятся локально. При пропуске настройки сохраняются прежние предпочтения.
+- [SolarModel.swift](App/SolarModel.swift) загружает каталог, управляет временем и переносит результаты фонового расчёта на карту. [MapCamera.swift](App/MapCamera.swift) управляет ракурсом и перелётами. [SolarMap.swift](App/SolarMap.swift) строит кадр, обрабатывает касания и размещает подписи. [BodyDetails.swift](App/BodyDetails.swift) отвечает за карточку объекта.
+- [Core](Core) содержит расчёты, поиск и преобразования координат. [Tests](Tests) проверяет этот код через Swift Package Manager. Интерфейс, камера iPhone и шейдеры требуют отдельной проверки на устройстве.
+- [Widgets](Widgets) содержит расширение для виджетов и Live Activities. В [Shared](Shared) лежат общие типы для обратного отсчёта.
+- Основные данные находятся в [Resources](Resources) и [ephemerides](../ephemerides). Источники описаны отдельно для [тел](Resources/BodyDataSources.md), [систем и миссий](Resources/CatalogExpansion.md), [туманностей](Resources/NebulaSources.md) и [текстур](Resources/TextureSources.md).
 
-- Original three periodic Sun–Earth halo orbit tables, massless L1/L2 spacecraft, 20-day finite-difference station-keeping, seven-day Horizons boundary blending, common planetary/minor-body DE440s initialization epoch. Halo orbits initialize at the requested epoch; station-keeping is modeled, not telemetry. Stellar tides during the initial integration use a frozen initial field.
+## Расчёты и ограничения данных
 
-- Native music tab: 16 original track names, extracted beat patterns and notes, original builder categories and presets, editable 64-step grid, WAV synthesis, native file import, looping/pause/volume. Timbres and ambient schedules are approximations; native output is a repeated synthesized sequence rather than the original continuous stochastic Web Audio graph.
+- Базовые состояния планет берутся из DE440s. За пределами покрытия используется приближение Standish. Для Луны предусмотрена интерполяция по полиномам Чебышёва. Аппараты с привязкой только к треку Horizons показываются в пределах доступных дат.
+- Ядро интегрирует гравитационное взаимодействие в двойной точности с методами Yoshida и RK4. Учитываются выбранные настройки 1PN, адаптивного шага и J2. Сравнение с шестью сценариями исходного интегратора v205 проверяет воспроизводимость с допуском 10⁻¹⁰ а. е. для положений и 10⁻¹⁰ а. е./сут для скоростей. Независимая проверка по эфемеридам выполняется отдельно.
+- Орбиты у L1 и L2 используют три таблицы гало-орбит и модель коррекций с интервалом 20 суток. На границе данных Horizons предусмотрено семидневное смешивание там, где есть расчётная траектория. При начальном интегрировании приливное поле звёзд зафиксировано. Эта модель не даёт телеметрию аппарата.
+- Карточки разделяют исходные параметры модели и опубликованные значения с оценками и границами. Для экзопланеты без известного радиуса карта и камера используют условный радиус Земли. Он не входит в расчёт гравитации или в опубликованные измерения.
+- Облака, материалы поверхности экзопланет, цвета и форма газовых туманностей иллюстративны. Снимки туманностей загружаются по сети. Положение деталей на текстурах может отличаться от их фактической долготы в заданный момент.
+- У [PSR J0108−1431](https://academic.oup.com/mnras/article/489/4/4589/5551500) используется период около 0,808 с. Форма лучей и дымки условна. Для [RX J1856.5−3754](https://arxiv.org/abs/astro-ph/0612501) моделируется слабая тепловая модуляция с периодом около 7,055 с.
 
-- Native launch animation with particle title, Reduce Motion support, and persistent physics/intro preferences. SwiftUI appearance is intentionally different from v205.
+## Проверка на устройстве
 
-- Native in-app update checker removed at user's request: no update network request at launch and no update section. Build numbers and optional explicit CI release publication remain for external distribution. Settings landing page is a compact grouped list, with separate graphics, interface, physics, mathematical accuracy, eclipse calendar, diagnostics and about screens. Diagnostic report can be copied.
+1. На вкладке «Космос» проверьте перелёт от туманности M42 к комете 67P, к звезде из CNS5 и к экзопланете без измеренного радиуса. Включите 3D и повторите переходы. Проверьте подпись выбранного объекта и остановку перелёта касанием.
+2. Из меню «…» откройте «Дата и время» и «Сколько лететь». Смените дату на паузе, вернитесь на карту и проверьте выбор аппарата за пределами доступных дат.
+3. Запустите серию на месяц в журнале расстояний. Отмените её, вернитесь на экран и проверьте записи. Завершённая серия добавляет снимки на текущий момент и через 1, 7 и 30 суток. Журнал хранит до 40 записей. Выгрузка CSV содержит время UTC, дату JD TDB и векторы в километрах.
+4. Откройте «Небо», сверните приложение, измените разрешения геолокации и вернитесь. Проверьте возобновление работы, отказ в доступе, положение подписей и отклик камеры на реальном iPhone.
 
-- Six cross-language numerical regression fixtures generated by executing the original v205 JavaScript integrator: Newtonian, reverse time, 1PN, adaptive, Jupiter J2/tidal field, real DE440s starting vectors. Tests report position/velocity residuals; acceptance tolerance 1e-10 AU and AU/day. This is not independent DE440 trajectory validation.
-
-- Real-time integration, rotation, belts and osculating path generation moved off the UI thread; one worker at a time, with target timestamps committed together with calculated coordinates. Native map FPS and adaptive texture resolution settings (limited to available bundled maps), texture LRU by estimated memory budget. Device profiling remains required.
-
-- Russian/English language selection (as exposed by v205), native localized resources for main screens, menus and translated object/track names. Remaining scientific descriptions, some dynamic readouts and untranslated catalogue names still fall back to Russian.
-
-- Full-bleed map and simulation surfaces behind standard SwiftUI TabView and NavigationStack toolbars, system ellipsis menus, independent info sheets, native touch camera and persistent map display settings. No handcrafted dock, HUD button backgrounds or floating simulation cards. System appearance follows the iOS SDK and OS version. CI generates iOS AppIcon from the original bundled icon and verifies icon metadata before packaging. Device interaction and layout still require validation.
-
-- System iOS navigation; smooth map camera flights, labels, procedural rocky/icy/gas surfaces, Earth clouds and night lights, atmospheres and simulation rendering; accuracy checks including GR perihelion precession.
-- Added time speed (up to 7 days/s) and jump-to-date via re-initialization.
-- Added native Form-based travel calculator, tour, hide-interface and eclipse calendar entries in the map menu (system controls only; unbuilt).
-- Review pass (no Swift toolchain was available, so changes are unbuilt): integration errors no longer discard the engine, Metal views skip drawing when detached from a window (hidden tabs), failed texture decodes are not retried each frame, interpolated strings and cosmology/accuracy/music labels have RU/EN localization entries.
-
-## Offline native texture atlas
-- Source files and attribution: [TextureSources.md](Resources/TextureSources.md). Graphics settings show the distinction between observational, composite, and illustrative maps.
-- The native build packages the native texture atlas, ephemerides under the repository’s ephemerides directory, and the native app icon.
-- The build checks catalog coverage, file dimensions, SHA-256 digests and the exact bundled files. Run `python3 native-ios/tools/validate_texture_atlas.py` locally.
-- The Sun and unresolved stars use an illustrative photosphere informed by spectral class; exoplanets use known or catalogued radius, gravitational parameter and estimated equilibrium temperature when available. Their light comes from their host stars. Surface materials, cloud bands and colors are model assumptions, not resolved measurements.
-- The rotating lighthouse of [PSR J0108−1431](https://academic.oup.com/mnras/article/489/4/4589/5551500) uses the catalogued ≈0.808 s radio period. Its beam shape and blue haze are illustrative. [RX J1856.5−3754](https://arxiv.org/abs/astro-ph/0612501) instead uses weak thermal modulation at ≈7.055 s; there are no radio beams, rings or jets in its model.
-- Atlas projections preserve the asset's orientation convention; the live view is not a guarantee of exact absolute feature longitude at a specified UTC time.
-
-## Catalog evidence
-Body cards separate original model inputs from the offline [published-data snapshot](Resources/BodyDataSources.md). Original orbital elements, integration masses and trajectory source selection are unchanged. New physical values may inform the procedural appearance only; estimates or bounds are never displayed as direct measurements.
-
-## Important remaining gaps
-- Cross-language regression suite now covers the core integrator; full hierarchical universe parity and device performance have not yet been established. Halo station-keeping convergence, time-varying stellar tides during initialization and spacecraft boundary behavior require additional validation. Remaining spin/texture orientation parity needs work. Asteroid/Kuiper test particles (4050) now use the original seeded population and leapfrog with planetary perturbations; the Oort cloud is an illustrative fixed population (6500).
-- Full original procedural rendering and visual parity (initial shared Metal map renderer implemented), full eclipse/ring/atmosphere visual parity, artistic pulsar cloud, GPU numerical/runtime validation, original simulation effects and performance parity, full mathematical accuracy checks, remaining content localization, exact music synthesis parity, accessibility and platform-specific behavior remain incomplete.
-- Native SwiftUI design intentionally retained rather than replicating HTML layout. Catalog coverage does not equal full feature or physics parity. This target must not replace the current app until validated.
-- Build unsigned IPA via the Aphelion Native iOS workflow on main, install using a suitable signing tool.
-
-On macOS: swift test --package-path native-ios; bash native-ios/prepare-icon.sh; cd native-ios && xcodegen generate; open AphelionNative.xcodeproj.
-
-## iOS: виброотклик, виджеты и Live Activities
+## Виброотклик, виджеты и Live Activities
 
 - Настройки → Интерфейс → Виброотклик. Используется стандартный отклик iOS при выборе объекта, смене ракурса карты и управлении таймером, без вибрации на каждом кадре.
 - В галерее виджетов iOS: «Следующее затмение» для экрана «Домой» и экрана блокировки, а также «Карта космоса» для экрана «Домой» (средний размер даёт отдельную кнопку «Луна»). Без сети и без App Groups. Виджеты используют язык iOS.
@@ -99,9 +79,9 @@ On macOS: swift test --package-path native-ios; bash native-ios/prepare-icon.sh;
 
 В карточке планеты, карликовой планеты, спутника или экзопланеты потяните за модель, чтобы увидеть её с другой стороны. Можно посмотреть и на полюса. Движение пальцем вне модели по-прежнему прокручивает карточку. Кнопка со стрелкой возвращает исходный ракурс; у VoiceOver доступны отдельные действия поворота. Карта, ориентация тела в расчёте и освещение не меняются: камера только перепроецирует ось, нулевой меридиан и направления света.
 
-### Нижний поиск и линии орбит
+### Поиск и линии орбит
 
-Вкладка поиска использует системную роль поиска: на iOS 26 лупа отделяется справа от остальных вкладок. Лупа открывает поиск поверх текущей вкладки, не меняя её. Системное поле в панели активируется сразу, с клавиатурой и переходом SwiftUI. На карте и остальных вкладках поля поиска нет. При выборе результата приложение открывает карту и переводит камеру к телу. На экране «Домой» приложение называется Aphelion, используется светлый значок. Идентификатор приложения не менялся.
+Лупа справа вверху на вкладке «Космос» открывает каталог. Поиск учитывает русские и английские названия, имена миссий и обозначения без пробелов, например `GJ 251 b` и `GJ251b`. Звёзды CNS5 добавляются в результаты при вводе запроса. При выборе аппарата вне доступных дат открывается карточка, время карты сохраняется.
 
 Линии орбит берутся из того же состояния, что и положения тел. Эллипс проходит через текущее положение, а сегменты подгоняются по масштабу карты, чтобы линия не срезала дугу при приближении. Это мгновенная осцулирующая орбита, а не будущая траектория N-body. У аппарата, чьи координаты в этот момент взяты из трека Horizons, не рисуется чужой расчётный эллипс; сам аппарат остаётся виден.
 

@@ -1,0 +1,12 @@
+# Local Swift and Xcode output
+/.build/
+/.swiftpm/
+/DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Generated from project.yml and prepare-icon.sh
+/AphelionNative.xcodeproj/
+/App/Info.plist
+/Widgets/Info.plist
+/App/Assets.xcassets/AboutIcon.imageset/AboutIcon.png
