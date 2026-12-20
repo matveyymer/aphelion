@@ -21,9 +21,6 @@ struct AphelionNativeApp: App {
     private(set) var orbitReferences:[String:MapOrbitReference]=[:]
     private var playback:MapPlayback?
     private var trackOnlyIDs:Set<String>=[]
-    func missionIsCovered(_ id:String,at date:Date)->Bool {
-        engine?.craft?.tracks[id]?.dayRange?.contains(AstronomicalTime.tdbDays(date)) == true
-    }
     func missionMetrics(_ id:String) -> (speed:Double,distance:Double?,local:Bool)? {
         let sample=sample(at:CACurrentMediaTime())
         guard let track=engine?.craft?.tracks[id],let state=track.state(at:sample.day) else{return nil}
@@ -582,7 +579,7 @@ struct AphelionNativeApp: App {
 
 
 private enum MapSheet: String, Identifiable {
-    case search, details, eclipses, missions
+    case search, details, eclipses
     var id: String { rawValue }
 }
 
@@ -640,25 +637,7 @@ struct RootView: View {
         else { withAnimation(.easeOut(duration:0.20)) { introVisible=false } }
     }
 
-    @State private var missionDetail:Catalog.Body?
-
-    private func followMission(_ body:Catalog.Body, today:Bool) {
-        guard !model.loading else{return}
-        if today {
-            let now=Date()
-            guard model.missionIsCovered(body.id,at:now),
-                  model.jump(to:now,afterInstall:{
-                      model.timeRate=1
-                      camera.fly(to:body)
-                  }) else{return}
-        } else {
-            guard model.positions[body.id] != nil else{return}
-            camera.fly(to:body)
-        }
-        NativeHaptics.selection()
-        hideUI=false
-        mapSheet=nil
-    }
+    @State private var searchedBodyDetails:Catalog.Body?
 
     private var workspace:some View {
         TabView(selection:tabSelection) {
@@ -669,7 +648,7 @@ struct RootView: View {
                     SolarMap(model:model,camera:camera,hideUI:$hideUI,arEnabled:skyAREnabled && page == .space,
                              openAR:openSkyAR,exitAR:{skyAREnabled=false},
                              showCalendar:{mapSheet = .eclipses},showSearch:{mapSheet = .search},
-                             showObject:{missionDetail=nil;mapSheet = .details},showMissions:{mapSheet = .missions})
+                             showObject:{searchedBodyDetails=nil;mapSheet = .details})
                         .transition(.identity)
                 }
             }
@@ -685,23 +664,21 @@ struct RootView: View {
             case .search:
                 CatalogSearchSheet(objects:model.objects) { body in
                     NativeHaptics.selection()
-                    mapSheet=nil
                     hideUI=false
                     if body.mode=="track",model.positions[body.id]==nil {
-                        if model.missionIsCovered(body.id,at:Date()) {followMission(body,today:true)}
-                        else {missionDetail=body;mapSheet = .details}
-                    } else {camera.fly(to:body)}
+                        // Show the standard card without changing the map time.
+                        searchedBodyDetails=body
+                        mapSheet = .details
+                    } else {
+                        mapSheet=nil
+                        camera.fly(to:body)
+                    }
                 }
                 // Keep one height so opening the keyboard cannot also expand the sheet.
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-            case .missions:
-                ScienceMissionsView(model:model,open:followMission,details:{ body in
-                    missionDetail=body
-                    mapSheet = .details
-                })
             case .details:
-                if let body=missionDetail ?? model.objects.first(where:{$0.id==camera.selected}) {
+                if let body=searchedBodyDetails ?? model.objects.first(where:{$0.id==camera.selected}) {
                     BodyDetails(object:body,model:model)
                 }
             case .eclipses:
@@ -818,7 +795,7 @@ struct SolarMap: View {
     @Binding var hideUI:Bool
     let arEnabled:Bool
     let openAR,exitAR:()->Void
-    let showCalendar,showSearch,showObject,showMissions:()->Void
+    let showCalendar,showSearch,showObject:()->Void
     @State private var arDirectionOnly=false
     @State private var arControlsPresented=false
     @AppStorage(SkyARAppearance.nightKey) private var arNightInterface=false
@@ -865,8 +842,6 @@ struct SolarMap: View {
                                 }
                             } else {
                             Button("skyAR.title",systemImage:"camera.viewfinder",action:openAR)
-                            Button("missions.title",systemImage:"point.topleft.down.to.point.bottomright.curvepath",action:showMissions)
-                                .disabled(model.loading)
                             Divider()
                             Button("Вся система",systemImage:"scope"){
                                 NativeHaptics.control()

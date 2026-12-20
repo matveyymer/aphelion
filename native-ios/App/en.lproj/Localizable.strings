@@ -957,16 +957,6 @@
 "settings.cancel" = "Cancel";
 
 /* Science missions */
-"missions.title" = "Science missions";
-"missions.jupiter" = "Jupiter and icy moons";
-"missions.mercury" = "At Mercury";
-"missions.asteroids" = "Asteroids";
-"missions.distant" = "Deep space";
-"missions.today" = "Show position today";
-"missions.follow" = "Follow on map";
-"missions.noPosition" = "Position unavailable for this date";
-"missions.details" = "About the mission";
-"missions.disclosure" = "Positions are calculated for the map time from JPL Horizons or ESA SPICE, not live telemetry.";
 "mission.spice.disclosure" = "Predicted ESA SPICE trajectory relative to Mercury’s center, not live telemetry.";
 "ESA SPICE · интерполяция" = "ESA SPICE · interpolation";
 "Научный орбитальный аппарат" = "Science orbiter";
