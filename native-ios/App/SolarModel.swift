@@ -422,10 +422,11 @@ import Combine
         let settings=DistanceAuditRecord.Settings(relativistic:current.solar.relativistic,
                                                   adaptive:current.solar.adaptive,
                                                   j2:current.subsystems.contains{$0.engine.oblateness != nil})
-        return try await Task.detached(priority:.userInitiated) {
+        let worker=Task.detached(priority:.userInitiated) {
             var copy=current
             var records:[DistanceAuditRecord]=[]
             for epoch in epochs {
+                try Task.checkCancellation()
                 // Advance only the copied engine. Yield cancellation boundaries
                 // without altering the app clock, camera, or current trajectory.
                 while copy.day<epoch.day {
@@ -438,7 +439,12 @@ import Combine
                                                   source:copy.source,settings:settings))
             }
             return records
-        }.value
+        }
+        return try await withTaskCancellationHandler(operation: {
+            try await worker.value
+        }, onCancel: {
+            worker.cancel()
+        })
     }
 
     func distance(_ id: String, from origin: String = "sun") -> Double? {

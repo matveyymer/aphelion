@@ -78,3 +78,20 @@ struct DistanceAuditRecord: Codable, Identifiable {
         return ([header]+rows).joined(separator:"\r\n")+"\r\n"
     }
 }
+
+/// The saved format is a JSON array, newest first. Empty data represents a cleared log.
+enum DistanceAuditLog {
+    static func read(_ data: Data) throws -> [DistanceAuditRecord] {
+        guard !data.isEmpty else { return [] }
+        return try JSONDecoder().decode([DistanceAuditRecord].self, from: data)
+    }
+
+    static func adding(_ samples: [DistanceAuditRecord], to data: Data) throws -> Data {
+        let valid = samples.filter { !$0.rows.isEmpty }
+        guard !valid.isEmpty else { throw CocoaError(.fileWriteUnknown) }
+        // Fail before writing if a previous version of the log cannot be read.
+        let existing = try read(data)
+        let records = Array(valid.reversed()) + existing
+        return try JSONEncoder().encode(Array(records.prefix(DistanceAuditRecord.maximumRecords)))
+    }
+}

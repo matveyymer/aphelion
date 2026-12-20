@@ -845,6 +845,7 @@
 "audit.local" = "The latest 40 records stay on this iPhone. These are Aphelion calculations, not JPL measurements.";
 "audit.export" = "Export CSV";
 "audit.clear" = "Clear log";
+"audit.unreadable" = "The saved log could not be read. It has been preserved. Clear it to start a new log.";
 "audit.failed" = "Could not save or export the distance samples";
 "audit.unit" = "km";
 "mission.media.broadcasts" = "Broadcasts";

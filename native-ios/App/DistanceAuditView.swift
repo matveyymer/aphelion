@@ -17,38 +17,40 @@ private struct DistanceAuditCSV:FileDocument {
 struct DistanceAuditView:View {
     @ObservedObject var model:SolarModel
     @AppStorage(DistanceAuditRecord.storageKey) private var stored=Data()
-    @State private var running=false
+    @State private var calculation: Task<Void, Never>?
+    @State private var entries: [DistanceAuditRecord] = []
+    @State private var unreadable = false
     @State private var export=false
     @State private var exported:DistanceAuditCSV?
     @State private var error=false
     @State private var clear=false
 
-    private var records:[DistanceAuditRecord] {
-        (try? JSONDecoder().decode([DistanceAuditRecord].self,from:stored)) ?? []
-    }
-
     var body:some View {
-        let entries=records
+        let busy = calculation != nil || unreadable || model.loading || model.objects.isEmpty
         List {
             Section {
                 Button("audit.capture",systemImage:"record.circle") {
                     if let record=model.distanceAuditSnapshot() {save([record])}
                     else {error=true}
-                }.disabled(running || model.loading || model.objects.isEmpty)
-                Button("audit.series",systemImage:"calendar.badge.clock") {
-                    running=true
-                    Task {
-                        defer {running=false}
-                        do {save(try await model.distanceAuditSeries())}
-                        catch {self.error=true}
+                }.disabled(busy)
+                Button("audit.series",systemImage:"calendar.badge.clock",action:startSeries)
+                    .disabled(busy)
+                if calculation != nil {
+                    HStack {
+                        ProgressView("audit.calculating")
+                        Spacer()
+                        Button("settings.cancel", action: cancelSeries)
                     }
-                }.disabled(running || model.loading || model.objects.isEmpty)
-                if running {ProgressView("audit.calculating")}
+                }
             } footer: {
                 Text("audit.method")
             }
             Section {
-                if entries.isEmpty {Text("audit.empty").foregroundStyle(.secondary)}
+                if unreadable {
+                    Text("audit.unreadable").foregroundStyle(.secondary)
+                } else if entries.isEmpty {
+                    Text("audit.empty").foregroundStyle(.secondary)
+                }
                 ForEach(entries) { item in
                     DisclosureGroup {
                         ForEach(item.rows) { row in
@@ -58,7 +60,7 @@ struct DistanceAuditView:View {
                                     Text("audit.unit")
                                 }
                             } label: {
-                                Text(pairName(row))
+                                pairName(row)
                             }
                         }
                         Text(verbatim:item.source).font(.caption).foregroundStyle(.secondary)
@@ -77,40 +79,74 @@ struct DistanceAuditView:View {
             } footer: {
                 Text("audit.local")
             }
-            if !entries.isEmpty {
+            if unreadable || !entries.isEmpty {
                 Section {
-                    Button("audit.export",systemImage:"square.and.arrow.up") {
-                        exported=DistanceAuditCSV(DistanceAuditRecord.csv(entries))
-                        export=true
+                    if !unreadable {
+                        Button("audit.export",systemImage:"square.and.arrow.up") {
+                            exported=DistanceAuditCSV(DistanceAuditRecord.csv(entries))
+                            export=true
+                        }
                     }
                     Button("audit.clear",systemImage:"trash",role:.destructive) {clear=true}
                 }
             }
         }
         .navigationTitle("audit.title")
+        .onChange(of: stored, initial: true) { _, data in
+            do {
+                entries = try DistanceAuditLog.read(data)
+                unreadable = false
+            } catch {
+                entries = []
+                unreadable = true
+            }
+        }
+        .onDisappear(perform: cancelSeries)
         .fileExporter(isPresented:$export,document:exported,contentType:.commaSeparatedText,
                       defaultFilename:"Aphelion-distances") { result in
             if case .failure=result {error=true}
         }
         .alert("audit.failed",isPresented:$error) {Button("Готово",role:.cancel) {}}
         .confirmationDialog("audit.clear",isPresented:$clear,titleVisibility:.visible) {
-            Button("audit.clear",role:.destructive) {stored=Data()}
+            Button("audit.clear",role:.destructive) {
+                cancelSeries()
+                stored = Data()
+            }
         }
     }
 
-    private func pairName(_ row:DistanceAuditRecord.Row)->String {
-        func name(_ id:String)->String {
-            guard let body=model.body(id) else{return id}
-            return body.name
-        }
-        return name(row.origin)+" · "+name(row.target)
+    private func pairName(_ row: DistanceAuditRecord.Row) -> Text {
+        let origin = Text(LocalizedStringKey(model.body(row.origin)?.name ?? row.origin))
+        let target = Text(LocalizedStringKey(model.body(row.target)?.name ?? row.target))
+        return Text("\(origin) · \(target)")
     }
 
-    private func save(_ fresh:[DistanceAuditRecord]) {
-        let valid=fresh.filter{!$0.rows.isEmpty}
-        guard !valid.isEmpty else{error=true;return}
-        let result=Array((Array(valid.reversed())+records).prefix(DistanceAuditRecord.maximumRecords))
-        if let data=try? JSONEncoder().encode(result) {stored=data}
-        else {error=true}
+    private func startSeries() {
+        guard calculation == nil else { return }
+        calculation = Task { @MainActor in
+            do {
+                let samples = try await model.distanceAuditSeries()
+                try Task.checkCancellation()
+                save(samples)
+            } catch {
+                // A cancelled task may resume after a newer series has started.
+                guard !Task.isCancelled else { return }
+                self.error = true
+            }
+            calculation = nil
+        }
+    }
+
+    private func cancelSeries() {
+        calculation?.cancel()
+        calculation = nil
+    }
+
+    private func save(_ fresh: [DistanceAuditRecord]) {
+        do {
+            stored = try DistanceAuditLog.adding(fresh, to: stored)
+        } catch {
+            self.error = true
+        }
     }
 }
