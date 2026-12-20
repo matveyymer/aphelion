@@ -1,6 +1,6 @@
 import Foundation
 
-enum WidgetPlanet: String, CaseIterable {
+enum WidgetPlanet: String, CaseIterable, Sendable {
     case mercury, venus, earth, mars, jupiter, saturn, uranus, neptune
 
     var elements: OrbitalElements { OrbitalElements.planets.first { $0.id == rawValue }! }

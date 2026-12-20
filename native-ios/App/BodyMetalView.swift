@@ -107,7 +107,7 @@ struct BodyMetalView: UIViewRepresentable {
         view.isPaused = true;view.delegate = nil
     }
 
-    @MainActor final class Renderer: NSObject, @preconcurrency MTKViewDelegate, UIGestureRecognizerDelegate {
+    @MainActor final class Renderer: NSObject, MTKViewDelegate, UIGestureRecognizerDelegate {
         private var clouds: MTLTexture?
         private var relief: MTLTexture?
         private var night: MTLTexture?

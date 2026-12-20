@@ -64,7 +64,7 @@ struct MapMetalView: UIViewRepresentable {
         view.isPaused = true;view.delegate = nil
         coordinator.setPresentationMeter(nil)
     }
-    @MainActor final class Renderer: NSObject,@preconcurrency MTKViewDelegate {
+    @MainActor final class Renderer: NSObject, MTKViewDelegate {
         var frame:MapRenderFrame?
         var textureLimit=2048
         var transparent=false
