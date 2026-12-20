@@ -254,7 +254,7 @@ private struct DiagnosticsSettings:View {
         Commit: \(installed.commit ?? "—")
         iOS \(UIDevice.current.systemVersion)
         GPU: \(gpu)
-        Catalog: \(model.objects.count)
+        Catalog: \(model.searchObjects.count) (main: \(model.objects.count); CNS5: \(model.searchObjects.count-model.objects.count))
         Positions: \(model.positions.count)
         Ephemerides: \(model.status)
         \(model.diagnostics)
@@ -265,7 +265,8 @@ private struct DiagnosticsSettings:View {
     var body:some View {
         Form {
             Section("Модель") {
-                LabeledContent("Каталог",value:String(model.objects.count))
+                LabeledContent("Каталог",value:model.searchObjects.count.formatted())
+                LabeledContent("CNS5",value:(model.searchObjects.count-model.objects.count).formatted())
                 LabeledContent("Координат",value:String(model.positions.count))
                 Text(LocalizedStringKey(model.status))
                 Text(model.diagnostics)
