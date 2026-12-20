@@ -8,18 +8,22 @@ struct NearbyStarLOD {
         let opacity:Double
     }
     static let coarseRange=10...25
-    private let top:[[SIMD2<Int>:Int]]
-    private let side:[[SIMD2<Int>:Int]]
+    private let positions:[Vector]
+    private let top:[[SIMD2<Int>:[Int]]]
+    private let side:[[SIMD2<Int>:[Int]]]
 
     /// Input order is the catalogue's fixed bright-first priority.
     init(positions:[Vector]) {
-        func build(_ side:Bool)->[[SIMD2<Int>:Int]] {
+        self.positions=positions
+        func build(_ side:Bool)->[[SIMD2<Int>:[Int]]] {
             Self.coarseRange.map { power in
                 let width=pow(2,Double(power))
-                var grid:[SIMD2<Int>:Int]=[:]
+                var grid:[SIMD2<Int>:[Int]]=[:]
                 for (index,p) in positions.enumerated() {
                     let cell=SIMD2(Int(floor(p.x/width)),Int(floor((side ? p.z:p.y)/width)))
-                    if grid[cell]==nil {grid[cell]=index}
+                    if power==Self.coarseRange.lowerBound || grid[cell]==nil {
+                        grid[cell,default:[]].append(index)
+                    }
                 }
                 return grid
             }
@@ -35,9 +39,6 @@ struct NearbyStarLOD {
     func sample(for p:MapProjection)->[Point] {
         guard p.eventView==nil,p.scale.isFinite,p.scale>0,
               p.size.x.isFinite,p.size.y.isFinite,p.size.x>0,p.size.y>0 else{return []}
-        let span=min(p.size.x,p.size.y)/p.scale
-        let localFade=Self.smooth((span-8_000)/20_000)
-        guard localFade>0 else{return []}
         let level=max(Double(Self.coarseRange.lowerBound),min(Double(Self.coarseRange.upperBound),log2(44/p.scale)))
         let lower=Int(floor(level)), upper=min(Self.coarseRange.upperBound,lower+1)
         let mix=Self.smooth(level-Double(lower))
@@ -57,11 +58,17 @@ struct NearbyStarLOD {
             let table=grid[power-Self.coarseRange.lowerBound]
             for x in Int(a.x)...Int(b.x) {
                 for y in Int(a.y)...Int(b.y) {
-                    if let id=table[SIMD2(x,y)] {weights[id,default:0]+=weight}
+                    guard let ids=table[SIMD2(x,y)] else {continue}
+                    for id in ids {
+                        let world=positions[id]
+                        let v=p.side ? world.z:world.y
+                        guard world.x>=low.x,world.x<=high.x,v>=low.y,v<=high.y else {continue}
+                        weights[id,default:0]+=weight
+                    }
                 }
             }
         }
         gather(lower,1-mix);gather(upper,mix)
-        return weights.keys.sorted().prefix(220).map { .init(id:$0,opacity:min(1,weights[$0] ?? 0)*localFade) }
+        return weights.keys.sorted().prefix(220).map { .init(id:$0,opacity:min(1,weights[$0] ?? 0)) }
     }
 }

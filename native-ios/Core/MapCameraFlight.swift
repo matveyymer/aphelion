@@ -99,16 +99,32 @@ struct MapPointZoom {
     }
 }
 
+enum CatalogStarNavigation {
+    /// A CNS5 record supplies a position, not a stellar disk radius. Zoom to
+    /// a neighbourhood around its marker without zooming out from a closer view.
+    static func approachScale(current:Double)->Double {
+        let safe=current.isFinite && current>0 ? current:0.00045
+        return max(safe,0.0012,min(0.02,safe*1.45))
+    }
+
+    /// Visible stellar dots are selectable even if their caption was culled.
+    static func canTapStar(guideOpacity:Double, radius:Double, isCatalog:Bool)->Bool {
+        guideOpacity>=0.025 || (!isCatalog && radius>=5)
+    }
+}
+
 enum MapLabelPlacement {
     /// A caption may move above a disk if the bottom is clipped. If neither
     /// side has room, the navigation title already names the selected object.
-    static func verticalCenter(bodyY:Double,radius:Double,viewportHeight:Double)->Double? {
+    static func verticalCenter(bodyY:Double,radius:Double,viewportHeight:Double,priority:Bool = false)->Double? {
         guard bodyY.isFinite,radius.isFinite,viewportHeight.isFinite,radius>=0 else{return nil}
         let gap=max(4,radius)+13
         let below=bodyY+gap,above=bodyY-gap
         let margin=10.0
         if below>=margin && below<=viewportHeight-margin {return below}
         if above>=margin && above<=viewportHeight-margin {return above}
+        // Keep the selected star named when its photosphere fills the viewport.
+        if priority,bodyY>=0,bodyY<=viewportHeight,viewportHeight>=128 {return viewportHeight-112}
         return nil
     }
 }

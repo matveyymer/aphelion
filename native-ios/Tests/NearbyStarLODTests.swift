@@ -30,6 +30,29 @@ final class NearbyStarLODTests:XCTestCase {
         XCTAssertEqual(try XCTUnwrap(justBefore.first{$0.id==0}).opacity,1,accuracy:0.001)
     }
 
+    func testCloseZoomKeepsStarsAndResolvesBothPointsInOneCell() {
+        let index=NearbyStarLOD(positions:[Vector(50,1,0),Vector(90,4,0),Vector(900,1,0)])
+        XCTAssertEqual(index.sample(for:projection(scale:0.1)).map(\.id),[0,1,2])
+        let close=index.sample(for:projection(scale:2))
+        XCTAssertEqual(close.map(\.id),[0,1])
+        XCTAssertEqual(close.map(\.opacity),[1,1])
+    }
+
+    func testCloseCellFiltersOffScreenStarsBeforeTheDrawBudget() {
+        let outside=(1...250).map{Vector(100,Double($0)*0.01,0)}
+        let index=NearbyStarLOD(positions:outside+[Vector(3,4,0)])
+        XCTAssertEqual(index.sample(for:projection(scale:5)).map(\.id),[250])
+    }
+
+    func testCatalogMarkerTapApproachAndSelectedLabel() {
+        XCTAssertTrue(CatalogStarNavigation.canTapStar(guideOpacity:0.06,radius:1.65,isCatalog:true))
+        XCTAssertFalse(CatalogStarNavigation.canTapStar(guideOpacity:0,radius:1.65,isCatalog:true))
+        XCTAssertGreaterThan(CatalogStarNavigation.approachScale(current:0.005),0.005)
+        XCTAssertEqual(CatalogStarNavigation.approachScale(current:5),5)
+        XCTAssertNil(MapLabelPlacement.verticalCenter(bodyY:400,radius:600,viewportHeight:800))
+        XCTAssertEqual(MapLabelPlacement.verticalCenter(bodyY:400,radius:600,viewportHeight:800,priority:true),688)
+    }
+
     func testCloseZoomSkipsBackgroundWorkAndSideViewFindsStar() {
         let index=NearbyStarLOD(positions:[Vector(50_000,2_000_000,30_000)])
         XCTAssertTrue(index.sample(for:projection(scale:5)).isEmpty)

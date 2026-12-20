@@ -521,7 +521,7 @@ struct AphelionNativeApp: App {
         }
     }
 
-    private func animate(to id:String,scale requested:Double) {
+    private func animate(to id:String,scale requested:Double,neighborhood:Bool=false) {
         clearEventView()
         let now=CACurrentMediaTime()
         let sample=model?.sample(at:now).positions ?? [:]
@@ -529,7 +529,9 @@ struct AphelionNativeApp: App {
         let visible=renderViewport(at:now,positions:positions)
         stopMotion()
         let size=SIMD2(Double(viewportSize.width),Double(viewportSize.height))
-        let goal=min(1e9,max(1e-6,requested))
+        let goal=neighborhood
+            ? min(MapCameraViewport.maximumScale,CatalogStarNavigation.approachScale(current:visible.scale))
+            : min(1e9,max(1e-6,requested))
         selected=id
         guard let target=positions[id],!UIAccessibility.isReduceMotionEnabled else {
             focus=id;viewport=MapCameraViewport(center:nil,scale:goal)
@@ -588,8 +590,10 @@ struct AphelionNativeApp: App {
         let small=["craft","scope","meteor"].contains(b.category)
         let target:Double
         if b.mode=="nearby" {
-            target=0.00045
-        } else if b.id==V3101Binary.primary || b.id==V3101Binary.donor {
+            animate(to:b.id,scale:0,neighborhood:true)
+            return
+        }
+        if b.id==V3101Binary.primary || b.id==V3101Binary.donor {
             target=100/V3101Binary.orbitalSeparation
         } else if !small,let r=b.radius,r>0.1 {
             target=72*149597870.7/r
@@ -968,17 +972,27 @@ struct SolarMap: View {
                         pinch:{old,new,factor,size in camera.zoom(by:factor,from:old,to:new,size:size)},
                         tap:{point in
                             let matches=displayed.filter {
-                                ($0.guideOpacity>=0.12 || (!$0.isMarker && $0.radius>=5)) &&
-                                hypot($0.point.x-point.x,$0.point.y-point.y)<=max($0.body.mode=="nearby" ? 14:22,$0.radius)
+                                let allowed=$0.body.category=="star"
+                                    ? CatalogStarNavigation.canTapStar(guideOpacity:$0.guideOpacity,radius:Double($0.radius),
+                                                                      isCatalog:$0.body.mode=="nearby")
+                                    : ($0.guideOpacity>=0.12 || (!$0.isMarker && $0.radius>=5))
+                                return allowed && hypot($0.point.x-point.x,$0.point.y-point.y)
+                                    <= max($0.body.mode=="nearby" ? 16:22,$0.radius)
                             }
-                            // Catalogue dots never steal taps intended for a planet or moon.
-                            let primary=matches.filter{$0.body.mode != "nearby"}
-                            if let item=(primary.isEmpty ? matches:primary).min(by:{
+                            // A tap on an actual foreground disk still belongs to that
+                            // body. Otherwise a closer star can beat a planet's padding.
+                            let disks=matches.filter{!$0.isMarker && $0.radius>=5 &&
+                                hypot($0.point.x-point.x,$0.point.y-point.y)<=$0.radius}
+                            let picked=disks.max(by:{$0.depth<$1.depth}) ?? matches.min(by:{
                                 let x=hypot($0.point.x-point.x,$0.point.y-point.y)
                                 let y=hypot($1.point.x-point.x,$1.point.y-point.y)
-                                if abs(x-y)<1{return $0.depth>$1.depth}
+                                if abs(x-y)<1 {
+                                    if ($0.body.mode=="nearby") != ($1.body.mode=="nearby") {return $0.body.mode != "nearby"}
+                                    return $0.depth>$1.depth
+                                }
                                 return x<y
-                            }) {
+                            })
+                            if let item=picked {
                                 NativeHaptics.selection()
                                 camera.fly(to:item.body)
                             }
@@ -1047,8 +1061,9 @@ struct SolarMap: View {
             let p=star.position
             let pt=projection.point(p)
             guard pt.x>=0,pt.y>=0,pt.x<=size.x,pt.y<=size.y else{return}
-            let visibility=priority ? 1 : opacity*0.68*MapDetailVisibility.rangeOpacity(
-                distance:norm(p-rangeCenter),reference:span,strength:strength,priority:false)
+            // The catalogue already culls by the on-screen world-cell query.
+            // Do not fade a visible star because its line-of-sight depth is large.
+            let visibility=priority ? 1 : opacity*0.68
             guard visibility>0 else{return}
             visible.append(.init(body:star.body,point:.init(x:pt.x,y:pt.y),radius:priority ? 3.8:1.65,
                                  depth:projection.depth(p),isMarker:true,guideOpacity:visibility))
@@ -1069,6 +1084,9 @@ struct SolarMap: View {
             return radius>=5 ? (item,radius):nil
         }
         return visible.compactMap { original in
+            // An explicitly selected catalogue star keeps its position guide
+            // during the flight instead of vanishing behind a foreground disk.
+            if original.body.mode=="nearby" && original.body.id==selectedID {return original}
             var item=original
             for disk in occluders where disk.item.body.id != item.body.id && disk.item.depth>item.depth {
                 let separation=Double(hypot(item.point.x-disk.item.point.x,item.point.y-disk.item.point.y))
@@ -1157,7 +1175,8 @@ struct SolarMap: View {
             if catalogLabel && (guideOpacity<0.26 || catalogCaptions>=14) {continue}
             guard showLabels,guideOpacity>0,tuning.value(.labelOpacity)>0,b.category != "meteor",
                   let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:guide>0.3 ? max(4.2,Double(item.radius)):Double(item.radius),
-                                                         viewportHeight:projection.size.y) else {continue}
+                                                         viewportHeight:projection.size.y,
+                                                         priority:focused && b.category=="star") else {continue}
             let rank=b.id==selectedID ? 0:(b.id==focusID || b.id=="sun") ? 1:(b.category=="planet" || b.category=="dwarf") ? 2:(catalogLabel ? 4:3)
             if catalogLabel {catalogCaptions+=1}
             let title=b.mode=="nearby" ? b.name:localization.localizedString(forKey:b.name,value:b.name,table:nil)
