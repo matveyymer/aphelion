@@ -3,6 +3,8 @@ import SwiftUI
 // Jump to any date; the model is re-initialized from the ephemeris at that moment.
 struct TimeJumpView: View {
     @ObservedObject var model: SolarModel
+    let didJump:()->Void
+    @State private var failed=false
     @Environment(\.dismiss) private var dismiss
     @State private var chosen = Date()
     var body: some View {
@@ -11,8 +13,9 @@ struct TimeJumpView: View {
                 DatePicker("Дата и время",selection:$chosen,in:Self.range,displayedComponents:[.date,.hourAndMinute])
                     .datePickerStyle(.graphical)
                 Section {
-                    Button("Применить") { model.jump(to:chosen);dismiss() }
-                    Button("Сейчас") { model.jump(to:Date());dismiss() }
+                    Button("Применить") { apply(chosen) }
+                    Button("Сейчас") { apply(Date()) }
+                    if model.loading {ProgressView("Расчёт начального состояния…")}
                 }
                 Section {
                     Text("Вне диапазона эфемерид используется приближённая модель Standish.")
@@ -22,11 +25,21 @@ struct TimeJumpView: View {
             .navigationTitle("Дата и время")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Готово") { dismiss() } }
-            .onAppear { chosen = model.date }
+            .disabled(model.loading)
+            .interactiveDismissDisabled(model.loading)
+            .alert("map.time.failed",isPresented:$failed) { Button("Готово",role:.cancel) {} }
+            .onAppear { chosen=min(Self.range.upperBound,max(Self.range.lowerBound,model.date)) }
         }
     }
+    private func apply(_ date:Date) {
+        guard model.jump(to:date,afterInstall:{
+            didJump()
+            dismiss()
+        },onFailure:{failed=true}) else {failed=true;return}
+    }
+
     private static let range: ClosedRange<Date> = {
         let c = Calendar(identifier:.gregorian)
-        return (c.date(from:DateComponents(year:1600,month:1,day:1)) ?? .distantPast)...(c.date(from:DateComponents(year:2600,month:12,day:31)) ?? .distantFuture)
+        return (c.date(from:DateComponents(year:1600,month:1,day:1)) ?? .distantPast)...(c.date(from:DateComponents(year:2600,month:12,day:31,hour:23,minute:59)) ?? .distantFuture)
     }()
 }

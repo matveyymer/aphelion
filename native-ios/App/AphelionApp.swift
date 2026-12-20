@@ -15,8 +15,8 @@ struct AphelionNativeApp: App {
     }
 }
 
-private enum MapSheet: String, Identifiable {
-    case search, details, eclipses
+enum MapSheet: String, Identifiable {
+    case search, details, eclipses, date, trip
     var id: String { rawValue }
 }
 
@@ -81,9 +81,10 @@ struct RootView: View {
                 if introEnabled && introVisible {
                     Color.black.ignoresSafeArea()
                 } else {
-                    SolarMap(model:model,camera:camera,hideUI:$hideUI,
-                             showCalendar:{mapSheet = .eclipses},showSearch:{mapSheet = .search},
-                             showObject:{searchedBodyDetails=nil;mapSheet = .details})
+                    SolarMap(model:model,camera:camera,hideUI:$hideUI) { sheet in
+                        searchedBodyDetails=nil
+                        mapSheet=sheet
+                    }
                         .transition(.identity)
                 }
             }
@@ -123,6 +124,10 @@ struct RootView: View {
                 if let body=searchedBodyDetails ?? model.body(camera.selected) {
                     BodyDetails(object:body,model:model)
                 }
+            case .date:
+                TimeJumpView(model:model) {camera.clearEventView();camera.checkTracking()}
+            case .trip:
+                TripCalculatorView(model:model)
             case .eclipses:
                 NavigationStack {
                     EclipseCalendarView(liveActivities:liveActivities,canOpen:!model.loading && !model.objects.isEmpty,openEvent:openEvent)
@@ -219,7 +224,7 @@ struct RootView: View {
         guard model.jump(to:event.date,holdAtEvent:true,afterInstall:{
             guard let body=model.body(event.targetID) else{return}
             camera.show(event,body:body,positions:model.positions)
-        },onFailure:{eventJumpFailed=true}) else{return}
+        },onFailure:{eventJumpFailed=true}) else {eventJumpFailed=true;return}
         NativeHaptics.selection()
         pendingBodyLink=nil;mapSheet=nil;hideUI=false;page = .space
     }

@@ -5,7 +5,7 @@ struct SolarMap: View {
     @ObservedObject var model: SolarModel
     @ObservedObject var camera: MapCamera
     @Binding var hideUI:Bool
-    let showCalendar,showSearch,showObject:()->Void
+    let present:(MapSheet)->Void
     @AppStorage("graphics.orbits") private var showOrbits=true
     @AppStorage(MapGuideVisibility.preferenceKey) private var orbitBrightness=MapGuideVisibility.defaultBrightness
     @AppStorage("graphics.belts") private var showBelts=true
@@ -20,6 +20,7 @@ struct SolarMap: View {
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
     @State private var mapVisible=false
+    @State private var timeChangeFailed=false
     private var current:Catalog.Body? {model.body(camera.selected)}
     var body:some View {
         NavigationStack {
@@ -45,10 +46,18 @@ struct SolarMap: View {
                                     Text("7 суток/с").tag(604800.0)
                                 }
                             } label: { Label("Скорость времени",systemImage:"speedometer") }
-                            Button("event.calendar.title",systemImage:"moon.stars",action:showCalendar)
+                            Button("Дата и время",systemImage:"calendar.badge.clock") {present(.date)}
+                                .disabled(model.loading || model.objects.isEmpty)
+                            Button("event.calendar.title",systemImage:"moon.stars") {present(.eclipses)}
+                            Button("Сколько лететь",systemImage:"airplane") {present(.trip)}
+                                .disabled(model.loading || model.objects.isEmpty)
                             if model.viewingEvent {
                                 Button("event.return-now",systemImage:"clock.arrow.circlepath") {
-                                    model.jump(to:Date(),afterInstall:{camera.clearEventView()})
+                                    let started=model.jump(to:Date(),afterInstall:{
+                                        camera.clearEventView()
+                                        camera.checkTracking()
+                                    },onFailure:{timeChangeFailed=true})
+                                    if !started {timeChangeFailed=true}
                                 }.disabled(model.loading)
                             }
                             Button("Скрыть интерфейс",systemImage:"eye.slash"){hideUI=true}
@@ -65,7 +74,7 @@ struct SolarMap: View {
                     ToolbarItemGroup(placement:.topBarTrailing) {
                         Button {
                             NativeHaptics.control()
-                            showSearch()
+                            present(.search)
                         } label: { Image(systemName:"magnifyingglass") }
                         .accessibilityLabel(Text("Поиск"))
                         Button {
@@ -77,7 +86,7 @@ struct SolarMap: View {
                         .accessibilityLabel(Text("К объекту"))
                         Button {
                             NativeHaptics.control()
-                            showObject()
+                            present(.details)
                         } label: { Image(systemName:"info.circle") }
                         .disabled(current==nil)
                         .accessibilityLabel(Text("Объект"))
@@ -100,6 +109,9 @@ struct SolarMap: View {
                         .allowsHitTesting(false)
                         .environment(\.colorScheme,.dark)
                     }
+                }
+                .alert("map.time.failed",isPresented:$timeChangeFailed) {
+                    Button("Готово",role:.cancel) {}
                 }
                 .modifier(AphelionSceneChrome())
                 .toolbar(hideUI ? .hidden:.visible,for:.navigationBar)

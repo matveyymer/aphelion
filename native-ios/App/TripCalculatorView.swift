@@ -26,13 +26,6 @@ struct TripCalculatorView: View {
     private let kmPerAU = 149597870.7
     private let kmPerLightYear = 9460730472580.8
 
-    private var choices: [Catalog.Body] {
-        model.objects.filter { model.positions[$0.id] != nil && $0.category != "meteor" }
-    }
-    private var distanceKm: Double? {
-        guard from != to,let a = model.positions[from],let b = model.positions[to] else { return nil }
-        return norm(a-b)*kmPerAU
-    }
     private var speed: Speed { speeds[min(max(speedIndex,0),speeds.count-1)] }
 
     private func number(_ v: Double) -> String {
@@ -50,6 +43,10 @@ struct TripCalculatorView: View {
     }
 
     var body: some View {
+        // One presentation time for both endpoints. Re-sampling for each picker
+        // row was expensive and could mix two epochs during accelerated playback.
+        let positions=model.positions
+        let choices=model.objects.filter { $0.category != "meteor" && positions[$0.id] != nil }
         NavigationStack {
             Form {
                 Section {
@@ -64,7 +61,8 @@ struct TripCalculatorView: View {
                     }
                 }
                 Section("Результат") {
-                    if let km = distanceKm {
+                    if from != to,let a=positions[from],let b=positions[to] {
+                        let km=norm(a-b)*kmPerAU
                         LabeledContent("Расстояние") {
                             VStack(alignment:.trailing) {
                                 Text("\(number(km/kmPerAU)) а.е.")
@@ -83,6 +81,10 @@ struct TripCalculatorView: View {
                     Text("Расстояние — прямая линия по текущим координатам модели. Орбитальные манёвры, разгон и торможение не учитываются.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            .onChange(of:choices.map(\.id)) { _,ids in
+                if !ids.contains(from) {from="earth"}
+                if !ids.contains(to) {to="mars"}
             }
             .navigationTitle("Сколько лететь")
             .navigationBarTitleDisplayMode(.inline)
