@@ -8,11 +8,12 @@ struct EclipseCalendarView: View {
     @State private var showPast=false
     @State private var filter=0
     @State private var ioEvents:[AstronomicalEvent]?
-    private var eclipses:[AstronomicalEvent] {
-        EclipseEvent.all.filter{e in (showPast || e.date>=Date()) &&
+    private func eclipses(at now:Date)->[AstronomicalEvent] {
+        EclipseEvent.all.filter{e in (showPast || e.date>=now) &&
             (filter==0 || (filter==1 && e.solar) || (filter==2 && !e.solar))}.map {AstronomicalEvent($0)}
     }
     var body:some View {
+        let events=eclipses(at:Date())
         List {
             Section {
                 // This clock only renders. The root owns ActivityKit refresh on
@@ -49,8 +50,8 @@ struct EclipseCalendarView: View {
                     Text("Максимумы затмений из каталога NASA, включённого в v205. Даты отображаются в UTC. Видимость зависит от местоположения. Не смотрите на Солнце без подходящей защиты.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Section("Затмения · \(eclipses.count)") {
-                    ForEach(eclipses) {event in eventRow(event)}
+                Section("Затмения · \(events.count)") {
+                    ForEach(events) {event in eventRow(event)}
                 }
             }
         }.navigationTitle("event.calendar.title")
@@ -63,7 +64,7 @@ struct EclipseCalendarView: View {
                 guard let catalogURL,let catalog=try? Catalog.load(catalogURL) else{return [AstronomicalEvent]()}
                 return IoShadowCalendar.upcoming(from:from,catalog:catalog,ephemeris:ephURL.flatMap{try? Ephemeris.load($0)})
             }
-            let result=await job.value
+            let result=await withTaskCancellationHandler(operation:{await job.value},onCancel:{job.cancel()})
             if !Task.isCancelled {ioEvents=result}
         }
     }

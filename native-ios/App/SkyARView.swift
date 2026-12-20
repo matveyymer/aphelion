@@ -23,9 +23,12 @@ import simd
     }
 
     func start(cameraWanted: Bool) async {
+        guard !Task.isCancelled else {return}
+        // A permission request can outlive a switch from the direction list.
+        // Ignore location callbacks until the new mode has been authorized.
+        stop()
         self.cameraWanted=cameraWanted
         if !cameraWanted {
-            pause()
             enabled=true
             updateAuthorization()
             return
@@ -54,6 +57,7 @@ import simd
             location.requestWhenInUseAuthorization()
         default:
             status = .locationDenied
+            location.stopUpdatingLocation()
             observer=nil
             pause()
         }
@@ -61,7 +65,7 @@ import simd
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {updateAuthorization()}
     func locationManager(_ manager: CLLocationManager,didUpdateLocations values: [CLLocation]) {
-        guard enabled,let fix=values.last,fix.horizontalAccuracy>=0 else {return}
+        guard enabled,status == .cameraReady,let fix=values.last,fix.horizontalAccuracy>=0 else {return}
         observer=fix
     }
     func locationManager(_ manager: CLLocationManager,didFailWithError error: Error) {
@@ -73,7 +77,8 @@ import simd
         runIfReady()
     }
     func runIfReady() {
-        guard cameraWanted,enabled,status == .cameraReady,!running,let view else {return}
+        guard cameraWanted,enabled,status == .cameraReady,!running,let view,
+              AVCaptureDevice.authorizationStatus(for:.video) == .authorized else {return}
         let configuration: ARConfiguration
         if ARWorldTrackingConfiguration.supportsFrameSemantics(.smoothedSceneDepth) {
             let world=ARWorldTrackingConfiguration()
@@ -93,6 +98,8 @@ import simd
     }
     func stop() {
         enabled=false
+        cameraWanted=false
+        status = .starting
         location.stopUpdatingLocation()
         observer=nil
         pause()
@@ -226,7 +233,12 @@ import simd
             alignmentFailed=false
             focus=nil
         }
-        .task(id:directionOnly) { await camera.start(cameraWanted:!directionOnly) }
+        // Remain stable while an iOS permission sheet makes the scene
+        // inactive. Recheck permissions after returning from the background.
+        .task(id:phase == .background ? nil:directionOnly) {
+            guard phase != .background else {return}
+            await camera.start(cameraWanted:!directionOnly)
+        }
         .task(id:camera.status == .cameraReady) {
             guard camera.status == .cameraReady else {return}
             while !Task.isCancelled {
@@ -246,11 +258,14 @@ import simd
             }
         }
         .onChange(of:phase) { _,state in
-            if state == .active {
-                if camera.status == .cameraDenied {Task {await camera.start(cameraWanted:!directionOnly)}}
-                else {camera.runIfReady()}
+            if state == .active {camera.runIfReady()}
+            if state == .background {
+                camera.stop()
+                classifier.reset()
+                alignment=nil
+                alignTarget=nil
+                sky=nil
             }
-            else if state == .background {camera.pause();classifier.reset();alignment=nil;alignTarget=nil}
         }
         .onDisappear {camera.stop()}
     }

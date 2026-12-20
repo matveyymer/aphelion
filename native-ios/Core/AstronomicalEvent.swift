@@ -89,8 +89,8 @@ enum IoShadowCalendar {
     }
 
     static func upcoming(from date:Date,catalog:Catalog,ephemeris:Ephemeris?)->[AstronomicalEvent] {
-        guard let io=catalog.objects.first(where:{$0.id=="io"}),
-              let jupiter=catalog.objects.first(where:{$0.id=="jupiter"}),
+        guard let io=catalog.byID["io"],
+              let jupiter=catalog.byID["jupiter"],
               let radius=jupiter.radius,radius>0,
               let index=Ephemeris.ids.firstIndex(of:"jupiter") else{return []}
         let start=AstronomicalTime.tdbDays(date),days=18.0
@@ -102,7 +102,8 @@ enum IoShadowCalendar {
             return MapMotionState(position:outer.positions[0]-outer.positions[index],
                                   velocity:outer.velocities[0]-outer.velocities[index])
         }
-        guard let a=motion(at:start),let b=motion(at:start+days) else{return []}
+        guard !Task.isCancelled,let a=motion(at:start),!Task.isCancelled,
+              let b=motion(at:start+days),!Task.isCancelled else{return []}
         // Require the central ray to reach Jupiter even at polar radius;
         // grazing penumbral-only passages are deliberately not listed.
         let polarRadius=radius*(1-(SurfaceGeometry.flattening["jupiter"] ?? 0))/149597870.7
