@@ -442,7 +442,7 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         return float4(rgb,1);
     }
     if (u.procedural.x==aphCometKind && u.color.w<.5f) {
-        float4 nucleus=aphCometSurface(q,radius,axis,u.axis.w,normalize(u.light.xyz),u.procedural,u.traits,u.signature);
+        float4 nucleus=aphCometSurface(q,radius,axis,u.axis.w,normalize(u.light.xyz),u.procedural,u.traits,u.signature,u.display.x);
         if((mapMode || transparentPreview) && nucleus.a<.5f) discard_fragment();
         return float4(nucleus.rgb,1.0f);
     }

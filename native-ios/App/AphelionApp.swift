@@ -521,7 +521,7 @@ struct AphelionNativeApp: App {
         }
     }
 
-    private func animate(to id:String,scale requested:Double,neighborhood:Bool=false) {
+    private func animate(to id:String,scale requested:Double) {
         clearEventView()
         let now=CACurrentMediaTime()
         let sample=model?.sample(at:now).positions ?? [:]
@@ -529,9 +529,7 @@ struct AphelionNativeApp: App {
         let visible=renderViewport(at:now,positions:positions)
         stopMotion()
         let size=SIMD2(Double(viewportSize.width),Double(viewportSize.height))
-        let goal=neighborhood
-            ? min(MapCameraViewport.maximumScale,CatalogStarNavigation.approachScale(current:visible.scale))
-            : min(1e9,max(1e-6,requested))
+        let goal=min(1e9,max(1e-6,requested))
         selected=id
         guard let target=positions[id],!UIAccessibility.isReduceMotionEnabled else {
             focus=id;viewport=MapCameraViewport(center:nil,scale:goal)
@@ -590,13 +588,9 @@ struct AphelionNativeApp: App {
         let small=["craft","scope","meteor"].contains(b.category)
         let target:Double
         if b.mode=="nearby" {
-            animate(to:b.id,scale:0,neighborhood:true)
-            return
-        }
-        if b.id==V3101Binary.primary || b.id==V3101Binary.donor {
-            target=100/V3101Binary.orbitalSeparation
+            target=MapBodyPresentation.approachScale(radiusKm:CatalogStarNavigation.illustrativeRadiusKm)
         } else if !small,let r=b.radius,r>0.1 {
-            target=72*149597870.7/r
+            target=MapBodyPresentation.approachScale(radiusKm:r)
         } else if let m=model,let p=m.positions[b.id],let host=b.parent.flatMap({m.positions[$0]}),norm(p-host)>1e-12 {
             // Spacecraft and telescopes: frame the craft together with the body it belongs to.
             target=80/norm(p-host)
@@ -1016,6 +1010,7 @@ struct SolarMap: View {
         let depth:Double
         let isMarker:Bool
         var guideOpacity:Double
+        var projectedRadius:Double=0
     }
 
     private func visibleObjects(projection:MapProjection,positions:[String:Vector],
@@ -1055,18 +1050,22 @@ struct SolarMap: View {
             guard at.x.isFinite,at.y.isFinite,at.x+extent>=0,at.y+extent>=0,
                   at.x-extent<=size.x,at.y-extent<=size.y else {return nil}
             return MapItem(body:b,point:CGPoint(x:at.x,y:at.y),radius:CGFloat(radius),
-                           depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail)
+                           depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail,projectedRadius:physical)
         }
         func addNeighbor(_ star:NearbyMapStars.Star,opacity:Double,priority:Bool) {
             let p=star.position
             let pt=projection.point(p)
-            guard pt.x>=0,pt.y>=0,pt.x<=size.x,pt.y<=size.y else{return}
-            // The catalogue already culls by the on-screen world-cell query.
-            // Do not fade a visible star because its line-of-sight depth is large.
+            let projected=CatalogStarNavigation.mapRadius(scale:zoom,selected:priority)
+            let radius=min(1e8,max(priority ? 3.8:1.65,projected))
+            let extent=radius*1.5
+            guard pt.x.isFinite,pt.y.isFinite,pt.x>=(-extent),pt.y>=(-extent),
+                  pt.x<=size.x+extent,pt.y<=size.y+extent else{return}
+            // Spatial LOD is still batched; only the selected/followed stars can become disks.
             let visibility=priority ? 1 : opacity*0.68
             guard visibility>0 else{return}
-            visible.append(.init(body:star.body,point:.init(x:pt.x,y:pt.y),radius:priority ? 3.8:1.65,
-                                 depth:projection.depth(p),isMarker:true,guideOpacity:visibility))
+            visible.append(.init(body:star.body,point:.init(x:pt.x,y:pt.y),radius:CGFloat(radius),
+                                 depth:projection.depth(p),isMarker:projected<1.2,guideOpacity:visibility,
+                                 projectedRadius:projected))
         }
         if let star=model.neighbor(selectedID) {addNeighbor(star,opacity:1,priority:true)}
         if focusID != selectedID,let star=model.neighbor(focusID) {addNeighbor(star,opacity:1,priority:true)}
@@ -1126,8 +1125,11 @@ struct SolarMap: View {
             let guideOpacity=Float(item.guideOpacity)
             let color=BodyColor.rgb(b.color) ?? SIMD3<Float>(repeating:0.7)
             let focused=b.id==selectedID || b.id==focusID
-            let angularRadius=(b.radius ?? 0)/149597870.7*projection.scale
-            if b.mode=="nearby" {
+            let angularRadius=item.projectedRadius
+            let resolvedPlanetLike=["planet","dwarf","exo","moon","comet","asteroid"].contains(b.category)
+                && b.id != "sun"
+            let dotMix=resolvedPlanetLike ? MapBodyPresentation.dotOpacity(projectedRadius:angularRadius) : 0
+            if b.mode=="nearby",dot {
                 priorityMarkers.append(.skyDot(item.point,SIMD4(color,guideOpacity),Float(item.radius)))
             } else if b.category=="star",b.pulsarPeriod==nil,angularRadius<0.9 {
                 // Subpixel stars do not need a separate surface/glare draw.
@@ -1138,9 +1140,8 @@ struct SolarMap: View {
                     markers.append(.glow(item.point,1.4,SIMD4(tint,min(0.6,guideOpacity*0.30*Float(tuning.value(.glow)))),spread))
                 }
                 markers.append(.skyDot(item.point,SIMD4(tint,guideOpacity),Float(max(1.3,item.radius))))
-            } else if !focused, ["planet","dwarf","exo"].contains(b.category),b.id != "sun",angularRadius<0.75 {
-                // Keep tiny planets visible without a shaded subpixel surface.
-                markers.append(.dot(item.point,SIMD4(color,guideOpacity),Float(max(1.5,item.radius))))
+            } else if dotMix>=1 {
+                markers.append(.dot(item.point,SIMD4(color,guideOpacity),1.65))
             } else if dot {
                 let focused=b.id==selectedID || b.id==focusID
                 let tint=focused ? color : color*0.45+SIMD3<Float>(repeating:0.35)
@@ -1153,19 +1154,23 @@ struct SolarMap: View {
                     if focused {priorityMarkers.append(marker)} else {markers.append(marker)}
                 }
             } else {
-                surfaces.append(MapSurface(id:b.id,point:item.point,radius:item.radius,depth:item.depth,
+                let drawRadius=resolvedPlanetLike ? CGFloat(max(1.15,angularRadius)):item.radius
+                surfaces.append(MapSurface(id:b.id,point:item.point,radius:drawRadius,depth:item.depth,
                                            input:model.mapSurface(for:b,day:sample.day,positions:positions,
-                                                                   detail:item.radius>=8),color:color))
+                                                                   detail:drawRadius>=8),color:color))
+                if dotMix>0 {
+                    markers.append(.dot(item.point,SIMD4(color,Float(dotMix)*guideOpacity),1.65))
+                }
             }
             let guide=min(1,MapMarkerStyle.planetGuideOpacity(category:b.category,id:b.id,radius:Double(item.radius))
                             * tuning.value(.planetGuide))*item.guideOpacity
-            if guide>0,b.id != selectedID {
+            if guide>0 {
                 let tint=color*0.55+SIMD3<Float>(repeating:0.45)
                 // A UI-only light under the planet, not an atmospheric or ring model.
                 priorityMarkers.append(.glow(item.point,max(3,item.radius),
                                              SIMD4(tint,Float(guide)*0.48),8))
             }
-            if b.id==selectedID,guideOpacity>0,Double(item.radius)<max(projection.size.x,projection.size.y) {
+            if b.id==selectedID,guideOpacity>0,angularRadius<1.15,!resolvedPlanetLike {
                 let radius=max(2.5,item.radius)
                 let spread=Float(max(9,min(22,radius*0.16)))
                 let tint=color*0.35+SIMD3<Float>(repeating:0.65)
@@ -1197,12 +1202,13 @@ struct BodyDetails: View {
     @ObservedObject var model: SolarModel
     @Environment(\.dismiss) private var dismiss
     private var canOrbitPreview: Bool {
-        ["planet","dwarf","moon","exo","comet"].contains(object.category)
+        ["planet","dwarf","moon","exo","comet","star"].contains(object.category)
     }
     private var surfaceColor: SIMD3<Float> {
         BodyColor.rgb(object.color) ?? SIMD3(repeating:0.7)
     }
     private var surfaceDisclosure: String {
+        if object.mode=="nearby" {return "nearby.surfaceModel"}
         if object.pulsarPeriod != nil {
             return object.pulsarRadio == true
                 ? "Измеренный радиопериод. Геометрия лучей и голубое свечение условны."
@@ -1238,7 +1244,8 @@ struct BodyDetails: View {
                             Text("v3101.disclosure")
                         }.font(.caption).foregroundStyle(.secondary)
                     }
-                } else if BodySurfacePreview.supports(object) {
+                }
+                if BodySurfacePreview.supports(object) {
                     let surface=model.surface(for:object)
                     Section("card.appearance") {
                         BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,

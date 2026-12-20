@@ -302,7 +302,8 @@ struct MapMetalView: UIViewRepresentable {
                     extraLight0:geometry.extraLight0,extraTint0:geometry.extraTint0,
                     extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
                     planetshine:geometry.planetshine,
-                    display:SIMD4(s.id == "io" ? 0.065 : 0,0,0,0),signature:s.input.signature)
+                    display:SIMD4(MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io"),0,0,0),
+                    signature:s.input.signature)
                 encoder.setScissorRect(MTLScissorRect(x:x0,y:y0,width:x1-x0,height:y1-y0))
                 encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)
                 if usesEDR {

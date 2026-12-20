@@ -100,16 +100,34 @@ struct MapPointZoom {
 }
 
 enum CatalogStarNavigation {
-    /// A CNS5 record supplies a position, not a stellar disk radius. Zoom to
-    /// a neighbourhood around its marker without zooming out from a closer view.
-    static func approachScale(current:Double)->Double {
-        let safe=current.isFinite && current>0 ? current:0.00045
-        return max(safe,0.0012,min(0.02,safe*1.45))
+    /// A common visual radius used only for unresolved CNS5 previews, never
+    /// written to the catalogue or used as a measured physical parameter.
+    static let illustrativeRadiusKm=696_340.0
+
+    static func mapRadius(scale:Double,selected:Bool)->Double {
+        selected ? illustrativeRadiusKm/149_597_870.7*scale : 0
     }
 
     /// Visible stellar dots are selectable even if their caption was culled.
     static func canTapStar(guideOpacity:Double, radius:Double, isCatalog:Bool)->Bool {
         guideOpacity>=0.025 || (!isCatalog && radius>=5)
+    }
+}
+
+enum MapBodyPresentation {
+    static func approachScale(radiusKm:Double)->Double {
+        72*149_597_870.7/radiusKm
+    }
+
+    /// The same map scale controls depiction whether or not the object is selected.
+    static func dotOpacity(projectedRadius:Double)->Double {
+        let t=max(0,min(1,(projectedRadius-1.15)/2.65))
+        return 1-t*t*(3-2*t)
+    }
+
+    /// Display only, leaving the terminator and the underlying shadow solution intact.
+    static func nightFloor(isComet:Bool,isIo:Bool)->Float {
+        isIo ? 0.065 : isComet ? 0.24 : 0.105
     }
 }
 

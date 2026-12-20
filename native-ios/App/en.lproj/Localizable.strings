@@ -1009,3 +1009,4 @@
 "custom.theme.light" = "Light";
 "custom.theme.system" = "System";
 "custom.theme.hint" = "Changes the interface. The space map, models, and simulations keep their own backgrounds.";
+"nearby.surfaceModel" = "Procedural model. Position is from CNS5; size and surface details are illustrative. Color follows the catalogue when available.";

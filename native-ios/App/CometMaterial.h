@@ -12,7 +12,7 @@ static float aphCometFront(float3 o,float3 ray,float3 c,float3 size) {
 }
 
 static float3 aphCometDust(float3 dir,float footprint,float seed,float deposits,
-                            float3 normal,float3 light,float4 sig) {
+                            float3 normal,float3 light,float4 sig,float nightFloor) {
     float3 s=dir+seed*float3(6.21f,11.63f,8.79f);
     float coarse=aphResolvedNoise(s,5.4f,footprint);
     float3 layers=s+float3(.8f*coarse,.37f*coarse,-.46f*coarse);
@@ -44,13 +44,16 @@ static float3 aphCometDust(float3 dir,float footprint,float seed,float deposits,
     }
     float illumination=max(0.0f,dot(normal,light));
     float headlight=.55f+.45f*illumination;
-    return albedo*(.082f+.918f*illumination*headlight);
+    float lightLevel=illumination*headlight;
+    // Readable charcoal on screen without inventing sunlight on the night side.
+    float3 darkTint=sqrt(max(albedo,float3(0.0f)))*max(.12f,nightFloor)*.84f;
+    return mix(darkTint,albedo,lightLevel);
 }
 
 // Returns an opacity mask in .a; the caller handles transparent map pixels.
 // Optical colors are display choices, not measured photometry.
 static float4 aphCometSurface(float2 q,float radius,float3 pole,float spin,
-                               float3 sunlight,float4 pr,float4 tr,float4 sig) {
+                               float3 sunlight,float4 pr,float4 tr,float4 sig,float nightFloor) {
     float b=length(q);
     if(b>1.5f) return float4(0.0f);
     float3 ref=abs(pole.z)>.99f?float3(0,1,0):float3(0,0,1);
@@ -82,7 +85,7 @@ static float4 aphCometSurface(float2 q,float radius,float3 pole,float spin,
             return float4(float3(.88f,.80f,.73f)*phase,1.0f);
         }
         return float4(aphCometDust(normalize(local/size),min(.5f,1.25f/radius),
-                                  pr.y,tr.z,n,l,sig),1.0f);
+                                  pr.y,tr.z,n,l,sig,nightFloor),1.0f);
     }
     // Compact inner coma, subtly biased away from the Sun. Do not present
     // this as a model of a particular observed dust or ion tail.

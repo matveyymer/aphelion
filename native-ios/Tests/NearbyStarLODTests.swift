@@ -47,10 +47,23 @@ final class NearbyStarLODTests:XCTestCase {
     func testCatalogMarkerTapApproachAndSelectedLabel() {
         XCTAssertTrue(CatalogStarNavigation.canTapStar(guideOpacity:0.06,radius:1.65,isCatalog:true))
         XCTAssertFalse(CatalogStarNavigation.canTapStar(guideOpacity:0,radius:1.65,isCatalog:true))
-        XCTAssertGreaterThan(CatalogStarNavigation.approachScale(current:0.005),0.005)
-        XCTAssertEqual(CatalogStarNavigation.approachScale(current:5),5)
+        let landing=MapBodyPresentation.approachScale(radiusKm:CatalogStarNavigation.illustrativeRadiusKm)
+        XCTAssertEqual(CatalogStarNavigation.mapRadius(scale:landing,selected:true),72,accuracy:1e-9)
+        XCTAssertEqual(CatalogStarNavigation.mapRadius(scale:landing,selected:false),0)
+        XCTAssertLessThan(CatalogStarNavigation.mapRadius(scale:0.001,selected:true),0.01)
         XCTAssertNil(MapLabelPlacement.verticalCenter(bodyY:400,radius:600,viewportHeight:800))
         XCTAssertEqual(MapLabelPlacement.verticalCenter(bodyY:400,radius:600,viewportHeight:800,priority:true),688)
+    }
+
+    func testMapBodyTransitionsAndDarkSideRemainLegible() {
+        XCTAssertEqual(MapBodyPresentation.dotOpacity(projectedRadius:0.5),1)
+        XCTAssertEqual(MapBodyPresentation.dotOpacity(projectedRadius:5),0)
+        let between=MapBodyPresentation.dotOpacity(projectedRadius:2.5)
+        XCTAssertGreaterThan(between,0)
+        XCTAssertLessThan(between,1)
+        XCTAssertGreaterThan(MapBodyPresentation.nightFloor(isComet:true,isIo:false),
+                             MapBodyPresentation.nightFloor(isComet:false,isIo:false))
+        XCTAssertEqual(MapBodyPresentation.nightFloor(isComet:false,isIo:true),0.065)
     }
 
     func testCloseZoomSkipsBackgroundWorkAndSideViewFindsStar() {

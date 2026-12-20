@@ -248,7 +248,10 @@ struct BodyMetalView: UIViewRepresentable {
                              sourceTint:SIMD4(input.sourceTint,pulse.map { Float($0.phase.y) } ?? input.appearanceStyle),
                              extraLight0:geometry.extraLight0,extraTint0:geometry.extraTint0,
                              extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
-                             planetshine:geometry.planetshine,display:SIMD4(0,previewScale,transparentBackground ? 1:0,0),signature:input.signature)
+                             planetshine:geometry.planetshine,
+                             display:SIMD4(MapBodyPresentation.nightFloor(isComet:input.procedural.x==ProceduralAppearance.Kind.comet.rawValue,
+                                                                          isIo:id=="io"),previewScale,transparentBackground ? 1:0,0),
+                             signature:input.signature)
             encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)
             encoder.setFragmentTexture(tx,index:0)
