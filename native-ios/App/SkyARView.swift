@@ -536,14 +536,13 @@ import simd
         let sunHeight=sky.positions["sun"].flatMap {horizontal.direction(to:$0,fromEarth:earth)}?.y ?? 0
         let night=sunHeight < -0.104528 // Sun below civil twilight.
         let ordered=SkyARFrame.targetIDs(night:night,magnitudeLimit:magnitudeLimit)
-        let bodies=Dictionary(uniqueKeysWithValues:model.objects.map{($0.id,$0)})
         let language=locale.language.languageCode?.identifier ?? "ru"
         let bundle=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
         var targets:[SkyLabelTarget]=[]
         var points:[CGPoint]=[]
         let zoom=self.zoom
         for id in ordered {
-            guard targets.count<10,let body=bodies[id],let position=sky.positions[id],
+            guard targets.count<10,let body=model.body(id),let position=sky.positions[id],
                   let expected=horizontal.direction(to:position,fromEarth:earth),expected.y>0 else {continue}
             let d=alignment?.apply(expected) ?? expected
             guard dot(d,back)<0 else{continue}
@@ -609,14 +608,13 @@ import simd
                                       altitudeMeters:observer.verticalAccuracy>=0 ? observer.altitude:0,utc:utc)
             let sunHeight=sky.positions["sun"].flatMap{horizontal.direction(to:$0,fromEarth:earth)}?.y ?? 0
             let ids=SkyARFrame.targetIDs(night:sunHeight < -0.104528,magnitudeLimit:magnitudeLimit)
-            let bodies=Dictionary(uniqueKeysWithValues:model.objects.map{($0.id,$0)})
             let language=locale.language.languageCode?.identifier ?? "ru"
             let bundle=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
             ScrollView {
                 VStack(alignment:.leading,spacing:10) {
                     Text("skyAR.directionHint").font(.footnote).foregroundStyle(mutedInk)
                     ForEach(ids,id:\.self) { id in
-                        if let body=bodies[id],let position=sky.positions[id],
+                        if let body=model.body(id),let position=sky.positions[id],
                            let ray=horizontal.direction(to:position,fromEarth:earth),ray.y>0 {
                             let azimuth=(atan2(ray.x,-ray.z)*180/Double.pi+360).truncatingRemainder(dividingBy:360)
                             let altitude=asin(min(1,max(-1,ray.y)))*180/Double.pi

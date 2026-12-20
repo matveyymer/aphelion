@@ -63,7 +63,7 @@ struct Universe {
     }
 
     static func create(catalog: Catalog, ephemeris: Ephemeris?, lunar: LunarEphemeris?, craft: SpacecraftEphemeris?, day: Double, evidence: BodyEvidence? = nil) throws -> Self {
-        let lookup = Dictionary(uniqueKeysWithValues:catalog.objects.map { ($0.id,$0) })
+        let lookup = catalog.byID
         let dynamics=evidence.map { EvidenceDynamics(evidence:$0) }
         let exoplanets=Dictionary(grouping:catalog.objects.filter{$0.category == "exo" && $0.parent != nil},by:{$0.parent!})
         func memberGM(_ b: Catalog.Body) -> Double {
@@ -281,7 +281,7 @@ struct Universe {
         // as a measured binary orbit or add a duplicate coarse stellar field.
         for b in catalog.objects where b.mode=="companion" {
             guard let primary=b.who,let origin=out[primary],
-                  let rawPrimary=vector(catalog.objects.first(where:{$0.id==primary})?.position),
+                  let rawPrimary=vector(catalog.byID[primary]?.position),
                   let rawCompanion=vector(b.position) else{continue}
             out[b.id]=origin+(rawCompanion-rawPrimary)
             velocities[b.id]=velocities[primary] ?? .zero
@@ -352,8 +352,8 @@ struct Universe {
             }
             subsystems[i] = s
         }
-        if let anchor=vector(catalog.objects.first(where:{$0.id==V3101Binary.primary})?.position),
-           catalog.objects.contains(where:{$0.id==V3101Binary.donor}) {
+        if let anchor=vector(catalog.byID[V3101Binary.primary]?.position),
+           catalog.byID[V3101Binary.donor] != nil {
             let (primary,donor)=V3101Binary.components(anchor:anchor,day:target)
             out[V3101Binary.primary]=primary.position;velocities[V3101Binary.primary]=primary.velocity
             out[V3101Binary.donor]=donor.position;velocities[V3101Binary.donor]=donor.velocity
@@ -414,7 +414,7 @@ struct Universe {
         }
         // These entries are isolated bodies; other top-level masses can be system totals.
         if let index = solarIDs.firstIndex(of: id),
-           id == "ceres" || catalog.objects.first(where: { $0.id == id })?.category == "comet" {
+           id == "ceres" || catalog.byID[id]?.category == "comet" {
             return BodyOrbitSetup(circular: nil, gmKm3S2: solar.gm[index]/Gravity.scale, minimumMass: false)
         }
         return nil
@@ -424,8 +424,8 @@ struct Universe {
         if let track=craft?.tracks[id],track.position(at:day) != nil {
             return (track.source ?? "JPL Horizons")+" · интерполяция"
         }
-        if let h=halos[id] {
-            _=h;return "Гало-орбита L1/L2 · N-body"
+        if halos[id] != nil {
+            return "Гало-орбита L1/L2 · N-body"
         }
         if solarIDs.contains(id) {
             if let i=solarIDs.firstIndex(of:id),solar.gm[i]==0 {return "Солнечная система · пробное тело N-body"}
@@ -443,7 +443,7 @@ struct Universe {
             if s.engine.gm[i+1]==0 {return "Локальная система · пробное тело N-body"}
             return "Локальная система · N-body"
         }
-        switch catalog.objects.first(where:{$0.id == id})?.mode {
+        switch catalog.byID[id]?.mode {
         case "lag": return "Приближённая орбита L1/L2"
         case "track": return "Вне интервала встроенной траектории"
         case "companion": return "Двойная звезда · проекция разделения"

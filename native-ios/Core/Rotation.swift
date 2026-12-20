@@ -30,7 +30,7 @@ struct RotationModel {
 
     mutating func update(_ universe: Universe) {
         let day = universe.day
-        let lookup = Dictionary(uniqueKeysWithValues:universe.catalog.objects.map { ($0.id,$0) })
+        let lookup = universe.catalog.byID
         let dt = max(0,day-(previousDay ?? day))
         if previousDay == nil || day < previousDay! {
             axes = [:]; mercuryNormal = nil; moonNormal = nil
@@ -98,7 +98,7 @@ struct RotationModel {
 
 enum Illumination {
     static func source(for id: String, catalog: Catalog) -> String {
-        let lookup = Dictionary(uniqueKeysWithValues:catalog.objects.map { ($0.id,$0) })
+        let lookup = catalog.byID
         var parent = lookup[id]?.parent
         for _ in 0..<6 {
             guard let key = parent,let object = lookup[key] else { break }

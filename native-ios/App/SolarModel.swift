@@ -4,14 +4,14 @@ import Combine
 
 @MainActor final class SolarModel: ObservableObject {
     @Published private(set) var objects: [Catalog.Body] = []
-    @Published private(set) var searchObjects:[Catalog.Body]=[]
+    private(set) var searchIndex=CatalogSearchIndex(objects:[])
     private var nearby=NearbyMapStars(nil)
     func neighbors(in p:MapProjection)->[(NearbyMapStars.Star,Double)] {
         nearby.index.sample(for:p).map { (nearby.records[$0.id],$0.opacity) }
     }
     func neighbor(_ id:String)->NearbyMapStars.Star? {nearby.byID[id]}
     func body(_ id:String)->Catalog.Body? {
-        nearby.byID[id]?.body ?? objects.first{$0.id==id}
+        nearby.byID[id]?.body ?? engine?.catalog.byID[id]
     }
     func position(_ id:String)->Vector? {nearby.byID[id]?.position ?? positions[id]}
     func mapPositions(_ positions:[String:Vector],including ids:[String])->[String:Vector] {
@@ -76,6 +76,7 @@ import Combine
     var viewingEvent:Bool {preEventRate != nil}
     private var engine: Universe?
     private var generation = 0
+    private var surfacePhases:[String:Double]=[:]
     private var surfaceCache:[String:SurfaceInput]=[:]
     private var tickTask: Task<Void,Never>?
     private var rotation = RotationModel()
@@ -149,8 +150,14 @@ import Combine
     private func install(_ universe: Universe, at initialDate: Date) {
         engine=universe
         objects=universe.catalog.objects
+        surfacePhases=Dictionary(uniqueKeysWithValues:objects.enumerated().map { index,object in
+            (object.id,Self.surfacePhase(at:index))
+        })
         nearby=NearbyMapStars.bundled
-        searchObjects=objects+nearby.records.map(\.body)
+        let english=Bundle.main.path(forResource:"en",ofType:"lproj").flatMap(Bundle.init(path:))
+        searchIndex=CatalogSearchIndex(objects:objects,englishName:{ key in
+            english?.localizedString(forKey:key,value:key,table:nil) ?? key
+        },evidence:BodyEvidence.bundled,neighbors:nearby.searchIndex)
         trackOnlyIDs=Set(objects.filter{$0.mode=="track"}.map(\.id))
         epochDate=initialDate;epochDay=universe.day
         playback=MapPlayback(initial:universe.mapSample(),wall:CACurrentMediaTime())
@@ -178,7 +185,7 @@ import Combine
             if let state=track.resolvedState(at:sample.day,host:host) { bodies[id]=state }
             else if trackOnlyIDs.contains(id) { bodies.removeValue(forKey:id) }
         }
-        if let anchor=engine?.catalog.objects.first(where:{$0.id==V3101Binary.primary})?.position,
+        if let anchor=engine?.catalog.byID[V3101Binary.primary]?.position,
            let origin=vector(anchor) {
             let (wd,donor)=V3101Binary.components(anchor:origin,day:sample.day)
             bodies[V3101Binary.primary]=wd;bodies[V3101Binary.donor]=donor
@@ -264,6 +271,10 @@ import Combine
         }
     }
 
+    private static func surfacePhase(at index:Int)->Double {
+        (Double(index+1)*2.399963).truncatingRemainder(dividingBy:6.2832)
+    }
+
     private func renderRotationDays(for object: Catalog.Body) -> Double? {
         BodyEvidence.bundled?.bodies[object.id]?.renderingValue(.rotationDays)
             ?? (CartographicFrame.unknownLegacySpin.contains(object.id) ? nil : object.rotation)
@@ -293,13 +304,12 @@ import Combine
         let source = u.positions[sourceID].flatMap { p in
             u.positions[object.id].flatMap { RotationModel.unit(p-$0) }
         } ?? Vector(1,0,0)
-        let host = object.category == "exo" ? u.catalog.objects.first(where:{$0.id == sourceID}):nil
+        let host = object.category == "exo" ? u.catalog.byID[sourceID]:nil
         let objectEvidence = BodyEvidence.bundled?.bodies[object.id]
         let hostEvidence = BodyEvidence.bundled?.bodies[sourceID]
         let profile = ProceduralAppearance.make(for:object,fallback:BodyColor.rgb(object.color) ?? SIMD3(repeating:0.7),
                                                 evidence:objectEvidence)
-        let index = u.catalog.objects.firstIndex(where:{$0.id == object.id}) ?? 0
-        let phase = (Double(index+1)*2.399963).truncatingRemainder(dividingBy:6.2832)
+        let phase=surfacePhases[object.id] ?? Self.surfacePhase(at:0)
         let renderPeriod=renderRotationDays(for:object)
         let spin = renderPeriod.flatMap { $0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*u.day/$0) } ?? 0
         let prime=frame?.prime ?? CartographicFrame.referenceMeridian(axis:axis,angle:spin+phase)
@@ -329,8 +339,7 @@ import Combine
         if object.category=="nebula" {return input}
         guard let u=engine else{return input}
         let evidence=BodyEvidence.bundled
-        let phaseIndex=u.catalog.objects.firstIndex(where:{$0.id == object.id}) ?? 0
-        let phase=(Double(phaseIndex+1)*2.399963).truncatingRemainder(dividingBy:6.2832)
+        let phase=surfacePhases[object.id] ?? Self.surfacePhase(at:0)
         let renderPeriod=renderRotationDays(for:object)
         let spin=renderPeriod.flatMap{$0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*day/$0)} ?? 0
         let frame=CartographicFrame.frame(for:object.id,day:day)
@@ -419,7 +428,8 @@ import Combine
     }
 
     func distance(_ id: String, from origin: String = "sun") -> Double? {
-        guard let a = positions[id],let b = positions[origin] else { return nil }
+        let snapshot=mapPositions(positions,including:[id,origin])
+        guard let a=snapshot[id],let b=snapshot[origin] else {return nil}
         return norm(a-b)
     }
 }

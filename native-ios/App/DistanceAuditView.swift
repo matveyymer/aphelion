@@ -100,7 +100,7 @@ struct DistanceAuditView:View {
 
     private func pairName(_ row:DistanceAuditRecord.Row)->String {
         func name(_ id:String)->String {
-            guard let body=model.objects.first(where:{$0.id==id}) else{return id}
+            guard let body=model.body(id) else{return id}
             return body.name
         }
         return name(row.origin)+" · "+name(row.target)

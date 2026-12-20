@@ -86,11 +86,11 @@ enum SurfaceGeometry {
         let sourceID=Illumination.source(for:id,catalog:catalog)
         guard let system=multipleSystems.first(where:{$0.contains(sourceID)}),id != sourceID,
               let p=positions[id],let primary=positions[sourceID],
-              let r0=catalog.objects.first(where:{$0.id==sourceID})?.radius,
+              let r0=catalog.byID[sourceID]?.radius,
               let t0=evidence?.bodies[sourceID]?.renderingValue(.temperatureK,allowEstimate:true) else{return []}
         let d0=norm(primary-p)
         return system.filter{$0 != sourceID && $0 != id}.compactMap { key in
-            guard let body=catalog.objects.first(where:{$0.id==key}),let radius=body.radius,
+            guard let body=catalog.byID[key],let radius=body.radius,
                   let pos=positions[key],let direction=RotationModel.unit(pos-p),
                   let temperature=evidence?.bodies[key]?.renderingValue(.temperatureK,allowEstimate:true),
                   let ratio=relativeFlux(radius:radius,temperature:temperature,distance:norm(pos-p),
@@ -150,7 +150,7 @@ enum SurfaceGeometry {
     }
 
     static func lighting(for id:String,catalog:Catalog,positions:[String:Vector],evidence:BodyEvidence?=nil)->Lighting {
-        let lookup=Dictionary(uniqueKeysWithValues:catalog.objects.map{($0.id,$0)})
+        let lookup=catalog.byID
         let sourceID=Illumination.source(for:id,catalog:catalog)
         guard id != sourceID,let p=positions[id],let body=lookup[id],let r=body.radius,r>0,
               let s=positions[sourceID],let sr=lookup[sourceID]?.radius,sr>0 else {return Lighting()}

@@ -88,19 +88,41 @@ struct Catalog: Decodable {
     let j2: [String:[Double]]
     let referenceDay: Double
 
-    static func load(_ url: URL) throws -> Self {
-        let c = try JSONDecoder().decode(Self.self,from:Data(contentsOf:url))
-        guard Set(c.objects.map(\.id)).count == c.objects.count,
-              !c.objects.isEmpty else { throw PhysicsError.invalidState }
-        let byID=Dictionary(uniqueKeysWithValues:c.objects.map { ($0.id,$0) })
-        for b in c.objects {
+    /// Construct once during decoding. Lighting, rotation, AR and the live map
+    /// all share this immutable index while the original order stays intact.
+    let byID: [String:Body]
+
+    private enum CodingKeys: String, CodingKey {
+        case objects, starMotion, barycentre, poles, j2, referenceDay
+    }
+
+    init(from decoder: Decoder) throws {
+        let data=try decoder.container(keyedBy:CodingKeys.self)
+        objects=try data.decode([Body].self,forKey:.objects)
+        starMotion=try data.decode([String:[Double]].self,forKey:.starMotion)
+        barycentre=try data.decode([Double].self,forKey:.barycentre)
+        poles=try data.decode([String:Basis].self,forKey:.poles)
+        j2=try data.decode([String:[Double]].self,forKey:.j2)
+        referenceDay=try data.decode(Double.self,forKey:.referenceDay)
+        guard !objects.isEmpty else {throw PhysicsError.invalidState}
+        var index=[String:Body](minimumCapacity:objects.count)
+        for body in objects {
+            guard !body.id.isEmpty,index.updateValue(body,forKey:body.id)==nil else {
+                throw PhysicsError.invalidState
+            }
+        }
+        byID=index
+        for b in objects {
             if let host=b.parent,byID[host] == nil {throw PhysicsError.invalidState}
             if b.mode=="companion" {
                 guard let id=b.who,let host=byID[id],host.category=="star",host.mode=="static",
                       vector(b.position) != nil,vector(host.position) != nil else{throw PhysicsError.invalidState}
             }
         }
-        return c
+    }
+
+    static func load(_ url: URL) throws -> Self {
+        try JSONDecoder().decode(Self.self,from:Data(contentsOf:url))
     }
 }
 

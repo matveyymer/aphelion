@@ -7,6 +7,7 @@ struct NearbyMapStars {
     }
     let records:[Star]
     let index:NearbyStarLOD
+    let searchIndex:CatalogSearchIndex
     let byID:[String:Star]
 
     init(_ catalog:NearbyStarCatalog?) {
@@ -21,6 +22,7 @@ struct NearbyMapStars {
             return Star(body:body,position:p)
         }
         byID=Dictionary(uniqueKeysWithValues:records.map { ($0.body.id,$0) })
+        searchIndex=CatalogSearchIndex(objects:records.map(\.body))
         index=NearbyStarLOD(positions:records.map(\.position))
     }
     static let bundled=Self(NearbyStarCatalog.bundled)

@@ -104,7 +104,7 @@ struct RootView: View {
         .sheet(item:$mapSheet) { sheet in
             switch sheet {
             case .search:
-                CatalogSearchSheet(objects:model.searchObjects) { body in
+                CatalogSearchSheet(index:model.searchIndex) { body in
                     NativeHaptics.selection()
                     hideUI=false
                     if body.mode=="track",model.positions[body.id]==nil {
@@ -217,7 +217,7 @@ struct RootView: View {
 
     private func openEvent(_ event:AstronomicalEvent) {
         guard model.jump(to:event.date,holdAtEvent:true,afterInstall:{
-            guard let body=model.objects.first(where:{$0.id==event.targetID}) else{return}
+            guard let body=model.body(event.targetID) else{return}
             camera.show(event,body:body,positions:model.positions)
         },onFailure:{eventJumpFailed=true}) else{return}
         NativeHaptics.selection()
@@ -225,7 +225,7 @@ struct RootView: View {
     }
 
     private func openPendingBody() {
-        guard let id=pendingBodyLink, let body=model.objects.first(where:{$0.id==id}) else { return }
+        guard let id=pendingBodyLink, let body=model.body(id) else { return }
         pendingBodyLink=nil
         camera.fly(to:body)
     }
