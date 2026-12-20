@@ -121,7 +121,6 @@ import simd
     var body: some View {
         NavigationStack {
             SkyARView(model:model,directionOnly:$directionOnly,showARControls:$showControls)
-                .ignoresSafeArea(.container,edges:.all)
                 .navigationTitle("skyAR.title")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -194,49 +193,21 @@ import simd
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Color.black
-                if !directionOnly {
-                    SkyARCameraFeed(session:camera)
-                        .scaleEffect(CGFloat(zoom.factor))
-                        .allowsHitTesting(false)
-                    Color.black.opacity(SkyARAppearance.clampedDimming(cameraDimming))
-                        .allowsHitTesting(false).accessibilityHidden(true)
+        GeometryReader { chrome in
+            let showZoom=camera.status == .cameraReady && !directionOnly && focus == nil && alignTarget == nil
+            let lowerMargin=max(130,chrome.safeAreaInsets.bottom+(showZoom ? 70:18))
+            // Only the camera scene extends under the system bars. The menu
+            // uses the tab's safe area, independently of full-screen projection.
+            ZStack(alignment:.bottomTrailing) {
+                cameraScene(lowerMargin:lowerMargin)
+                    .ignoresSafeArea(.container,edges:.all)
+                if showZoom {
+                    zoomMenu
+                        .padding(.trailing,16)
+                        .padding(.bottom,12)
                 }
-                if camera.status == .cameraReady {
-                    if directionOnly {
-                        TimelineView(.periodic(from:.now,by:15)) { timeline in
-                            directions(utc:timeline.date,size:proxy.size)
-                        }
-                        .opacity(focus == nil ? 1:0)
-                        .allowsHitTesting(focus == nil)
-                    } else {
-                        TimelineView(.animation(minimumInterval:1.0/30,paused:phase != .active || focus != nil)) { timeline in
-                            let skyFrame=render(size:proxy.size,utc:timeline.date)
-                            skyOverlay(skyFrame,size:proxy.size)
-                                .opacity(focus == nil ? 1:0)
-                                .allowsHitTesting(focus == nil)
-                        }
-                    }
-                    if !directionOnly && focus == nil && alignTarget == nil {
-                        zoomMenu
-                            .position(x:proxy.size.width-55,y:max(0,proxy.size.height-102))
-                    }
-                    if let focus {
-                        SkyARFocusPane(target:focus,size:proxy.size,canAlign:!directionOnly,nightInterface:nightInterface,onBack:{self.focus=nil},
-                                       onDetails:{details=focus.body},onAlign:{
-                            alignTarget=focus
-                            alignmentFailed=false
-                            self.focus=nil
-                        })
-                        .id(focus.body.id)
-                        .zIndex(2)
-                    }
-                } else {
-                    permissionMessage
-                }
-            }.clipped()
+            }
+            .frame(maxWidth:.infinity,maxHeight:.infinity)
         }
         .sheet(item:$details) { body in BodyDetails(object:body,model:model) }
         .sheet(isPresented:$showARControls) {
@@ -282,6 +253,49 @@ import simd
         .onDisappear {camera.stop()}
     }
 
+    private func cameraScene(lowerMargin:CGFloat)->some View {
+        GeometryReader { proxy in
+            ZStack {
+                Color.black
+                if !directionOnly {
+                    SkyARCameraFeed(session:camera)
+                        .scaleEffect(CGFloat(zoom.factor))
+                        .allowsHitTesting(false)
+                    Color.black.opacity(SkyARAppearance.clampedDimming(cameraDimming))
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+                if camera.status == .cameraReady {
+                    if directionOnly {
+                        TimelineView(.periodic(from:.now,by:15)) { timeline in
+                            directions(utc:timeline.date,size:proxy.size)
+                        }
+                        .opacity(focus == nil ? 1:0)
+                        .allowsHitTesting(focus == nil)
+                    } else {
+                        TimelineView(.animation(minimumInterval:1.0/30,paused:phase != .active || focus != nil)) { timeline in
+                            let skyFrame=render(size:proxy.size,utc:timeline.date)
+                            skyOverlay(skyFrame,size:proxy.size,lowerMargin:lowerMargin)
+                                .opacity(focus == nil ? 1:0)
+                                .allowsHitTesting(focus == nil)
+                        }
+                    }
+                    if let focus {
+                        SkyARFocusPane(target:focus,size:proxy.size,canAlign:!directionOnly,nightInterface:nightInterface,onBack:{self.focus=nil},
+                                       onDetails:{details=focus.body},onAlign:{
+                            alignTarget=focus
+                            alignmentFailed=false
+                            self.focus=nil
+                        })
+                        .id(focus.body.id)
+                        .zIndex(2)
+                    }
+                } else {
+                    permissionMessage
+                }
+            }.clipped()
+        }
+    }
+
     private var zoomMenu:some View {
         Menu {
             ForEach(SkyARZoom.presets,id:\.self) { factor in
@@ -295,11 +309,13 @@ import simd
         } label: {
             Label(zoomTitle(zoom.factor),systemImage:"magnifyingglass")
                 .font(.footnote.weight(.semibold)).monospacedDigit()
-                .foregroundStyle(ink)
-                .padding(.horizontal,11)
-                .frame(height:44)
-                .background(.black.opacity(0.68),in:Capsule())
+                .foregroundStyle(nightInterface ? SkyARAppearance.red : .primary)
+                .padding(.horizontal,13)
+                .frame(minHeight:44)
         }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .modifier(SkyARZoomGlass())
         .accessibilityLabel(Text("skyAR.cameraZoom"))
         .accessibilityValue(Text(verbatim:zoomTitle(zoom.factor)))
     }
@@ -323,15 +339,15 @@ import simd
         }
     }
 
-    @ViewBuilder private func skyOverlay(_ sky:Presentation,size:CGSize)->some View {
+    @ViewBuilder private func skyOverlay(_ sky:Presentation,size:CGSize,lowerMargin:CGFloat)->some View {
         ZStack {
             if alignTarget != nil {
                 Color.clear.contentShape(Rectangle()).gesture(SpatialTapGesture().onEnded { tap in
                     align(at:tap.location,in:size,sky:sky)
                 })
             } else {
-                let spots=labelLayout(targets:sky.targets,size:size,mask:sky.mask)
-                ForEach(sky.targets.filter { markerOutline>0 && $0.point.y>178 && $0.point.y<size.height-130 },id:\.body.id) { target in
+                let spots=labelLayout(targets:sky.targets,size:size,mask:sky.mask,lowerMargin:lowerMargin)
+                ForEach(sky.targets.filter { markerOutline>0 && $0.point.y>178 && $0.point.y<size.height-lowerMargin },id:\.body.id) { target in
                     Button {
                         openTarget(target)
                     } label: {
@@ -413,7 +429,7 @@ import simd
         let leader:(start:CGPoint,end:CGPoint)?
     }
 
-    private func labelLayout(targets:[SkyLabelTarget],size:CGSize,mask:SkyVisibility?)->[LabelSpot] {
+    private func labelLayout(targets:[SkyLabelTarget],size:CGSize,mask:SkyVisibility?,lowerMargin:CGFloat)->[LabelSpot] {
         guard let mask,size.width>70,size.height>320 else {return []}
         var occupied:[CGRect]=[]
         var spots:[LabelSpot]=[]
@@ -432,7 +448,7 @@ import simd
             for c in candidates {
                 let tap=CGRect(x:c.x-width/2,y:c.y-halfTapHeight,width:width,height:2*halfTapHeight)
                 let text=CGRect(x:c.x-width/2,y:c.y-halfHeight,width:width,height:halfHeight*2)
-                guard tap.minX>=8,tap.maxX<=size.width-8,tap.minY>173,tap.maxY<size.height-130,
+                guard tap.minX>=8,tap.maxX<=size.width-8,tap.minY>173,tap.maxY<size.height-lowerMargin,
                       mask.allows(x:zoom.source(Double(c.x/size.width)),y:zoom.source(Double(c.y/size.height)),
                                   marginX:Double(width/2/size.width)/zoom.factor,
                                   marginY:Double(halfHeight/size.height)/zoom.factor),
@@ -631,6 +647,16 @@ import simd
         camera.observer == nil ? "skyAR.waitingLocation" : (calculationFailed ? "skyAR.ephemerisFailed" : "skyAR.calculating")
     }
 
+}
+
+private struct SkyARZoomGlass:ViewModifier {
+    func body(content:Content)->some View {
+        if #available(iOS 26.0,*) {
+            content.glassEffect(.regular.interactive(),in:Capsule())
+        } else {
+            content.background(.regularMaterial,in:Capsule())
+        }
+    }
 }
 
 /// A hollow, non-pulsing guide. The camera pixel at its center stays untouched.
