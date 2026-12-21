@@ -127,6 +127,8 @@ struct AppSourceCreditsView:View {
             Section("credits.contributors") {
                 contributor("Claude",role:"credits.claude.contribution")
                 contributor("ChatGPT (OpenAI)",role:"credits.dot.contribution")
+            } footer: {
+                Text("credits.github.disclaimer")
             }
             Section {
                 NavigationLink {TextureCreditsView()} label: {

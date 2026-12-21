@@ -880,8 +880,9 @@
 "skyAR.direction.7" = "СЗ";
 
 "credits.contributors" = "Вклад в проект";
-"credits.claude.contribution" = "Идеи, лежащие в основе Aphelion, и работа над приложением.";
-"credits.dot.contribution" = "Помощь в разработке, проверках и исправлениях.";
+"credits.claude.contribution" = "Основная концепция и замысел проекта.";
+"credits.dot.contribution" = "Разработка приложения: архитектура, код, тестирование и исправления.";
+"credits.github.disclaimer" = "Владелец GitHub-страницы не участвовал в разработке и не является правообладателем проекта.";
 
 "skyAR.cameraMode" = "Камера";
 "skyAR.directionMode" = "По направлению";

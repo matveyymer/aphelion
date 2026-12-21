@@ -895,8 +895,9 @@
 "skyAR.direction.7" = "NW";
 
 "credits.contributors" = "Project contributions";
-"credits.claude.contribution" = "Ideas behind Aphelion and work on the app.";
-"credits.dot.contribution" = "Development assistance, testing, and fixes.";
+"credits.claude.contribution" = "The core concept and original vision for the project.";
+"credits.dot.contribution" = "App development: architecture, code, testing, and fixes.";
+"credits.github.disclaimer" = "The owner of the GitHub page did not participate in development and does not hold rights to the project.";
 
 "skyAR.cameraMode" = "Camera";
 "skyAR.directionMode" = "By direction";
