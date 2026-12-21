@@ -124,9 +124,11 @@ struct SurfaceAttribution:View {
 struct AppSourceCreditsView:View {
     var body:some View {
         List {
-            Section("credits.contributors") {
+            Section {
                 contributor("Claude",role:"credits.claude.contribution")
                 contributor("ChatGPT (OpenAI)",role:"credits.dot.contribution")
+            } header: {
+                Text("credits.contributors")
             } footer: {
                 Text("credits.github.disclaimer")
             }
