@@ -219,6 +219,9 @@ struct SolarMap: View {
             let radiusKm=MapBodyPresentation.displayRadiusKm(for:b) ?? 0
             let physical=(nebula?.radiusAU ?? radiusKm/149597870.7)*apparentScale
             let priority=b.id==selectedID || b.id==focusID
+            // Keep resolved or explicitly selected stars; remove unresolved
+            // background stars in perspective mode without removing catalog entries.
+            if projection.isPerspective && b.category=="star" && b.id != "sun" && !priority && physical<3 {return nil}
             if nebula != nil && !priority && norm(p-rangeCenter)>max(span*4,12*(nebula?.radiusAU ?? 0)) {return nil}
             let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor" || (nebula != nil && physical<3)
             // In 3D distant systems project into the viewport even at extreme zoom.
@@ -264,8 +267,10 @@ struct SolarMap: View {
         }
         if let star=model.neighbor(selectedID) {addNeighbor(star,opacity:1,priority:true)}
         if focusID != selectedID,let star=model.neighbor(focusID) {addNeighbor(star,opacity:1,priority:true)}
-        for (star,alpha) in model.neighbors(in:projection) where star.body.id != selectedID && star.body.id != focusID {
-            addNeighbor(star,opacity:alpha,priority:false)
+        if !projection.isPerspective {
+            for (star,alpha) in model.neighbors(in:projection) where star.body.id != selectedID && star.body.id != focusID {
+                addNeighbor(star,opacity:alpha,priority:false)
+            }
         }
         let occluders=visible.compactMap { item -> (item:MapItem,radius:Double)? in
             guard !item.isMarker,item.body.category != "comet",item.body.category != "nebula",

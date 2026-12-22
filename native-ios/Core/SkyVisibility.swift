@@ -18,3 +18,27 @@ struct SkyVisibility {
         return true
     }
 }
+
+/// Hysteresis per celestial object; asynchronous inference gaps are not walls.
+struct SkyTargetVisibility {
+    private var lastSample = -Double.infinity
+    private var lastSky = -Double.infinity
+    private var blockedSince:Double?=nil
+    private var visible=false
+
+    mutating func update(observation:Bool?,capturedAt:Double?,now:Double)->Bool {
+        if let observation,let capturedAt,capturedAt>lastSample,capturedAt<=now {
+            lastSample=capturedAt
+            if observation {
+                lastSky=capturedAt
+                blockedSince=nil
+                visible=true
+            } else {
+                if blockedSince==nil {blockedSince=capturedAt}
+                if let blockedSince,capturedAt-blockedSince>=0.35 {visible=false}
+            }
+        }
+        if now-lastSky>1.0 {visible=false}
+        return visible
+    }
+}

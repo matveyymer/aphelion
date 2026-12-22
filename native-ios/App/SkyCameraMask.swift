@@ -5,8 +5,7 @@ import Combine
 import UIKit
 import simd
 
-/// One in-flight prediction, off the main actor. A prediction may only be
-/// reused while the viewport and camera pose still match its source image.
+/// Reproject celestial rays through the original segmentation-frame camera pose.
 @MainActor final class SkyCameraMask: ObservableObject {
     private struct Sample {
         let timestamp: TimeInterval
@@ -15,8 +14,10 @@ import simd
         let size: CGSize
         let orientation: UIInterfaceOrientation
         let mask: SkyVisibility?
+        let viewProjection: simd_float4x4
     }
     private var sample: Sample?
+    private var targetVisibility:[String:SkyTargetVisibility]=[:]
     private var lastStart: TimeInterval = -.infinity
     private var inFlight = false
     private var generation = 0
@@ -25,6 +26,7 @@ import simd
     func reset() {
         generation += 1
         sample = nil
+        targetVisibility.removeAll()
         lastStart = -.infinity
     }
 
@@ -38,6 +40,7 @@ import simd
             let buffer=frame.capturedImage
             let display=frame.displayTransform(for:orientation,viewportSize:size)
             let timestamp=frame.timestamp
+            let vp=frame.camera.projectionMatrix(for:orientation,viewportSize:size,zNear:0.01,zFar:500) * frame.camera.viewMatrix(for:orientation)
             let revision=generation
             let worker=self.worker
             Task { [weak self] in
@@ -46,7 +49,7 @@ import simd
                 self.inFlight=false
                 guard self.generation==revision else {return}
                 self.sample=Sample(timestamp:timestamp,rotation:rotation,position:position,
-                                   size:size,orientation:orientation,mask:mask)
+                                   size:size,orientation:orientation,mask:mask,viewProjection:vp)
             }
         }
         guard let sample,frame.timestamp>=sample.timestamp,frame.timestamp-sample.timestamp<0.40,
@@ -54,6 +57,26 @@ import simd
               abs(simd_dot(rotation.vector,sample.rotation.vector))>0.999657,
               simd_distance(position,sample.position)<0.06 else {return nil}
         return sample.mask
+    }
+
+    // An asynchronous or off-screen sample is unknown, not a blocked ray.
+    func allowsTarget(id:String,direction:SIMD3<Float>,now:TimeInterval)->Bool {
+        var state=targetVisibility[id] ?? SkyTargetVisibility()
+        var observation:Bool?=nil
+        var capturedAt:TimeInterval?=nil
+        if let sample,let mask=sample.mask,now>=sample.timestamp,now-sample.timestamp<=1.0 {
+            let clip=sample.viewProjection*SIMD4(direction.x,direction.y,direction.z,0)
+            if clip.w>0 {
+                let u=Double(0.5+0.5*clip.x/clip.w),v=Double(0.5-0.5*clip.y/clip.w)
+                if u>=0,u<1,v>=0,v<1 {
+                    observation=mask.allows(x:u,y:v)
+                    capturedAt=sample.timestamp
+                }
+            }
+        }
+        let visible=state.update(observation:observation,capturedAt:capturedAt,now:now)
+        targetVisibility[id]=state
+        return visible
     }
 
     private actor Worker {

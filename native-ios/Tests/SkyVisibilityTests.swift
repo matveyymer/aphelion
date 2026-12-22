@@ -8,6 +8,25 @@ final class SkyVisibilityTests: XCTestCase {
         XCTAssertFalse(SkyVisibility(side:2,scores:[255,255,10,10]).allows(x:0.25,y:0.75))
     }
 
+    func testAsyncInferenceKeepsConfirmedTargetThroughGaps() {
+        var state=SkyTargetVisibility()
+        XCTAssertFalse(state.update(observation:nil,capturedAt:nil,now:0))
+        XCTAssertTrue(state.update(observation:true,capturedAt:0.1,now:0.2))
+        XCTAssertTrue(state.update(observation:nil,capturedAt:nil,now:0.4))
+        XCTAssertTrue(state.update(observation:false,capturedAt:0.5,now:0.6))
+        XCTAssertTrue(state.update(observation:true,capturedAt:0.7,now:0.8))
+        XCTAssertFalse(state.update(observation:nil,capturedAt:nil,now:1.71))
+    }
+
+    func testSustainedObstructionHidesTargetAndNewSkyRestoresIt() {
+        var state=SkyTargetVisibility()
+        XCTAssertTrue(state.update(observation:true,capturedAt:0,now:0))
+        XCTAssertTrue(state.update(observation:false,capturedAt:0.1,now:0.2))
+        XCTAssertTrue(state.update(observation:false,capturedAt:0.1,now:0.5))
+        XCTAssertFalse(state.update(observation:false,capturedAt:0.6,now:0.7))
+        XCTAssertTrue(state.update(observation:true,capturedAt:0.8,now:0.9))
+    }
+
     func testOpenSkyAndRoofBoundary() {
         let mask=SkyVisibility(side:2,scores:[255,255,10,10])
         XCTAssertTrue(mask.allows(x:0.25,y:0.25,marginX:0.10,marginY:0.10))

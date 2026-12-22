@@ -978,7 +978,7 @@
 "skyAR.labelBackground" = "Затемнение фона подписей";
 "skyAR.labelOutline" = "Обводка подписей";
 "skyAR.markerOutline" = "Обводка объектов";
-"skyAR.outlineHint" = "Обводка объекта отмечает его положение, обводка подписи выделяет её фон. При 0% обводка скрыта.";
+"skyAR.outlineHint" = "Стрелка показывает расчётное положение объекта. Обводку подписи можно скрыть ползунком.";
 "skyAR.catalogSettings" = "Объекты на небе";
 "custom.theme.title" = "Тема";
 "custom.theme.dark" = "Тёмная";

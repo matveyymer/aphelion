@@ -1004,7 +1004,7 @@
 "skyAR.labelBackground" = "Label background dimming";
 "skyAR.labelOutline" = "Label outline";
 "skyAR.markerOutline" = "Object outline";
-"skyAR.outlineHint" = "The object outline marks its position; the label outline traces the label background. Set either to 0% to hide it.";
+"skyAR.outlineHint" = "The arrow points to the computed object position. Set the label outline to zero to hide it.";
 "skyAR.catalogSettings" = "Sky objects";
 "custom.theme.title" = "Appearance";
 "custom.theme.dark" = "Dark";
