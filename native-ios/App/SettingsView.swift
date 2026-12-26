@@ -14,6 +14,7 @@ struct PhysicsSettings:View {
                 Section("settings.group.app") {
                     NavigationLink { LocalProfileSettings() } label:{SettingsRow("profile.title","person.crop.circle")}
                     NavigationLink { AppearanceSettings() } label:{SettingsRow("custom.title","paintpalette")}
+                    NavigationLink { WallpaperSettings() } label:{SettingsRow("wallpaper.title","photo.on.rectangle")}
                     NavigationLink { InterfaceSettings() } label:{SettingsRow("Интерфейс","slider.horizontal.3")}
                 }.aphelionWallpaperRows()
                 Section("settings.group.space") {
@@ -82,42 +83,44 @@ private struct GraphicsSettings:View {
 
     var body:some View {
         Form {
-            Section {
-                Picker("Частота кадров",selection:$fps) {
-                    Text("30 FPS").tag(30)
-                    Text("60 FPS").tag(60)
+            Group {
+                Section {
+                    Picker("Частота кадров",selection:$fps) {
+                        Text("30 FPS").tag(30)
+                        Text("60 FPS").tag(60)
+                    }
+                    Picker("Предел текстур карты",selection:$textureLimit) {
+                        Text("1K").tag(1024)
+                        Text("2K").tag(2048)
+                        Text("4K").tag(4096)
+                    }
+                    Toggle("graphics.map.hdr",isOn:$mapHDR)
+                } header: {
+                    Text("Качество")
+                } footer: {
+                    Text("graphics.map.hdr.note")
                 }
-                Picker("Предел текстур карты",selection:$textureLimit) {
-                    Text("1K").tag(1024)
-                    Text("2K").tag(2048)
-                    Text("4K").tag(4096)
-                }
-                Toggle("graphics.map.hdr",isOn:$mapHDR)
-            } header: {
-                Text("Качество")
-            } footer: {
-                Text("graphics.map.hdr.note")
-            }
-            Section("settings.graphics.map") {
-                Picker("map.camera.mode",selection:$perspectiveMap) {
-                    Text("2D").tag(false)
-                    Text("3D").tag(true)
-                }
-                .pickerStyle(.segmented)
-                if perspectiveMap {
-                    Text("map.camera.hint").font(.footnote).foregroundStyle(.secondary)
-                }
-                ForEach(GraphicsCategory.allCases,id:\.self) { category in
-                    NavigationLink {
-                        MapGraphicsSettings(category:category)
-                    } label: {
-                        SettingsRow(category.title,category.icon)
+                Section("settings.graphics.map") {
+                    Picker("map.camera.mode",selection:$perspectiveMap) {
+                        Text("2D").tag(false)
+                        Text("3D").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if perspectiveMap {
+                        Text("map.camera.hint").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    ForEach(GraphicsCategory.allCases,id:\.self) { category in
+                        NavigationLink {
+                            MapGraphicsSettings(category:category)
+                        } label: {
+                            SettingsRow(category.title,category.icon)
+                        }
                     }
                 }
-            }
-            Section {
-                Button("Сбросить настройки графики",role:.destructive) { confirmReset=true }
-            }
+                Section {
+                    Button("Сбросить настройки графики",role:.destructive) { confirmReset=true }
+                }
+            }.aphelionWallpaperRows()
         }
         .aphelionWallpaper()
         .navigationTitle("Графика").navigationBarTitleDisplayMode(.inline)
@@ -149,48 +152,50 @@ private struct MapGraphicsSettings: View {
 
     var body: some View {
         Form {
-            switch category {
-            case .stars:
-                Section {
-                    mapSlider(.glow)
-                    mapSlider(.glowSize)
-                    mapSlider(.rays)
-                    mapSlider(.starColor)
+            Group {
+                switch category {
+                case .stars:
+                    Section {
+                        mapSlider(.glow)
+                        mapSlider(.glowSize)
+                        mapSlider(.rays)
+                        mapSlider(.starColor)
+                    }
+                case .orbits:
+                    Section("Орбиты") {
+                        Toggle("Орбиты",isOn:$orbits)
+                        VStack(alignment:.leading,spacing:6) {
+                            LabeledContent {
+                                Text(orbitBrightness,format:.percent.precision(.fractionLength(0)))
+                            } label: { Text("graphics.orbitBrightness") }
+                            Slider(value:$orbitBrightness,in:MapGuideVisibility.brightnessRange,step:0.05)
+                                .accessibilityLabel(Text("graphics.orbitBrightness"))
+                        }.disabled(!orbits)
+                        mapSlider(.orbitWidth).disabled(!orbits)
+                    }
+                    Section("Пояса") {
+                        Toggle("Пояса",isOn:$belts)
+                        mapSlider(.beltLight).disabled(!belts)
+                        mapSlider(.beltSize).disabled(!belts)
+                    }
+                case .markers:
+                    Section {
+                        mapSlider(.markerLight)
+                        mapSlider(.telescopeLight)
+                        mapSlider(.meteorLight)
+                        mapSlider(.markerSize)
+                        mapSlider(.planetGuide)
+                        mapSlider(.distanceFade)
+                    }
+                case .labels:
+                    Section {
+                        Toggle("Подписи объектов",isOn:$labels)
+                        mapSlider(.labelOpacity).disabled(!labels)
+                        mapSlider(.labelSize).disabled(!labels)
+                        mapSlider(.labelDensity).disabled(!labels)
+                    }
                 }
-            case .orbits:
-                Section("Орбиты") {
-                    Toggle("Орбиты",isOn:$orbits)
-                    VStack(alignment:.leading,spacing:6) {
-                        LabeledContent {
-                            Text(orbitBrightness,format:.percent.precision(.fractionLength(0)))
-                        } label: { Text("graphics.orbitBrightness") }
-                        Slider(value:$orbitBrightness,in:MapGuideVisibility.brightnessRange,step:0.05)
-                            .accessibilityLabel(Text("graphics.orbitBrightness"))
-                    }.disabled(!orbits)
-                    mapSlider(.orbitWidth).disabled(!orbits)
-                }
-                Section("Пояса") {
-                    Toggle("Пояса",isOn:$belts)
-                    mapSlider(.beltLight).disabled(!belts)
-                    mapSlider(.beltSize).disabled(!belts)
-                }
-            case .markers:
-                Section {
-                    mapSlider(.markerLight)
-                    mapSlider(.telescopeLight)
-                    mapSlider(.meteorLight)
-                    mapSlider(.markerSize)
-                    mapSlider(.planetGuide)
-                    mapSlider(.distanceFade)
-                }
-            case .labels:
-                Section {
-                    Toggle("Подписи объектов",isOn:$labels)
-                    mapSlider(.labelOpacity).disabled(!labels)
-                    mapSlider(.labelSize).disabled(!labels)
-                    mapSlider(.labelDensity).disabled(!labels)
-                }
-            }
+            }.aphelionWallpaperRows()
         }
         .aphelionWallpaper()
         .navigationTitle(LocalizedStringKey(category.title))
@@ -219,20 +224,22 @@ private struct InterfaceSettings:View {
     @AppStorage(NativeHaptics.settingKey) private var haptics=true
     var body:some View {
         Form {
-            Picker("Язык",selection:$language) {
-                Text("Русский").tag("ru")
-                Text("English").tag("en")
-            }
-            Section {
-                Toggle("haptics.toggle",isOn:$haptics)
-                    .onChange(of:haptics) { _,enabled in NativeHaptics.preview(isEnabled:enabled) }
-                Button {
-                    NativeHaptics.preview(isEnabled:haptics)
-                } label: {
-                    Label("haptics.test",systemImage:"waveform.path")
+            Group {
+                Picker("Язык",selection:$language) {
+                    Text("Русский").tag("ru")
+                    Text("English").tag("en")
                 }
-                .disabled(!haptics)
-            }
+                Section {
+                    Toggle("haptics.toggle",isOn:$haptics)
+                        .onChange(of:haptics) { _,enabled in NativeHaptics.preview(isEnabled:enabled) }
+                    Button {
+                        NativeHaptics.preview(isEnabled:haptics)
+                    } label: {
+                        Label("haptics.test",systemImage:"waveform.path")
+                    }
+                    .disabled(!haptics)
+                }
+            }.aphelionWallpaperRows()
         }.aphelionWallpaper().navigationTitle("Интерфейс").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -241,16 +248,18 @@ private struct PhysicsOptions:View {
     @ObservedObject var model:SolarModel
     var body:some View {
         Form {
-            Section {
-                Toggle("Релятивистская поправка 1PN",isOn:$model.relativistic)
-                Toggle("Адаптивный шаг Солнечной системы",isOn:$model.adaptive)
-                Toggle("Сплюснутость J2",isOn:$model.j2)
-            }
-            Section {
-                Button("Восстановить параметры физики"){
-                    model.relativistic=true;model.adaptive=true;model.j2=true
+            Group {
+                Section {
+                    Toggle("Релятивистская поправка 1PN",isOn:$model.relativistic)
+                    Toggle("Адаптивный шаг Солнечной системы",isOn:$model.adaptive)
+                    Toggle("Сплюснутость J2",isOn:$model.j2)
                 }
-            }
+                Section {
+                    Button("Восстановить параметры физики"){
+                        model.relativistic=true;model.adaptive=true;model.j2=true
+                    }
+                }
+            }.aphelionWallpaperRows()
         }.aphelionWallpaper().navigationTitle("Физика").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -277,26 +286,28 @@ private struct DiagnosticsSettings:View {
     }
     var body:some View {
         Form {
-            Section("Модель") {
-                LabeledContent("Каталог",value:model.searchIndex.count.formatted())
-                LabeledContent("CNS5",value:(model.searchIndex.count-model.objects.count).formatted())
-                LabeledContent("Координат",value:String(model.positions.count))
-                Text(LocalizedStringKey(model.status))
-                Text(model.diagnostics)
-                Text("TDB: \(AstronomicalTime.tdbDays(model.date),format:.number.precision(.fractionLength(9))) сут. от J2000").font(.caption.monospacedDigit())
-            }
-            Section("Устройство") {
-                LabeledContent("iOS",value:UIDevice.current.systemVersion)
-                LabeledContent("GPU",value:gpu)
-            }
-            Section {
-                Toggle("diagnostics.fps.toggle",isOn:$showFrameMeter)
-            }
-            Section {
-                Button {
-                    UIPasteboard.general.string=report;copied=true
-                }label:{Label(copied ? "Скопировано":"Копировать",systemImage:"doc.on.doc")}
-            }
+            Group {
+                Section("Модель") {
+                    LabeledContent("Каталог",value:model.searchIndex.count.formatted())
+                    LabeledContent("CNS5",value:(model.searchIndex.count-model.objects.count).formatted())
+                    LabeledContent("Координат",value:String(model.positions.count))
+                    Text(LocalizedStringKey(model.status))
+                    Text(model.diagnostics)
+                    Text("TDB: \(AstronomicalTime.tdbDays(model.date),format:.number.precision(.fractionLength(9))) сут. от J2000").font(.caption.monospacedDigit())
+                }
+                Section("Устройство") {
+                    LabeledContent("iOS",value:UIDevice.current.systemVersion)
+                    LabeledContent("GPU",value:gpu)
+                }
+                Section {
+                    Toggle("diagnostics.fps.toggle",isOn:$showFrameMeter)
+                }
+                Section {
+                    Button {
+                        UIPasteboard.general.string=report;copied=true
+                    }label:{Label(copied ? "Скопировано":"Копировать",systemImage:"doc.on.doc")}
+                }
+            }.aphelionWallpaperRows()
         }.aphelionWallpaper().navigationTitle("Диагностика").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -310,40 +321,42 @@ private struct AboutSettings:View {
     @FocusState private var codeFocused:Bool
     var body:some View {
         List {
-            Section {
-                VStack(spacing:8) {
-                    Image("AboutIcon")
-                        .resizable().scaledToFit().frame(width:76,height:76)
-                        .clipShape(RoundedRectangle(cornerRadius:17))
-                    Text("Aphelion").font(.title2.bold())
-                }.frame(maxWidth:.infinity).padding(.vertical,16)
-            }
-            Section {
-                NavigationLink {AppSourceCreditsView()} label: {
-                    Label("credits.title",systemImage:"books.vertical")
+            Group {
+                Section {
+                    VStack(spacing:8) {
+                        Image("AboutIcon")
+                            .resizable().scaledToFit().frame(width:76,height:76)
+                            .clipShape(RoundedRectangle(cornerRadius:17))
+                        Text("Aphelion").font(.title2.bold())
+                    }.frame(maxWidth:.infinity).padding(.vertical,16)
                 }
-                LabeledContent("settings.installed-version",value:installed.displayVersion)
-            }
-            Section("Технологии") {
-                LabeledContent("Интерфейс",value:"SwiftUI")
-                LabeledContent("Графика",value:"Metal")
-                LabeledContent("Физика",value:"N-body · Float64")
-                LabeledContent("Эфемериды",value:"DE440s · Horizons")
-            }
-            Section {
-                TextField("skyAR.code",text:$code)
-                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                    .focused($codeFocused)
-                    .onChange(of:code) {_,_ in wrongCode=false}
-                    .submitLabel(.go).onSubmit(submit)
-                Button("skyAR.activate",action:submit)
-                    .disabled(code.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
-                if wrongCode { Text("skyAR.wrongCode").font(.footnote).foregroundStyle(.secondary) }
-            } header: {
-                Text("settings.about.codes")
-            } footer: {
-                Text("easter.codeHint")
-            }
+                Section {
+                    NavigationLink {AppSourceCreditsView()} label: {
+                        Label("credits.title",systemImage:"books.vertical")
+                    }
+                    LabeledContent("settings.installed-version",value:installed.displayVersion)
+                }
+                Section("Технологии") {
+                    LabeledContent("Интерфейс",value:"SwiftUI")
+                    LabeledContent("Графика",value:"Metal")
+                    LabeledContent("Физика",value:"N-body · Float64")
+                    LabeledContent("Эфемериды",value:"DE440s · Horizons")
+                }
+                Section {
+                    TextField("skyAR.code",text:$code)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .focused($codeFocused)
+                        .onChange(of:code) {_,_ in wrongCode=false}
+                        .submitLabel(.go).onSubmit(submit)
+                    Button("skyAR.activate",action:submit)
+                        .disabled(code.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+                    if wrongCode { Text("skyAR.wrongCode").font(.footnote).foregroundStyle(.secondary) }
+                } header: {
+                    Text("settings.about.codes")
+                } footer: {
+                    Text("easter.codeHint")
+                }
+            }.aphelionWallpaperRows()
         }
         .aphelionWallpaper()
         .navigationTitle("О приложении").navigationBarTitleDisplayMode(.inline)

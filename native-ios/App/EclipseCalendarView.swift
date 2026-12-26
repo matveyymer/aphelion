@@ -15,46 +15,48 @@ struct EclipseCalendarView: View {
     var body:some View {
         let events=eclipses(at:Date())
         List {
-            Section {
-                // This clock only renders. The root owns ActivityKit refresh on
-                // foreground and expiry, so list updates don't restart it.
-                TimelineView(.periodic(from:openedAt,by:30)) { context in
-                    countdownControls(at:context.date)
-                }
-            } header: {
-                Text("live.title")
-            }
-            Section {
-                Picker("Вид",selection:$filter) {
-                    Text("Все").tag(0);Text("Солнечные").tag(1);Text("Лунные").tag(2)
-                    Text("event.io.filter").tag(3)
-                }.pickerStyle(.segmented)
-                if filter != 3 {Toggle("Показать прошедшие",isOn:$showPast)}
-            }
-            if filter==0 || filter==3 {
+            Group {
                 Section {
-                    if let ioEvents {
-                        if ioEvents.isEmpty {Text("event.io.empty").foregroundStyle(.secondary)}
-                        else {ForEach(ioEvents) {event in eventRow(event)}}
-                    } else {
-                        ProgressView("event.io.calculating")
+                    // This clock only renders. The root owns ActivityKit refresh on
+                    // foreground and expiry, so list updates don't restart it.
+                    TimelineView(.periodic(from:openedAt,by:30)) { context in
+                        countdownControls(at:context.date)
                     }
                 } header: {
-                    Text("event.io.title")
-                } footer: {
-                    Text("event.io.model-note")
+                    Text("live.title")
                 }
-            }
-            if filter != 3 {
                 Section {
-                    Text("Максимумы затмений из каталога NASA, включённого в v205. Даты отображаются в UTC. Видимость зависит от местоположения. Не смотрите на Солнце без подходящей защиты.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Picker("Вид",selection:$filter) {
+                        Text("Все").tag(0);Text("Солнечные").tag(1);Text("Лунные").tag(2)
+                        Text("event.io.filter").tag(3)
+                    }.pickerStyle(.segmented)
+                    if filter != 3 {Toggle("Показать прошедшие",isOn:$showPast)}
                 }
-                Section("Затмения · \(events.count)") {
-                    ForEach(events) {event in eventRow(event)}
+                if filter==0 || filter==3 {
+                    Section {
+                        if let ioEvents {
+                            if ioEvents.isEmpty {Text("event.io.empty").foregroundStyle(.secondary)}
+                            else {ForEach(ioEvents) {event in eventRow(event)}}
+                        } else {
+                            ProgressView("event.io.calculating")
+                        }
+                    } header: {
+                        Text("event.io.title")
+                    } footer: {
+                        Text("event.io.model-note")
+                    }
                 }
-            }
-        }.navigationTitle("event.calendar.title")
+                if filter != 3 {
+                    Section {
+                        Text("Максимумы затмений из каталога NASA, включённого в v205. Даты отображаются в UTC. Видимость зависит от местоположения. Не смотрите на Солнце без подходящей защиты.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Section("Затмения · \(events.count)") {
+                        ForEach(events) {event in eventRow(event)}
+                    }
+                }
+            }.aphelionWallpaperRows()
+        }.aphelionWallpaper().navigationTitle("event.calendar.title")
         .task {
             guard ioEvents==nil else{return}
             let from=Date()

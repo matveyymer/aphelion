@@ -10,18 +10,20 @@ struct TimeJumpView: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Дата и время",selection:$chosen,in:Self.range,displayedComponents:[.date,.hourAndMinute])
-                    .datePickerStyle(.graphical)
-                Section {
-                    Button("Применить") { apply(chosen) }
-                    Button("Сейчас") { apply(Date()) }
-                    if model.loading {ProgressView("Расчёт начального состояния…")}
-                }
-                Section {
-                    Text("Вне диапазона эфемерид используется приближённая модель Standish.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
+                Group {
+                    DatePicker("Дата и время",selection:$chosen,in:Self.range,displayedComponents:[.date,.hourAndMinute])
+                        .datePickerStyle(.graphical)
+                    Section {
+                        Button("Применить") { apply(chosen) }
+                        Button("Сейчас") { apply(Date()) }
+                        if model.loading {ProgressView("Расчёт начального состояния…")}
+                    }
+                    Section {
+                        Text("Вне диапазона эфемерид используется приближённая модель Standish.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }.aphelionWallpaperRows()
+            }.aphelionWallpaper()
             .navigationTitle("Дата и время")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Готово") { dismiss() } }

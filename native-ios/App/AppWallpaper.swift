@@ -1,9 +1,14 @@
+import AVFoundation
+import CoreTransferable
+import Combine
+import ImageIO
 import SwiftUI
 import UIKit
-import ImageIO
 import UniformTypeIdentifiers
 
-/// One private, downsampled image. Never writes into the photo library.
+/// App-local media, independent of the iOS system wallpaper. Every successful
+/// import has an immutable revision, so a playing AVPlayer never reads a newly
+/// replaced file. The previous selection stays intact until validation succeeds.
 enum WallpaperStore {
     static let enabledKey = "interface.wallpaper.enabled"
     static let revisionKey = "interface.wallpaper.revision"
@@ -12,52 +17,82 @@ enum WallpaperStore {
     static let adaptiveKey = "interface.wallpaper.adaptive"
     static let mapKey = "interface.wallpaper.map"
     static let defaultOpacity = 0.55
+    static let maxImageBytes = 48 * 1024 * 1024
+    static let maxVideoBytes = 180 * 1024 * 1024
+    static let maxVideoSeconds = 120.0
     private static let cache = NSCache<NSString, UIImage>()
 
-    enum ImportError: Error { case invalidImage }
-    private static func location() throws -> URL {
-        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-        else { throw ImportError.invalidImage }
-        return support.appendingPathComponent("Wallpaper", isDirectory: true).appendingPathComponent("Background.jpg")
+    enum ImportError: Error { case invalidImage, invalidVideo, invalidFile }
+    struct Installation: Sendable {
+        let revision: String
+        let brightness: Double
     }
 
+    private static func root() throws -> URL {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        else { throw ImportError.invalidFile }
+        return support.appendingPathComponent("Wallpaper", isDirectory: true)
+    }
+    private static func directory(_ revision: String) throws -> URL {
+        guard UUID(uuidString: revision) != nil else { throw ImportError.invalidFile }
+        return try root().appendingPathComponent(revision, isDirectory: true)
+    }
+    // Preserve the single-image format from build 410.
+    private static func legacyURL() throws -> URL {
+        try root().appendingPathComponent("Background.jpg")
+    }
+    static var hasLegacyImage: Bool {
+        guard let url = try? legacyURL() else { return false }
+        return FileManager.default.fileExists(atPath: url.path)
+    }
     static func image(revision: String) -> UIImage? {
-        guard !revision.isEmpty else { return nil }
+        guard !revision.isEmpty || hasLegacyImage else { return nil }
         if let image = cache.object(forKey: revision as NSString) { return image }
-        guard let url = try? location(), let image = UIImage(contentsOfFile: url.path) else { return nil }
-        cache.countLimit=1
-        cache.setObject(image, forKey: revision as NSString)
+        let poster = (try? directory(revision))?.appendingPathComponent("Poster.jpg")
+        let image = poster.flatMap { UIImage(contentsOfFile: $0.path) }
+            ?? (try? legacyURL()).flatMap { UIImage(contentsOfFile: $0.path) }
+        guard let image else { return nil }
+        cache.countLimit = 2
+        cache.totalCostLimit = 32 * 1024 * 1024
+        cache.setObject(image, forKey: revision as NSString,
+                        cost: Int(image.size.width * image.size.height * image.scale * image.scale * 4))
         return image
     }
-
-    static func install(data: Data) throws -> Double {
-        guard !data.isEmpty, data.count <= 48 * 1024 * 1024,
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                  kCGImageSourceCreateThumbnailFromImageAlways: true,
-                  kCGImageSourceCreateThumbnailWithTransform: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 2048,
-                  kCGImageSourceShouldCacheImmediately: true
-              ] as CFDictionary) else { throw ImportError.invalidImage }
+    static func videoURL(revision: String) -> URL? {
+        guard let dir = try? directory(revision) else { return nil }
+        let url = dir.appendingPathComponent("Motion.mp4")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+    private static func beginInstallation() throws -> (String, URL) {
+        let revision = UUID().uuidString
+        let folder = try directory(revision)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var storage = try root()
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? storage.setResourceValues(values)
+        return (revision, folder)
+    }
+    private static func savePoster(_ image: CGImage, to url: URL) throws {
         let bytes = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(bytes as CFMutableData,
                                                                   UTType.jpeg.identifier as CFString, 1, nil)
         else { throw ImportError.invalidImage }
         CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw ImportError.invalidImage }
-        let url = try location()
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try (bytes as Data).write(to: url, options: [.atomic])
-        cache.removeAllObjects()
-        // Use a tiny thumbnail to classify the whole image, not a single pixel.
+    }
+    private static func luminance(_ image: CGImage) -> Double {
         let size = 16
         var rgba = [UInt8](repeating: 0, count: size * size * 4)
-        let luminance = rgba.withUnsafeMutableBytes { buffer -> Double in
+        let average = rgba.withUnsafeMutableBytes { buffer -> Double in
             guard let c = CGContext(data: buffer.baseAddress, width: size, height: size,
                                     bitsPerComponent: 8, bytesPerRow: size * 4,
                                     space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             else { return 0 }
+            c.setFillColor(gray: 0, alpha: 1)
+            c.fill(CGRect(x: 0, y: 0, width: size, height: size))
             c.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
             let pixels = buffer.bindMemory(to: UInt8.self)
             var total = 0.0
@@ -66,32 +101,273 @@ enum WallpaperStore {
             }
             return total / Double(size * size)
         }
-        return min(1, max(0, luminance))
+        return min(1, max(0, average))
     }
-
-    static func install(from url: URL) throws -> Double {
+    static func install(data: Data) throws -> Installation {
+        guard !data.isEmpty, data.count <= maxImageBytes,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: 2048,
+                  kCGImageSourceShouldCacheImmediately: true
+              ] as CFDictionary) else { throw ImportError.invalidImage }
+        let (revision, folder) = try beginInstallation()
+        do {
+            try savePoster(image, to: folder.appendingPathComponent("Poster.jpg"))
+            try Task.checkCancellation()
+            return Installation(revision: revision, brightness: luminance(image))
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
+    }
+    static func install(from url: URL) async throws -> Installation {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        guard values.isRegularFile == true, let count = values.fileSize, count <= 48 * 1024 * 1024
-        else { throw ImportError.invalidImage }
+        let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .contentTypeKey])
+        guard values.isRegularFile == true, let count = values.fileSize, count > 0
+        else { throw ImportError.invalidFile }
+        let type = values.contentType ?? UTType(filenameExtension: url.pathExtension)
+        if type?.conforms(to: .movie) == true || type?.conforms(to: .video) == true {
+            return try await installMovie(from: url)
+        }
+        guard count <= maxImageBytes else { throw ImportError.invalidImage }
         return try install(data: Data(contentsOf: url, options: .mappedIfSafe))
     }
+    /// Import only the video track, preserve its orientation, and transcode to a
+    /// compact 720p local MP4. No whole-movie Data load, sound, or source metadata.
+    static func installMovie(from url: URL) async throws -> Installation {
+        let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard values.isRegularFile == true, let size = values.fileSize,
+              size > 0, size <= maxVideoBytes else { throw ImportError.invalidVideo }
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration).seconds
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        guard try await asset.load(.isPlayable), duration.isFinite,
+              duration >= 0.25, duration <= maxVideoSeconds,
+              let source = tracks.first else { throw ImportError.invalidVideo }
+        let composition = AVMutableComposition()
+        guard let track = composition.addMutableTrack(withMediaType: .video,
+                                                      preferredTrackID: kCMPersistentTrackID_Invalid)
+        else { throw ImportError.invalidVideo }
+        let range = try await source.load(.timeRange)
+        let seconds = CMTimeGetSeconds(range.duration)
+        guard seconds.isFinite, seconds >= 0.25, seconds <= maxVideoSeconds else { throw ImportError.invalidVideo }
+        try track.insertTimeRange(range, of: source, at: .zero)
+        let transform = try await source.load(.preferredTransform)
+        let naturalSize = try await source.load(.naturalSize)
+        let displayRect = CGRect(origin: .zero, size: naturalSize).applying(transform).standardized
+        guard displayRect.width.isFinite, displayRect.height.isFinite,
+              displayRect.width > 1, displayRect.height > 1 else { throw ImportError.invalidVideo }
 
-    static func remove() throws {
-        let url = try location()
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        // Explicit render geometry prevents portrait or rotated clips gaining
+        // baked-in black side bars. Round down to even encoder dimensions,
+        // preserving aspect and cropping at most a tiny edge for pixel parity.
+        let downscale = min(1, 1280 / max(displayRect.width, displayRect.height))
+        let width = max(2, floor(displayRect.width * downscale / 2) * 2)
+        let height = max(2, floor(displayRect.height * downscale / 2) * 2)
+        let scale = max(width / displayRect.width, height / displayRect.height)
+        let mapped = transform
+            .concatenating(CGAffineTransform(translationX: -displayRect.minX, y: -displayRect.minY))
+            .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+            .concatenating(CGAffineTransform(translationX: (width - displayRect.width * scale) / 2,
+                                            y: (height - displayRect.height * scale) / 2))
+        let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
+        layer.setTransform(mapped, at: .zero)
+        let instruction = AVMutableVideoCompositionInstruction()
+        instruction.timeRange = CMTimeRange(start: .zero, duration: range.duration)
+        instruction.layerInstructions = [layer]
+        let render = AVMutableVideoComposition()
+        render.renderSize = CGSize(width: width, height: height)
+        render.frameDuration = CMTime(value: 1, timescale: 30)
+        render.instructions = [instruction]
+
+        let (revision, folder) = try beginInstallation()
+        let output = folder.appendingPathComponent("Motion.mp4")
+        do {
+            guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality),
+                  exporter.supportedFileTypes.contains(.mp4) else { throw ImportError.invalidVideo }
+            exporter.videoComposition = render
+            exporter.metadata = []
+            try await exporter.export(to: output, as: .mp4)
+            try Task.checkCancellation()
+            let exported = AVURLAsset(url: output)
+            let exportedDuration = try await exported.load(.duration).seconds
+            let outputSize = try output.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            let outputVideoTracks = try await exported.loadTracks(withMediaType: .video)
+            let outputAudioTracks = try await exported.loadTracks(withMediaType: .audio)
+            guard try await exported.load(.isPlayable), exportedDuration.isFinite,
+                  exportedDuration >= 0.25, exportedDuration <= maxVideoSeconds + 0.1,
+                  outputSize > 0, outputSize <= maxVideoBytes,
+                  !outputVideoTracks.isEmpty, outputAudioTracks.isEmpty else { throw ImportError.invalidVideo }
+            let generator = AVAssetImageGenerator(asset: exported)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: 1280, height: 1280)
+            generator.requestedTimeToleranceBefore = CMTime(value: 1, timescale: 30)
+            generator.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 30)
+            let poster = try await generator.image(at: .zero).image
+            try savePoster(poster, to: folder.appendingPathComponent("Poster.jpg"))
+            // A stable, representative luminance rather than a changing theme
+            // every frame prevents UI flicker during playback.
+            var samples = [luminance(poster)]
+            for fraction in [0.25, 0.5, 0.75] {
+                if let sample = try? await generator.image(at: CMTime(seconds: exportedDuration * fraction, preferredTimescale: 600)) {
+                    samples.append(luminance(sample.image))
+                }
+            }
+            try Task.checkCancellation()
+            return Installation(revision: revision, brightness: samples.reduce(0, +) / Double(samples.count))
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
+    }
+    /// Retire the old selection only after activating the new revision, or when
+    /// the user explicitly removes their wallpaper.
+    static func remove(revision: String) throws {
+        if let folder = try? directory(revision), FileManager.default.fileExists(atPath: folder.path) {
+            try FileManager.default.removeItem(at: folder)
+        }
+        let legacy = try legacyURL()
+        if FileManager.default.fileExists(atPath: legacy.path) {
+            try FileManager.default.removeItem(at: legacy)
+        }
         cache.removeAllObjects()
     }
 }
 
-/// Keep astronomical screens readable even with an extremely bright image.
-/// The map has its own dark contrast scrim; interface screens adapt to their theme.
+/// PhotosPicker provides movie file promises; retain for the duration of import
+/// without loading a potentially large video into a Data buffer.
+struct WallpaperMovieTransfer: Transferable {
+    let url: URL
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie, shouldAttemptToOpenInPlace: false) { received in
+            let values = try received.file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard values.isRegularFile == true, let size = values.fileSize,
+                  size > 0, size <= WallpaperStore.maxVideoBytes else { throw WallpaperStore.ImportError.invalidVideo }
+            let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("WallpaperImport-" + UUID().uuidString)
+                .appendingPathExtension(ext)
+            try FileManager.default.copyItem(at: received.file, to: url)
+            return Self(url: url)
+        }
+    }
+}
+
+/// Maintain only one active decoder when a map, a sheet and a navigation
+/// destination coexist. Returning to a previous view resumes its own loop.
+@MainActor
+private final class WallpaperPlayback: ObservableObject {
+    private final class WeakPlayback {
+        weak var value: WallpaperPlayback?
+        init(_ value: WallpaperPlayback) { self.value = value }
+    }
+    private static var stack: [WeakPlayback] = []
+    @Published private(set) var player: AVQueuePlayer?
+    private var looper: AVPlayerLooper?
+    private var url: URL?
+
+    func register(_ url: URL) {
+        if self.url == url, Self.stack.last?.value === self, player != nil { return }
+        Self.stack.removeAll { $0.value == nil || $0.value === self }
+        Self.stack.last?.value?.stopPlayer()
+        stopPlayer()
+        self.url = url
+        Self.stack.append(WeakPlayback(self))
+        startPlayer()
+    }
+    func unregister() {
+        Self.stack.removeAll { $0.value == nil }
+        let wasTop = Self.stack.last?.value === self
+        Self.stack.removeAll { $0.value === self }
+        stopPlayer()
+        url = nil
+        if wasTop { Self.stack.last?.value?.startPlayer() }
+    }
+    private func startPlayer() {
+        guard let url, player == nil, FileManager.default.fileExists(atPath: url.path) else { return }
+        let queue = AVQueuePlayer()
+        queue.isMuted = true
+        queue.preventsDisplaySleepDuringVideoPlayback = false
+        looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+        player = queue
+        queue.play()
+    }
+    private func stopPlayer() {
+        player?.pause()
+        looper?.disableLooping()
+        player?.removeAllItems()
+        looper = nil
+        player = nil
+    }
+}
+
+@MainActor
+private struct WallpaperMovieSurface: UIViewRepresentable {
+    let player: AVQueuePlayer
+    func makeUIView(context: Context) -> Surface {
+        let view = Surface()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        view.layer.masksToBounds = true
+        view.video.videoGravity = .resizeAspectFill
+        view.video.player = player
+        return view
+    }
+    func updateUIView(_ view: Surface, context: Context) {
+        if view.video.player !== player { view.video.player = player }
+    }
+    static func dismantleUIView(_ view: Surface, coordinator: ()) {
+        view.video.player = nil
+    }
+    final class Surface: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        var video: AVPlayerLayer { layer as! AVPlayerLayer }
+    }
+}
+
+@MainActor
+private struct WallpaperLoop: View {
+    let url: URL
+    @StateObject private var playback = WallpaperPlayback()
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDimFlashingLights) private var dimFlashes
+    @State private var visible = false
+    private var shouldPlay: Bool {
+        visible && scenePhase == .active && !reduceMotion && !dimFlashes
+    }
+    var body: some View {
+        ZStack {
+            Color.clear
+            if let player = playback.player {
+                WallpaperMovieSurface(player: player)
+            }
+        }
+        .onAppear { visible = true; reconcile() }
+        .onDisappear { visible = false; playback.unregister() }
+        .onChange(of: shouldPlay) { _, _ in reconcile() }
+        .onChange(of: url) { _, _ in reconcile() }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+    private func reconcile() {
+        if shouldPlay { playback.register(url) } else { playback.unregister() }
+    }
+}
+
+/// Stationary, full-bleed wallpaper behind scrolling content. The image is
+/// not washed out by the interface opacity slider; only the grouped panels
+/// become transparent. The astronomy map keeps its separate contrast scrim.
+@MainActor
 struct AppWallpaper: View {
     var forMap = false
     @AppStorage(WallpaperStore.enabledKey) private var enabled = false
     @AppStorage(WallpaperStore.revisionKey) private var revision = ""
     @AppStorage(WallpaperStore.opacityKey) private var opacity = WallpaperStore.defaultOpacity
+    @Environment(\.colorScheme) private var colorScheme
     var body: some View {
         GeometryReader { proxy in
             if enabled, let image = WallpaperStore.image(revision: revision) {
@@ -99,12 +375,21 @@ struct AppWallpaper: View {
                     Image(uiImage: image)
                         .resizable().scaledToFill()
                         .frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                        .accessibilityHidden(true)
+                    if let url = WallpaperStore.videoURL(revision: revision) {
+                        WallpaperLoop(url: url)
+                            .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                    }
                     let transparency = opacity.isFinite ? min(1,max(0,opacity)) : WallpaperStore.defaultOpacity
                     if forMap {
                         Color.black.opacity(max(0.60,1-transparency))
                     } else {
-                        Color(uiColor: .systemGroupedBackground).opacity(1-transparency)
+                        let edge = colorScheme == .dark ? Color.black : Color.white
+                        LinearGradient(stops: [
+                            .init(color: edge.opacity(0.24), location: 0),
+                            .init(color: .clear, location: 0.14),
+                            .init(color: .clear, location: 0.86),
+                            .init(color: edge.opacity(0.24), location: 1)
+                        ], startPoint: .top, endPoint: .bottom)
                     }
                 }
             } else {
@@ -121,6 +406,7 @@ struct WallpaperListBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(enabled && !revision.isEmpty ? .hidden : .automatic)
+            .toolbarBackground(enabled && !revision.isEmpty ? .hidden : .automatic, for: .tabBar)
             .background { if enabled && !revision.isEmpty { AppWallpaper() } }
     }
 }
@@ -136,7 +422,7 @@ struct WallpaperRows: ViewModifier {
     func body(content: Content) -> some View {
         if enabled && !revision.isEmpty {
             let value = opacity.isFinite ? min(1,max(0,opacity)) : WallpaperStore.defaultOpacity
-            content.listRowBackground(Color(uiColor:.secondarySystemGroupedBackground).opacity(1-0.52*value))
+            content.listRowBackground(Color(uiColor:.secondarySystemGroupedBackground).opacity(1-0.65*value))
         } else {
             content
         }

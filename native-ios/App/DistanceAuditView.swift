@@ -28,69 +28,71 @@ struct DistanceAuditView:View {
     var body:some View {
         let busy = calculation != nil || unreadable || model.loading || model.objects.isEmpty
         List {
-            Section {
-                Button("audit.capture",systemImage:"record.circle") {
-                    if let record=model.distanceAuditSnapshot() {save([record])}
-                    else {error=true}
-                }.disabled(busy)
-                Button("audit.series",systemImage:"calendar.badge.clock",action:startSeries)
-                    .disabled(busy)
-                if calculation != nil {
-                    HStack {
-                        ProgressView("audit.calculating")
-                        Spacer()
-                        Button("settings.cancel", action: cancelSeries)
+            Group {
+                Section {
+                    Button("audit.capture",systemImage:"record.circle") {
+                        if let record=model.distanceAuditSnapshot() {save([record])}
+                        else {error=true}
+                    }.disabled(busy)
+                    Button("audit.series",systemImage:"calendar.badge.clock",action:startSeries)
+                        .disabled(busy)
+                    if calculation != nil {
+                        HStack {
+                            ProgressView("audit.calculating")
+                            Spacer()
+                            Button("settings.cancel", action: cancelSeries)
+                        }
                     }
+                } footer: {
+                    Text("audit.method")
                 }
-            } footer: {
-                Text("audit.method")
-            }
-            Section {
-                if unreadable {
-                    Text("audit.unreadable").foregroundStyle(.secondary)
-                } else if entries.isEmpty {
-                    Text("audit.empty").foregroundStyle(.secondary)
-                }
-                ForEach(entries) { item in
-                    DisclosureGroup {
-                        ForEach(item.rows) { row in
-                            LabeledContent {
-                                HStack(spacing:4) {
-                                    Text(row.distance,format:.number.precision(.fractionLength(2))).monospacedDigit()
-                                    Text("audit.unit")
+                Section {
+                    if unreadable {
+                        Text("audit.unreadable").foregroundStyle(.secondary)
+                    } else if entries.isEmpty {
+                        Text("audit.empty").foregroundStyle(.secondary)
+                    }
+                    ForEach(entries) { item in
+                        DisclosureGroup {
+                            ForEach(item.rows) { row in
+                                LabeledContent {
+                                    HStack(spacing:4) {
+                                        Text(row.distance,format:.number.precision(.fractionLength(2))).monospacedDigit()
+                                        Text("audit.unit")
+                                    }
+                                } label: {
+                                    pairName(row)
                                 }
-                            } label: {
-                                pairName(row)
+                            }
+                            Text(verbatim:item.source).font(.caption).foregroundStyle(.secondary)
+                        } label: {
+                            VStack(alignment:.leading,spacing:3) {
+                                Text(item.mode=="map" ? LocalizedStringKey("audit.map"):LocalizedStringKey("audit.forecast"))
+                                Text(item.utc,format:.dateTime.day().month().year().hour().minute().second())
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(verbatim:"JD "+String(item.day+2_451_545)+" TDB")
+                                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                             }
                         }
-                        Text(verbatim:item.source).font(.caption).foregroundStyle(.secondary)
-                    } label: {
-                        VStack(alignment:.leading,spacing:3) {
-                            Text(item.mode=="map" ? LocalizedStringKey("audit.map"):LocalizedStringKey("audit.forecast"))
-                            Text(item.utc,format:.dateTime.day().month().year().hour().minute().second())
-                                .font(.caption).foregroundStyle(.secondary)
-                            Text(verbatim:"JD "+String(item.day+2_451_545)+" TDB")
-                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                } header: {
+                    Text("audit.title")
+                } footer: {
+                    Text("audit.local")
+                }
+                if unreadable || !entries.isEmpty {
+                    Section {
+                        if !unreadable {
+                            Button("audit.export",systemImage:"square.and.arrow.up") {
+                                exported=DistanceAuditCSV(DistanceAuditRecord.csv(entries))
+                                export=true
+                            }
                         }
+                        Button("audit.clear",systemImage:"trash",role:.destructive) {clear=true}
                     }
                 }
-            } header: {
-                Text("audit.title")
-            } footer: {
-                Text("audit.local")
-            }
-            if unreadable || !entries.isEmpty {
-                Section {
-                    if !unreadable {
-                        Button("audit.export",systemImage:"square.and.arrow.up") {
-                            exported=DistanceAuditCSV(DistanceAuditRecord.csv(entries))
-                            export=true
-                        }
-                    }
-                    Button("audit.clear",systemImage:"trash",role:.destructive) {clear=true}
-                }
-            }
-        }
+            }.aphelionWallpaperRows()
+        }.aphelionWallpaper()
         .navigationTitle("audit.title")
         .onChange(of: stored, initial: true) { _, data in
             do {

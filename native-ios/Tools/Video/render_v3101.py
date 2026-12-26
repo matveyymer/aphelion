@@ -68,17 +68,19 @@ def stream_path():
 
 
 L1, STREAM = stream_path()
-# An ellipsoid extending to the inner Lagrange point, with a volume-equivalent
-# radius matching the spherical donor approximation used by the map.
-DONOR_AX = DONOR[0] - L1 + .003
-DONOR_YZ = math.sqrt(DONOR_R**3/DONOR_AX)
+# The donor fills its Roche lobe: use the critical rotating equipotential,
+# not a symmetric ellipsoid stretched to L1 in both directions. Its rounded
+# body has only a localized cusp facing the stream. The other hemisphere stays
+# close to spherical. The map's volume-equivalent radius remains unchanged.
+DONOR_BOUND = DONOR[0] - L1 + .006
+ROCHE_CRITICAL = -(1-MU)/abs(L1-WD[0]) - MU/abs(L1-DONOR[0]) - .5*L1**2
 IMPACT = math.atan2(STREAM[-1,1], STREAM[-1,0]-WD[0])
 
 
 class Scene:
     def __init__(self, w, h):
         self.w, self.h = w,h
-        self.scale = w/2.24
+        self.scale = w/2.30
         self.ox,self.oy = w/2,h/2
         self.X,self.Y = np.meshgrid(((np.arange(w)+.5-self.ox)/self.scale).astype(np.float32),
                                   ((self.oy-np.arange(h)-.5)/self.scale).astype(np.float32))
@@ -86,7 +88,7 @@ class Scene:
         self.background = np.zeros((h,w,3), dtype=np.float32)
         self.background[:] = (0.0018,0.0022,0.0040)
         self.background += np.exp(-2.8*rad**2)[...,None]*np.array([.001,.0014,.0030],dtype=np.float32)
-        self.focus = np.array([.21,0.,0.],dtype=np.float32)
+        self.focus = np.array([.28,0.,0.],dtype=np.float32)
 
     def camera(self, phase):
         # Co-rotating frame with a slow observer orbit; inclination is the
@@ -110,25 +112,89 @@ class Scene:
         return (slice(max(0,int(y-rr)), min(self.h,int(y+rr+1))),
                 slice(max(0,int(x-rr)), min(self.w,int(x+rr+1))))
 
+    def donor_potential(self, q):
+        """Roche potential relative to the L1 surface, in donor-centred axes."""
+        a = q + (DONOR-WD).astype(np.float32)
+        x = q[...,0]+DONOR[0]
+        return (-(1-MU)/np.maximum(np.sqrt(np.sum(a*a,axis=-1)),1e-6)
+                -MU/np.maximum(np.sqrt(np.sum(q*q,axis=-1)),1e-6)
+                -.5*(x*x+q[...,1]**2) - ROCHE_CRITICAL)
+
+    def donor_surface(self, s):
+        """Front ray intersection with donor-only critical equipotential.
+
+        A conservative bounding sphere brackets the search. Restrict the
+        ray to the donor side of L1 so the primary lobe cannot leak into the
+        silhouette; march to the first interior point, then bisect the root.
+        """
+        disc = DONOR_BOUND**2 - np.sum(s*s,axis=-1)
+        half = np.sqrt(np.maximum(disc,0))
+        near, far = half.copy(), -half
+        vx = self.viewer[0]
+        if abs(vx)>1e-6:
+            plane=(L1-DONOR[0]-s[...,0])/vx
+            if vx>0: far=np.maximum(far,plane)
+            else: near=np.minimum(near,plane)
+        valid=(disc>=0)&(near>far)
+        # Only work on pixels inside the bounding sphere.
+        rays=s[valid]; high=near[valid]; end=far[valid]
+        span=high-end; delta=span/24
+        upper=high.copy(); lower=high.copy()
+        inside=np.zeros(len(high),dtype=bool)
+        min_phi=np.full(len(high),np.inf,np.float32)
+        for j in range(1,25):
+            t=high-j*delta
+            phi=self.donor_potential(rays+t[...,None]*self.viewer)
+            min_phi=np.minimum(min_phi,phi)
+            new=(phi<=0)&~inside
+            lower[new]=t[new]; upper[new]=t[new]+delta[new]
+            inside |= new
+        # 12 bisections locate the front surface to below one image pixel.
+        for _ in range(12):
+            t=(upper+lower)*.5
+            mask=self.donor_potential(rays+t[...,None]*self.viewer)<=0
+            lower=np.where(mask,t,lower); upper=np.where(mask,upper,t)
+        t=(upper+lower)*.5
+        q=rays+t[...,None]*self.viewer
+        # Outward normal is the gradient of the rotating equipotential.
+        a=q+(DONOR-WD).astype(np.float32)
+        g=(1-MU)*a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-6)**3
+        g+=MU*q/np.maximum(np.linalg.norm(q,axis=-1,keepdims=True),1e-6)**3
+        g[...,0]-=q[...,0]+DONOR[0]; g[...,1]-=q[...,1]
+        g/=np.maximum(np.linalg.norm(g,axis=-1,keepdims=True),1e-6)
+        result_t=np.zeros(disc.shape,np.float32); result_t[valid]=t
+        result_n=np.zeros(s.shape,np.float32); result_n[valid]=g
+        hit=np.zeros(disc.shape,bool); hit[valid]=inside
+        # The sampled ray's deficit relative to L1 softly feathers the limb.
+        edge=np.zeros(disc.shape,np.float32)
+        edge[valid]=np.clip(-min_phi*self.scale*2.5,0,1)
+        return result_t,result_n,hit,edge
+
     def sphere(self, center, radii, phase, white=False):
         cx,cy,cd=self.project(center)
-        rr = max(radii)*self.scale+2
+        rr = (max(radii) if white else DONOR_BOUND)*self.scale+2
         box=self.clip_roi(cx,cy,rr)
         xx=(self.X[box]-(cx-self.ox)/self.scale)
         yy=(self.Y[box]-(self.oy-cy)/self.scale)
         # Solve ray/ellipsoid intersection, front root, in world axes.
         s = np.stack([xx*self.right[i]+yy*self.up[i] for i in range(3)],axis=-1)
-        inv = 1/np.array(radii,dtype=np.float32)**2
-        a = float(np.sum(self.viewer**2*inv))
-        b = np.sum(s*self.viewer*inv,axis=-1)
-        disc=b*b-a*(np.sum(s*s*inv,axis=-1)-1)
-        t=(-b+np.sqrt(np.maximum(disc,0)))/a
+        if white:
+            inv = 1/np.array(radii,dtype=np.float32)**2
+            a = float(np.sum(self.viewer**2*inv))
+            b = np.sum(s*self.viewer*inv,axis=-1)
+            disc=b*b-a*(np.sum(s*s*inv,axis=-1)-1)
+            t=(-b+np.sqrt(np.maximum(disc,0)))/a
+            q=s+t[...,None]*self.viewer
+            raw=q*inv
+            normal=raw/np.maximum(np.linalg.norm(raw,axis=-1,keepdims=True),1e-6)
+            surface=disc>=0
+            edge=np.clip(np.sqrt(np.maximum(disc,0))*self.scale/max(1,a**.5)*1.6,0,1)
+        else:
+            t,normal,surface,edge=self.donor_surface(s)
+            q=s+t[...,None]*self.viewer
         depth=cd+t
-        hit=(disc>=0)&(depth>self.depth[box])
+        hit=surface&(depth>self.depth[box])
         if not hit.any(): return
-        q=s+t[...,None]*self.viewer
-        raw=q*inv
-        normal=raw/np.maximum(np.linalg.norm(raw,axis=-1,keepdims=True),1e-6)
         ct=np.clip(np.sum(normal*self.viewer,axis=-1),0,1)
         xn,yn,zn=np.moveaxis(q/np.asarray(radii),-1,0)
         az=np.arctan2(yn,xn)
@@ -155,7 +221,6 @@ class Scene:
             color=intrinsic[...,None]*np.array([.84,.16,.086],np.float32)
             color+=heated[...,None]*np.array([1.28,.46,.25],np.float32)
             color+=((1-ct)**3*.012)[...,None]*np.array([1.10,.44,.28],np.float32)
-        edge=np.clip(np.sqrt(np.maximum(disc,0))*self.scale/max(1,a**.5)*1.6,0,1)
         pix=self.rgb[box]; d=self.depth[box]
         weight=edge[hit,None]
         pix[hit]=pix[hit]*(1-weight)+color[hit]*weight
@@ -232,7 +297,7 @@ class Scene:
         self.camera(phase)
         # Opaque stellar surfaces first, then the disk and gas with ray depth.
         self.sphere(WD,[WD_R]*3,phase,white=True)
-        self.sphere(DONOR,[DONOR_AX,DONOR_YZ,DONOR_YZ],phase)
+        self.sphere(DONOR,[DONOR_R]*3,phase)
         self.disk(phase)
         self.gas(phase)
         # Soft broad bloom, calculated at quarter resolution with linear HDR.

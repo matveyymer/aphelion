@@ -112,15 +112,16 @@ struct LocalProfileSettings: View {
                     .onSubmit(save)
             } footer: {
                 Text("profile.onDevice")
-            }
+            }.aphelionWallpaperRows()
             Section {
                 Button("profile.save",action:save)
                     .disabled(newName == nil || newName == savedName)
                 if !savedName.isEmpty {
                     Button("profile.remove",role:.destructive) {confirmingRemoval=true}
                 }
-            }
+            }.aphelionWallpaperRows()
         }
+        .aphelionWallpaper()
         .onAppear {draft=savedName}
         .navigationTitle("profile.title")
         .navigationBarTitleDisplayMode(.inline)

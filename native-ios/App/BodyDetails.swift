@@ -47,142 +47,144 @@ struct BodyDetails: View {
         let setup=model.bodyOrbitSetup(object.id)
         NavigationStack {
             List {
-                if showsAccretionPair {
-                    Section("v3101.accretion") {
-                        AccretionPairView().id(object.id).listRowInsets(EdgeInsets())
-                        Text("v3101.disclosure")
-                            .font(.caption).foregroundStyle(.secondary)
+                Group {
+                    if showsAccretionPair {
+                        Section("v3101.accretion") {
+                            AccretionPairView().id(object.id).listRowInsets(EdgeInsets())
+                            Text("v3101.disclosure")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
-                }
-                if !showsAccretionPair && BodySurfacePreview.supports(object) {
-                    let surface=model.surface(for:object)
-                    Section("card.appearance") {
-                        BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
-                                           canOrbit:canOrbitPreview,liveClock:object.category != "nebula" && !model.loading && model.timeRate>1,
-                                           sampleSurface:{ wall in model.previewSurface(for:object,at:wall) })
-                            .id(object.id)
-                            .frame(height:300)
-                            .listRowInsets(EdgeInsets())
-                        VStack(alignment:.leading,spacing:6) {
-                            if canOrbitPreview {
-                                Label("preview.drag",systemImage:"hand.draw").accessibilityHidden(true)
+                    if !showsAccretionPair && BodySurfacePreview.supports(object) {
+                        let surface=model.surface(for:object)
+                        Section("card.appearance") {
+                            BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
+                                               canOrbit:canOrbitPreview,liveClock:object.category != "nebula" && !model.loading && model.timeRate>1,
+                                               sampleSurface:{ wall in model.previewSurface(for:object,at:wall) })
+                                .id(object.id)
+                                .frame(height:300)
+                                .listRowInsets(EdgeInsets())
+                            VStack(alignment:.leading,spacing:6) {
+                                if canOrbitPreview {
+                                    Label("preview.drag",systemImage:"hand.draw").accessibilityHidden(true)
+                                }
+                                Text(LocalizedStringKey(surfaceDisclosure))
+                            }.font(.caption).foregroundStyle(.secondary)
+                            if object.category != "nebula" {
+                                SurfaceAttribution(bodyID:object.id,usesAtlas:surface.usesAtlas)
                             }
-                            Text(LocalizedStringKey(surfaceDisclosure))
-                        }.font(.caption).foregroundStyle(.secondary)
-                        if object.category != "nebula" {
-                            SurfaceAttribution(bodyID:object.id,usesAtlas:surface.usesAtlas)
                         }
                     }
-                }
-                Section("card.overview") {
-                    if object.category == "exo" {
-                        let record=BodyEvidence.bundled?.bodies[object.id]
-                        let facts=ExoplanetCardFacts(body:object,record:record)
-                        Text(LocalizedStringKey(record?.status == .candidate ? "catalog.candidate.title" : "card.exoplanet"))
-                        LabeledContent {
-                            Text(facts.type.typeTitle)
-                        } label: {
-                            Text("card.exoplanet.type")
-                        }
-                        if facts.type == .unknown,facts.visualModel != .unknown {
+                    Section("card.overview") {
+                        if object.category == "exo" {
+                            let record=BodyEvidence.bundled?.bodies[object.id]
+                            let facts=ExoplanetCardFacts(body:object,record:record)
+                            Text(LocalizedStringKey(record?.status == .candidate ? "catalog.candidate.title" : "card.exoplanet"))
                             LabeledContent {
-                                Text(facts.visualModel.visualTitle)
+                                Text(facts.type.typeTitle)
                             } label: {
-                                Text("card.exoplanet.visual")
+                                Text("card.exoplanet.type")
+                            }
+                            if facts.type == .unknown,facts.visualModel != .unknown {
+                                LabeledContent {
+                                    Text(facts.visualModel.visualTitle)
+                                } label: {
+                                    Text("card.exoplanet.visual")
+                                }
+                            }
+                            LabeledContent {
+                                if let temperature=facts.equilibriumTemperatureK {
+                                    Text(verbatim:temperature.formatted(.number.precision(.fractionLength(0...1)).locale(cardLocale))+" K")
+                                } else {
+                                    Text("card.exoplanet.noData")
+                                }
+                            } label: {
+                                Text("card.exoplanet.temperature")
                             }
                         }
-                        LabeledContent {
-                            if let temperature=facts.equilibriumTemperatureK {
-                                Text(verbatim:temperature.formatted(.number.precision(.fractionLength(0...1)).locale(cardLocale))+" K")
-                            } else {
-                                Text("card.exoplanet.noData")
+                        else { Text(LocalizedStringKey(object.type ?? object.category)) }
+                        if object.category != "exo",object.pulsarPeriod == nil,
+                           let description=object.description,!description.isEmpty {
+                            Text(LocalizedStringKey(description)).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        VStack(alignment:.leading,spacing:3) {
+                            Text("card.motionModel").font(.caption).foregroundStyle(.secondary)
+                            Text(LocalizedStringKey(model.label(object.id)))
+                        }.accessibilityElement(children:.combine)
+                    }
+                    if let nebula=NebulaCatalog.records[object.id] {
+                        Section("nebula.observations") {
+                            LabeledContent("nebula.distance") {
+                                Text(nebula.distanceLY,format:.number.precision(.fractionLength(0))) + Text("nearby.ly")
                             }
+                            LabeledContent("nebula.stars") {Text(LocalizedStringKey(nebula.stellarKey))}
+                            if let previewURL=URL(string:nebula.imagePreview) {
+                                AsyncImage(url:previewURL) { phase in
+                                    switch phase {
+                                    case .success(let photo):
+                                        photo.resizable().scaledToFit()
+                                            .frame(maxWidth:.infinity,maxHeight:260)
+                                            .clipShape(.rect(cornerRadius:10))
+                                            .accessibilityLabel(Text("nebula.nasaPhoto"))
+                                    case .failure:
+                                        Label("gallery.unavailable",systemImage:"photo")
+                                            .font(.footnote).foregroundStyle(.secondary)
+                                    default:
+                                        ProgressView()
+                                            .frame(maxWidth:.infinity,minHeight:90)
+                                            .accessibilityLabel(Text("gallery.loading"))
+                                    }
+                                }
+                            }
+                            if let imageURL=URL(string:nebula.imagePage) {
+                                Link(destination:imageURL) {Label("nebula.nasaPhoto",systemImage:"photo")}
+                                Text(verbatim:nebula.credits).font(.caption).foregroundStyle(.secondary)
+                            }
+                            if let coordinateURL=URL(string:"https://simbad.cds.unistra.fr/simbad/sim-id?Ident=\(object.id)") {
+                                Link("nebula.coordinates",destination:coordinateURL)
+                            }
+                        }
+                    }
+                    if object.mode=="nearby",let position=model.position(object.id) {
+                        Section("nearby.source") {
+                            LabeledContent("nearby.distance") {
+                                Text(norm(position)/63241.077,format:.number.precision(.fractionLength(2))) + Text("nearby.ly")
+                            }
+                            Link("nearby.catalog",destination:URL(string:"https://doi.org/10.26093/cds/vizier.36700019")!)
+                        }
+                    }
+                    Section {
+                        if BodyGallery.bundled?.photos(for:object.id).isEmpty == false {
+                            let galleryTitle:LocalizedStringKey = (object.category=="scope" || object.category=="craft")
+                                ? "mission.media.hardware":"card.gallery"
+                            NavigationLink {
+                                List { BodyGallerySection(bodyID:object.id) }
+                                    .navigationTitle(galleryTitle).navigationBarTitleDisplayMode(.inline)
+                            } label: {
+                                Label(galleryTitle,systemImage:"photo.on.rectangle")
+                            }
+                        }
+                        NavigationLink {
+                            BodyCalculationDetails(object:object,setup:setup,position:model.position(object.id))
                         } label: {
-                            Text("card.exoplanet.temperature")
+                            Label("card.calculation",systemImage:"function")
                         }
                     }
-                    else { Text(LocalizedStringKey(object.type ?? object.category)) }
-                    if object.category != "exo",object.pulsarPeriod == nil,
-                       let description=object.description,!description.isEmpty {
-                        Text(LocalizedStringKey(description)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    VStack(alignment:.leading,spacing:3) {
-                        Text("card.motionModel").font(.caption).foregroundStyle(.secondary)
-                        Text(LocalizedStringKey(model.label(object.id)))
-                    }.accessibilityElement(children:.combine)
-                }
-                if let nebula=NebulaCatalog.records[object.id] {
-                    Section("nebula.observations") {
-                        LabeledContent("nebula.distance") {
-                            Text(nebula.distanceLY,format:.number.precision(.fractionLength(0))) + Text("nearby.ly")
-                        }
-                        LabeledContent("nebula.stars") {Text(LocalizedStringKey(nebula.stellarKey))}
-                        if let previewURL=URL(string:nebula.imagePreview) {
-                            AsyncImage(url:previewURL) { phase in
-                                switch phase {
-                                case .success(let photo):
-                                    photo.resizable().scaledToFit()
-                                        .frame(maxWidth:.infinity,maxHeight:260)
-                                        .clipShape(.rect(cornerRadius:10))
-                                        .accessibilityLabel(Text("nebula.nasaPhoto"))
-                                case .failure:
-                                    Label("gallery.unavailable",systemImage:"photo")
-                                        .font(.footnote).foregroundStyle(.secondary)
-                                default:
-                                    ProgressView()
-                                        .frame(maxWidth:.infinity,minHeight:90)
-                                        .accessibilityLabel(Text("gallery.loading"))
+                    if let motion=model.missionMetrics(object.id) {
+                        Section("missions.position") {
+                            LabeledContent(LocalizedStringKey(motion.local ? "missions.speed.mercury" : "missions.speed.sun")) {
+                                Text(motion.speed,format:.number.precision(.fractionLength(1...2))) + Text("missions.kms")
+                            }
+                            if let distance=motion.distance {
+                                LabeledContent(LocalizedStringKey(motion.local ? "missions.distance.mercury" : "missions.distance.jupiter")) {
+                                    Text(distance,format:.number.precision(.fractionLength(0))) + Text("missions.km")
                                 }
                             }
                         }
-                        if let imageURL=URL(string:nebula.imagePage) {
-                            Link(destination:imageURL) {Label("nebula.nasaPhoto",systemImage:"photo")}
-                            Text(verbatim:nebula.credits).font(.caption).foregroundStyle(.secondary)
-                        }
-                        if let coordinateURL=URL(string:"https://simbad.cds.unistra.fr/simbad/sim-id?Ident=\(object.id)") {
-                            Link("nebula.coordinates",destination:coordinateURL)
-                        }
                     }
-                }
-                if object.mode=="nearby",let position=model.position(object.id) {
-                    Section("nearby.source") {
-                        LabeledContent("nearby.distance") {
-                            Text(norm(position)/63241.077,format:.number.precision(.fractionLength(2))) + Text("nearby.ly")
-                        }
-                        Link("nearby.catalog",destination:URL(string:"https://doi.org/10.26093/cds/vizier.36700019")!)
-                    }
-                }
-                Section {
-                    if BodyGallery.bundled?.photos(for:object.id).isEmpty == false {
-                        let galleryTitle:LocalizedStringKey = (object.category=="scope" || object.category=="craft")
-                            ? "mission.media.hardware":"card.gallery"
-                        NavigationLink {
-                            List { BodyGallerySection(bodyID:object.id) }
-                                .navigationTitle(galleryTitle).navigationBarTitleDisplayMode(.inline)
-                        } label: {
-                            Label(galleryTitle,systemImage:"photo.on.rectangle")
-                        }
-                    }
-                    NavigationLink {
-                        BodyCalculationDetails(object:object,setup:setup,position:model.position(object.id))
-                    } label: {
-                        Label("card.calculation",systemImage:"function")
-                    }
-                }
-                if let motion=model.missionMetrics(object.id) {
-                    Section("missions.position") {
-                        LabeledContent(LocalizedStringKey(motion.local ? "missions.speed.mercury" : "missions.speed.sun")) {
-                            Text(motion.speed,format:.number.precision(.fractionLength(1...2))) + Text("missions.kms")
-                        }
-                        if let distance=motion.distance {
-                            LabeledContent(LocalizedStringKey(motion.local ? "missions.distance.mercury" : "missions.distance.jupiter")) {
-                                Text(distance,format:.number.precision(.fractionLength(0))) + Text("missions.km")
-                            }
-                        }
-                    }
-                }
-                MissionMediaSection(sources:MissionMediaLink.sources(for:object.id)) { missionMedia=$0 }
-                BodyEvidenceView(object:object,usesPublishedPeriod:setup?.circular != nil)
+                    MissionMediaSection(sources:MissionMediaLink.sources(for:object.id)) { missionMedia=$0 }
+                    BodyEvidenceView(object:object,usesPublishedPeriod:setup?.circular != nil)
+                }.aphelionWallpaperRows()
             }
             .aphelionWallpaper()
             .navigationTitle(LocalizedStringKey(object.name))

@@ -49,39 +49,41 @@ struct TripCalculatorView: View {
         let choices=model.objects.filter { $0.category != "meteor" && positions[$0.id] != nil }
         NavigationStack {
             Form {
-                Section {
-                    Picker("Откуда",selection:$from) {
-                        ForEach(choices) { Text(LocalizedStringKey($0.name)).tag($0.id) }
-                    }
-                    Picker("Куда",selection:$to) {
-                        ForEach(choices) { Text(LocalizedStringKey($0.name)).tag($0.id) }
-                    }
-                    Picker("Скорость",selection:$speedIndex) {
-                        ForEach(speeds) { Text(LocalizedStringKey($0.name)).tag($0.id) }
-                    }
-                }
-                Section("Результат") {
-                    if from != to,let a=positions[from],let b=positions[to] {
-                        let km=norm(a-b)*kmPerAU
-                        LabeledContent("Расстояние") {
-                            VStack(alignment:.trailing) {
-                                Text("\(number(km/kmPerAU)) а.е.")
-                                Text("\(number(km)) км").font(.caption).foregroundStyle(.secondary)
-                                if km/kmPerLightYear >= 0.001 {
-                                    Text("\(number(km/kmPerLightYear)) св. лет").font(.caption).foregroundStyle(.secondary)
-                                }
-                            }.font(.body.monospacedDigit())
+                Group {
+                    Section {
+                        Picker("Откуда",selection:$from) {
+                            ForEach(choices) { Text(LocalizedStringKey($0.name)).tag($0.id) }
                         }
-                        LabeledContent("Время в пути") { duration(km/speed.kmPerSecond).font(.body.monospacedDigit()) }
-                    } else {
-                        Text("Выберите два разных объекта").foregroundStyle(.secondary)
+                        Picker("Куда",selection:$to) {
+                            ForEach(choices) { Text(LocalizedStringKey($0.name)).tag($0.id) }
+                        }
+                        Picker("Скорость",selection:$speedIndex) {
+                            ForEach(speeds) { Text(LocalizedStringKey($0.name)).tag($0.id) }
+                        }
                     }
-                }
-                Section {
-                    Text("Расстояние — прямая линия по текущим координатам модели. Орбитальные манёвры, разгон и торможение не учитываются.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
+                    Section("Результат") {
+                        if from != to,let a=positions[from],let b=positions[to] {
+                            let km=norm(a-b)*kmPerAU
+                            LabeledContent("Расстояние") {
+                                VStack(alignment:.trailing) {
+                                    Text("\(number(km/kmPerAU)) а.е.")
+                                    Text("\(number(km)) км").font(.caption).foregroundStyle(.secondary)
+                                    if km/kmPerLightYear >= 0.001 {
+                                        Text("\(number(km/kmPerLightYear)) св. лет").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }.font(.body.monospacedDigit())
+                            }
+                            LabeledContent("Время в пути") { duration(km/speed.kmPerSecond).font(.body.monospacedDigit()) }
+                        } else {
+                            Text("Выберите два разных объекта").foregroundStyle(.secondary)
+                        }
+                    }
+                    Section {
+                        Text("Расстояние — прямая линия по текущим координатам модели. Орбитальные манёвры, разгон и торможение не учитываются.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }.aphelionWallpaperRows()
+            }.aphelionWallpaper()
             .onChange(of:choices.map(\.id)) { _,ids in
                 if !ids.contains(from) {from="earth"}
                 if !ids.contains(to) {to="mars"}

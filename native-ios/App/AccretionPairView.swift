@@ -19,22 +19,25 @@ struct AccretionPairView: View {
     }
 
     var body: some View {
-        ZStack {
-            Color.black
-            if let poster {
-                Image(uiImage: poster)
-                    .resizable()
-                    .scaledToFit()
+        Color.black
+            .aspectRatio(960.0 / 600.0, contentMode: .fit)
+            .overlay {
+                ZStack {
+                    if let poster {
+                        Image(uiImage: poster)
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    if let player, !reduceMotion {
+                        AccretionVideoSurface(player: player)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
-            if let player, !reduceMotion {
-                AccretionVideoSurface(player: player)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(height: 270)
         .frame(maxWidth: .infinity)
         .clipped()
+        .listRowSeparator(.hidden)
         .onAppear {
             visible = true
             if poster == nil,
@@ -89,7 +92,7 @@ private struct AccretionVideoSurface: UIViewRepresentable {
         let view = Surface()
         view.isUserInteractionEnabled = false
         view.backgroundColor = .clear
-        view.video.videoGravity = .resizeAspect
+        view.video.videoGravity = .resizeAspectFill
         view.video.player = player
         return view
     }

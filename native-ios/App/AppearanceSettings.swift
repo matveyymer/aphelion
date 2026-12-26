@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import PhotosUI
 
 enum AphelionTheme:String, CaseIterable {
     static let preferenceKey="interface.theme"
@@ -64,17 +63,7 @@ struct AppearanceSettings:View {
     @State private var importing=false
     @State private var previewing=false
     @State private var importFailed=false
-    @AppStorage(WallpaperStore.enabledKey) private var wallpaperEnabled=false
     @AppStorage(WallpaperStore.revisionKey) private var wallpaperRevision=""
-    @AppStorage(WallpaperStore.brightnessKey) private var wallpaperBrightness=0.0
-    @AppStorage(WallpaperStore.opacityKey) private var wallpaperOpacity=WallpaperStore.defaultOpacity
-    @AppStorage(WallpaperStore.adaptiveKey) private var wallpaperAdaptive=true
-    @AppStorage(WallpaperStore.mapKey) private var wallpaperMap=false
-    @State private var wallpaperPhoto: PhotosPickerItem?
-    @State private var wallpaperFiles=false
-    @State private var wallpaperLoading=false
-    @State private var wallpaperError=false
-
 
     private var selection: Binding<String> {
         Binding(get: { movie == nil ? LaunchVideoStore.particles : introStyle }, set: { style in
@@ -102,51 +91,21 @@ struct AppearanceSettings:View {
                 Text("custom.theme.hint")
             }.aphelionWallpaperRows()
             Section {
-                if let image=WallpaperStore.image(revision:wallpaperRevision) {
-                    Image(uiImage:image)
-                        .resizable().scaledToFill().frame(height:156).clipped()
-                        .clipShape(RoundedRectangle(cornerRadius:12))
-                        .accessibilityLabel(Text("wallpaper.preview"))
-                    Toggle("wallpaper.enabled",isOn:$wallpaperEnabled)
-                    Toggle("wallpaper.adaptive",isOn:$wallpaperAdaptive).disabled(!wallpaperEnabled)
-                    Toggle("wallpaper.map",isOn:$wallpaperMap).disabled(!wallpaperEnabled)
-                    VStack(alignment:.leading,spacing:6) {
-                        LabeledContent {
-                            Text(wallpaperOpacity,format:.percent.precision(.fractionLength(0)))
-                        } label: { Text("wallpaper.opacity") }
-                        Slider(value:$wallpaperOpacity,in:0...1,step:0.05)
-                            .accessibilityLabel(Text("wallpaper.opacity"))
-                    }.disabled(!wallpaperEnabled)
-                }
-                PhotosPicker(selection:$wallpaperPhoto,matching:.images) {
-                    Label("wallpaper.photos",systemImage:"photo.on.rectangle")
-                }.disabled(wallpaperLoading)
-                Button { wallpaperFiles=true } label: {
-                    Label("wallpaper.files",systemImage:"folder")
-                }.disabled(wallpaperLoading)
-                .fileImporter(isPresented:$wallpaperFiles,allowedContentTypes:[.image]) { result in
-                    guard case let .success(url) = result else {return}
-                    wallpaperLoading=true
-                    Task {
-                        defer {wallpaperLoading=false}
-                        do {
-                            let brightness=try await Task.detached(priority:.userInitiated) { try WallpaperStore.install(from:url) }.value
-                            finishWallpaper(brightness)
-                        } catch { wallpaperError=true }
+                NavigationLink {
+                    WallpaperSettings()
+                } label: {
+                    HStack(spacing: 12) {
+                        if let image = WallpaperStore.image(revision: wallpaperRevision) {
+                            Image(uiImage: image).resizable().scaledToFill()
+                                .frame(width: 34,height: 56).clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                        } else {
+                            Image(systemName: "photo.on.rectangle").frame(width: 34)
+                        }
+                        Text("wallpaper.title")
                     }
                 }
-                if wallpaperLoading { ProgressView() }
-                if !wallpaperRevision.isEmpty {
-                    Button("wallpaper.remove",role:.destructive) {
-                        do {
-                            try WallpaperStore.remove()
-                            wallpaperEnabled=false; wallpaperRevision=""
-                        } catch { wallpaperError=true }
-                    }.disabled(wallpaperLoading)
-                }
-            } header: { Text("wallpaper.title") }
-              footer: { Text("wallpaper.help") }
-              .aphelionWallpaperRows()
+            }.aphelionWallpaperRows()
             Section("custom.accent.title") {
                 ForEach(AphelionAccent.allCases, id: \.self) { option in
                     Button {
@@ -207,21 +166,6 @@ struct AppearanceSettings:View {
             }.aphelionWallpaperRows()
         }
         .aphelionWallpaper()
-        .onChange(of:wallpaperPhoto) { _, item in
-            guard let item else {return}
-            wallpaperLoading=true
-            Task {
-                defer {wallpaperLoading=false;wallpaperPhoto=nil}
-                do {
-                    guard let data=try await item.loadTransferable(type:Data.self) else {throw WallpaperStore.ImportError.invalidImage}
-                    let brightness=try await Task.detached(priority:.userInitiated) { try WallpaperStore.install(data:data) }.value
-                    finishWallpaper(brightness)
-                } catch { wallpaperError=true }
-            }
-        }
-        .alert("wallpaper.error",isPresented:$wallpaperError) {
-            Button("OK",role:.cancel) {}
-        }
         .fileImporter(isPresented:$importer,allowedContentTypes:[.mpeg4Movie]) { result in
             guard case let .success(url) = result else { return }
             importing=true
@@ -247,12 +191,6 @@ struct AppearanceSettings:View {
         }
         .navigationTitle("custom.title")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func finishWallpaper(_ brightness:Double) {
-        wallpaperBrightness=brightness
-        wallpaperRevision=UUID().uuidString
-        wallpaperEnabled=true
     }
 
     private func removeMovie() {
