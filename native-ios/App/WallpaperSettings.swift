@@ -15,7 +15,7 @@ struct WallpaperSettings: View {
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var files = false
     @State private var loading = false
-    @State private var error = false
+    @State private var importErrorPresented = false
 
     // The remove action also works for a stale/missing asset or one disabled
     // with the switch, rather than hiding whenever the image can't be decoded.
@@ -77,7 +77,9 @@ struct WallpaperSettings: View {
             Task {
                 defer { loading = false; selectedPhoto = nil }
                 do {
-                    let isVideo = item.supportedContentTypes.contains { $0.conforms(to: .movie) || $0.conforms(to: .video) }
+                    let isVideo = item.supportedContentTypes.contains(where: { (type: UTType) in
+                        type.conforms(to: UTType.movie) || type.conforms(to: UTType.video)
+                    })
                     let result: WallpaperStore.Installation
                     if isVideo {
                         guard let movie = try await item.loadTransferable(type: WallpaperMovieTransfer.self)
@@ -94,7 +96,7 @@ struct WallpaperSettings: View {
                         }.value
                     }
                     finish(result)
-                } catch { error = true }
+                } catch { importErrorPresented = true }
             }
         }
         .fileImporter(isPresented: $files, allowedContentTypes: [.image, .movie]) { result in
@@ -107,10 +109,10 @@ struct WallpaperSettings: View {
                         try await WallpaperStore.install(from: url)
                     }.value
                     finish(installation)
-                } catch { error = true }
+                } catch { importErrorPresented = true }
             }
         }
-        .alert("wallpaper.error", isPresented: $error) {
+        .alert("wallpaper.error", isPresented: $importErrorPresented) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("wallpaper.errorDetails")
@@ -178,6 +180,6 @@ struct WallpaperSettings: View {
             enabled = false
             revision = ""
             brightness = 0
-        } catch { error = true }
+        } catch { importErrorPresented = true }
     }
 }
