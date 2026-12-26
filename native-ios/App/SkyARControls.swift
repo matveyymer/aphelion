@@ -5,6 +5,7 @@ enum SkyARAppearance {
     static let nightKey="skyAR.nightInterface"
     static let zoomKey="skyAR.cameraZoom"
     static let compassKey="skyAR.showCompass"
+    static let skyFilterKey="skyAR.filterObstructions"
     static let labelSizeKey="skyAR.labelSize"
     static let labelBackgroundKey="skyAR.labelBackground"
     static let labelOutlineKey="skyAR.labelOutline"
@@ -36,6 +37,7 @@ struct SkyARControls:View {
     @Binding var cameraDimming:Double
     @Binding var nightInterface:Bool
     @Binding var showCompass:Bool
+    @Binding var filterObstructions:Bool
     @Binding var magnitudeLimit:Double
     @Binding var labelScale:Double
     @Binding var labelBackground:Double
@@ -73,6 +75,8 @@ struct SkyARControls:View {
                 Section {
                     Toggle("skyAR.nightInterface",isOn:$nightInterface)
                     Toggle("skyAR.showCompass",isOn:$showCompass).disabled(directionOnly)
+                    Toggle("skyAR.filterObstructions",isOn:$filterObstructions).disabled(directionOnly)
+                    Text("skyAR.filterObstructionsHint").font(.footnote).foregroundStyle(secondary)
                     percent("skyAR.labelSize",value:safe($labelScale,SkyARAppearance.safeLabelScale),
                             range:SkyARAppearance.labelScaleRange).disabled(directionOnly)
                     percent("skyAR.labelBackground",value:safe($labelBackground,SkyARAppearance.unit)).disabled(directionOnly)
@@ -105,6 +109,7 @@ struct SkyARControls:View {
                         cameraDimming=0
                         nightInterface=false
                         showCompass=true
+                        filterObstructions=true
                         labelScale=1
                         labelBackground=SkyARAppearance.defaultLabelBackground
                         labelOutline=0

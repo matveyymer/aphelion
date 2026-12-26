@@ -18,6 +18,7 @@ import simd
     }
     private var sample: Sample?
     private var targetVisibility:[String:SkyTargetVisibility]=[:]
+    var inferenceUnavailable:Bool {sample != nil && sample?.mask == nil}
     private var lastStart: TimeInterval = -.infinity
     private var inFlight = false
     private var generation = 0
@@ -66,12 +67,11 @@ import simd
         var capturedAt:TimeInterval?=nil
         if let sample,let mask=sample.mask,now>=sample.timestamp,now-sample.timestamp<=1.0 {
             let clip=sample.viewProjection*SIMD4(direction.x,direction.y,direction.z,0)
-            if clip.w>0 {
-                let u=Double(0.5+0.5*clip.x/clip.w),v=Double(0.5-0.5*clip.y/clip.w)
-                if u>=0,u<1,v>=0,v<1 {
-                    observation=mask.allows(x:u,y:v)
-                    capturedAt=sample.timestamp
-                }
+            if let point=SkyARProjection.normalized(clipX:Double(clip.x),clipY:Double(clip.y),
+                                                    clipW:Double(clip.w)),
+               point.x>=0,point.x<1,point.y>=0,point.y<1 {
+                observation=mask.observation(x:point.x,y:point.y)
+                capturedAt=sample.timestamp
             }
         }
         let visible=state.update(observation:observation,capturedAt:capturedAt,now:now)

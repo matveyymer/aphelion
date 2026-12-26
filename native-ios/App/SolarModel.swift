@@ -22,6 +22,9 @@ import Combine
     private(set) var orbitReferences:[String:MapOrbitReference]=[:]
     private var playback:MapPlayback?
     private var trackOnlyIDs:Set<String>=[]
+    // Full heliocentric recorded routes have immutable knots; only the
+    // selected craft's actual interpolated anchor needs inserting per frame.
+    private var recordedMissionPaths:[String:[(day:Double,position:Vector?)]]=[:]
     func missionMetrics(_ id:String) -> (speed:Double,distance:Double?,local:Bool)? {
         let sample=sample(at:CACurrentMediaTime())
         guard let track=engine?.craft?.tracks[id],let state=track.state(at:sample.day) else{return nil}
@@ -42,12 +45,23 @@ import Combine
         let start=local ? max(range.lowerBound,sample.day-0.55):range.lowerBound
         let end=local ? min(range.upperBound,sample.day+0.55):range.upperBound
         let count=local ? 160:360
+        let knots:[(day:Double,position:Vector?)]
+        if !local,let cached=recordedMissionPaths[id] {
+            knots=cached
+        } else {
+            knots=(0...count).map { i in
+                let day=i==count ? end:start+(end-start)*Double(i)/Double(count)
+                return (day,track.position(at:day))
+            }
+            if !local {recordedMissionPaths[id]=knots}
+        }
         var points:[Vector]=[]
-        for i in 0...count {
-            let day=i==count ? end:start+(end-start)*Double(i)/Double(count)
-            let prior=start+(end-start)*Double(i-1)/Double(count)
-            if i>0,prior<sample.day,sample.day<day {points.append(current)}
-            if let position=track.position(at:day) {points.append(host+position)}
+        points.reserveCapacity(knots.count+1)
+        var previous:Double?
+        for knot in knots {
+            if let prior=previous,prior<sample.day,sample.day<knot.day {points.append(current)}
+            if let position=knot.position {points.append(host+position)}
+            previous=knot.day
         }
         return points
     }
@@ -87,6 +101,7 @@ import Combine
     private var generation = 0
     private var surfacePhases:[String:Double]=[:]
     private var surfaceCache:[String:SurfaceInput]=[:]
+    private var surfaceBaseCache:[String:SurfaceInput]=[:]
     private var tickTask: Task<Void,Never>?
     private var rotation = RotationModel()
     private var belts = Belts()
@@ -183,6 +198,7 @@ import Combine
             english?.localizedString(forKey:key,value:key,table:nil) ?? key
         },evidence:BodyEvidence.bundled,neighbors:nearby.searchIndex)
         trackOnlyIDs=Set(objects.filter{$0.mode=="track"}.map(\.id))
+        recordedMissionPaths.removeAll(keepingCapacity:true)
         epochDate=initialDate;epochDay=universe.day
         playback=MapPlayback(initial:universe.mapSample(),wall:CACurrentMediaTime())
         orbitReferences=universe.mapOrbitReferences()
@@ -192,6 +208,7 @@ import Combine
         date=initialDate
         workerCapacity = .infinity
         surfaceCache.removeAll(keepingCapacity:true)
+        surfaceBaseCache.removeAll(keepingCapacity:true)
         status=universe.source
         diagnostics="\(universe.solarIDs.count) тел в главной системе · \(universe.stellarIDs.count) звёздных тел · \(universe.subsystems.count) локальных систем"
     }
@@ -265,6 +282,7 @@ import Combine
                 self.beltBefore=self.beltAfter
                 self.beltAfter=(end,result.2.positions)
                 self.surfaceCache.removeAll(keepingCapacity:true)
+                self.surfaceBaseCache.removeAll(keepingCapacity:true)
                 self.playback?.append(result.3,wall:now)
                 // When a device cannot keep up, play more slowly rather than
                 // accumulating time debt. Cheap batches still allow full rate.
@@ -306,6 +324,18 @@ import Combine
 
     func surface(for object: Catalog.Body) -> SurfaceInput {
         if let cached=surfaceCache[object.id]{return cached}
+        var input=surfaceBase(for:object)
+        guard object.category != "nebula",let u=engine else{return input}
+        input.lighting=surfaceLighting(for:object,universe:u,positions:u.positions)
+        surfaceCache[object.id]=input
+        return input
+    }
+
+    /// Material, rotation and coarse light are shared by map/preview. Unlike
+    /// the full body surface cache this does not perform eclipse/secondary
+    /// light scans. Map detail computes them once at its presented epoch.
+    private func surfaceBase(for object: Catalog.Body) -> SurfaceInput {
+        if let cached=surfaceBaseCache[object.id]{return cached}
         if let nebula=NebulaCatalog.records[object.id] {
             let axis=object.position.flatMap { vector($0) }.flatMap { RotationModel.unit($0) } ?? Vector(0,0,1)
             let prime=CartographicFrame.referenceMeridian(axis:axis,angle:0)
@@ -327,15 +357,9 @@ import Combine
         let renderPeriod=renderRotationDays(for:object)
         let spin = renderPeriod.flatMap { $0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*u.day/$0) } ?? 0
         let prime=frame?.prime ?? CartographicFrame.referenceMeridian(axis:axis,angle:spin+phase)
-        var lighting=SurfaceGeometry.lighting(for:object.id,catalog:u.catalog,positions:u.positions,
-                                              evidence:BodyEvidence.bundled)
-        if object.category == "exo" || object.category == "moon" {
-            lighting.extraLights=SurfaceGeometry.companionLights(for:object.id,catalog:u.catalog,positions:u.positions,evidence:BodyEvidence.bundled)
-        }
         let signature=SurfaceSignature.make(for:object,appearance:profile)
         let result=SurfaceInput(axis:axis,light:source,spin:spin+phase,primeMeridian:prime,period:objectEvidence?.renderingValue(.pulseSeconds) ?? object.pulsarPeriod ?? 0,
                             radio:object.pulsarRadio ?? false,emissive:object.id == "sun" || object.category == "star",
-                            lighting:lighting,
                             parentDirection:object.parent.flatMap { id in
                                 guard let p=u.positions[object.id],let q=u.positions[id] else{return nil}
                                 return RotationModel.unit(q-p)
@@ -345,14 +369,25 @@ import Combine
                             traits:profile.traits,signature:signature.shader,sourceTint:ProceduralAppearance.illuminationTint(for:host,evidence:hostEvidence),
                             appearanceStyle:profile.style.rawValue,tint:profile.tint,
                             usesAtlas:!profile.excludesAtlas && object.pulsarPeriod == nil)
-        surfaceCache[object.id]=result
+        surfaceBaseCache[object.id]=result
         return result
     }
+
+    private func surfaceLighting(for object:Catalog.Body,universe:Universe,
+                                 positions:[String:Vector])->SurfaceGeometry.Lighting {
+        let evidence=BodyEvidence.bundled
+        var lighting=SurfaceGeometry.lighting(for:object.id,catalog:universe.catalog,positions:positions,evidence:evidence)
+        if object.category == "exo" || object.category == "moon" {
+            lighting.extraLights=SurfaceGeometry.companionLights(for:object.id,catalog:universe.catalog,
+                                                                 positions:positions,evidence:evidence)
+        }
+        return lighting
+    }
+
     func mapSurface(for object: Catalog.Body, day: Double, positions: [String:Vector], detail: Bool) -> SurfaceInput {
-        var input=surface(for:object)
+        var input=surfaceBase(for:object)
         if object.category=="nebula" {return input}
         guard let u=engine else{return input}
-        let evidence=BodyEvidence.bundled
         let phase=surfacePhases[object.id] ?? Self.surfacePhase(at:0)
         let renderPeriod=renderRotationDays(for:object)
         let spin=renderPeriod.flatMap{$0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*day/$0)} ?? 0
@@ -372,11 +407,7 @@ import Combine
         }
         if detail || object.id == "io" {
             // Keep Io's physical shadows and reflected light continuous across map zoom.
-            input.lighting=SurfaceGeometry.lighting(for:object.id,catalog:u.catalog,positions:positions,evidence:evidence)
-            if object.category == "exo" || object.category == "moon" {
-                input.lighting.extraLights=SurfaceGeometry.companionLights(for:object.id,catalog:u.catalog,
-                                                                         positions:positions,evidence:evidence)
-            }
+            input.lighting=surfaceLighting(for:object,universe:u,positions:positions)
         } else {
             input.lighting=SurfaceGeometry.Lighting()
         }

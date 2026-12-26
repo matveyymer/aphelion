@@ -7,6 +7,16 @@ struct SkyVisibility {
     let scores: [UInt8]
     var hasSky:Bool {scores.contains { $0 >= 217 }}
 
+    /// Distinguish high-confidence sky, clear obstruction and uncertain pixels.
+    /// Uncertainty is not evidence that an astronomical position moved.
+    func observation(x: Double, y: Double) -> Bool? {
+        guard side>0,scores.count==side*side,x>=0,x<1,y>=0,y<1 else{return nil}
+        let score=scores[Int(y*Double(side))*side+Int(x*Double(side))]
+        if score>=217 {return true}
+        if score<=110 {return false}
+        return nil
+    }
+
     func allows(x: Double, y: Double, marginX: Double = 0, marginY: Double = 0) -> Bool {
         guard side > 0, scores.count == side * side else {return false}
         for (dx,dy) in [(0.0,0.0),(-marginX,0),(marginX,0),(0,-marginY),(0,marginY),

@@ -75,3 +75,16 @@ observations. 2034 is an extrapolated cooling date, not a scheduled outburst.
 The confirmed GJ 251 and GJ 887 planets follow NASA Exoplanet Archive status;
 the GJ 887 f radial-velocity signal is a zero-mass candidate in the app
 following [Hartogh et al. (2026)](https://arxiv.org/abs/2602.08929).
+
+### Betelgeuse (α Orionis)
+
+Betelgeuse is included as a variable red supergiant. SIMBAD supplies ICRS/J2000
+coordinates (05h 55m 10.30536s, +07° 24′ 25.4304″), proper motion
+(27.54, 11.30 mas/yr), and radial velocity (21.91 km/s). The adopted 168
+(+27/−15) pc distance and 764 (+116/−62) nominal solar-radius size come from
+the model estimates in Joyce et al. (2020, ApJ 902, 63), not definitive
+direct measurements. Its stellar dynamical mass is deliberately omitted
+from the map's integrator; the rendered photosphere is illustrative.
+- [CDS SIMBAD](https://simbad.u-strasbg.fr/simbad/sim-id?Ident=Betelgeuse)
+- [Joyce et al. 2020](https://doi.org/10.3847/1538-4357/abb8db)
+- [NASA Science: What is Betelgeuse?](https://science.nasa.gov/universe/what-is-betelgeuse-inside-the-strange-volatile-star/)

@@ -15,7 +15,7 @@ struct PhysicsSettings:View {
                     NavigationLink { LocalProfileSettings() } label:{SettingsRow("profile.title","person.crop.circle")}
                     NavigationLink { AppearanceSettings() } label:{SettingsRow("custom.title","paintpalette")}
                     NavigationLink { InterfaceSettings() } label:{SettingsRow("Интерфейс","slider.horizontal.3")}
-                }
+                }.aphelionWallpaperRows()
                 Section("settings.group.space") {
                     NavigationLink { GraphicsSettings() } label:{SettingsRow("Графика","sparkles")}
                     NavigationLink { PhysicsOptions(model:model) } label:{SettingsRow("Физика","atom")}
@@ -25,12 +25,13 @@ struct PhysicsSettings:View {
                     } label: {
                         SettingsRow("event.calendar.title","moon.stars")
                     }
-                }
+                }.aphelionWallpaperRows()
                 Section("settings.group.info") {
                     NavigationLink { AboutSettings(openSkyAR:openSkyAR) } label:{SettingsRow("О приложении","info.circle")}
                     NavigationLink { DiagnosticsSettings(model:model) } label:{SettingsRow("Диагностика","waveform.path.ecg")}
-                }
+                }.aphelionWallpaperRows()
             }
+            .aphelionWallpaper()
             .listStyle(.insetGrouped)
             .navigationTitle("Настройки")
         }
@@ -118,6 +119,7 @@ private struct GraphicsSettings:View {
                 Button("Сбросить настройки графики",role:.destructive) { confirmReset=true }
             }
         }
+        .aphelionWallpaper()
         .navigationTitle("Графика").navigationBarTitleDisplayMode(.inline)
         .onAppear { if ![1024,2048,4096].contains(textureLimit) { textureLimit=4096 } }
         .confirmationDialog("Сбросить настройки графики",isPresented:$confirmReset,titleVisibility:.visible) {
@@ -190,6 +192,7 @@ private struct MapGraphicsSettings: View {
                 }
             }
         }
+        .aphelionWallpaper()
         .navigationTitle(LocalizedStringKey(category.title))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -230,7 +233,7 @@ private struct InterfaceSettings:View {
                 }
                 .disabled(!haptics)
             }
-        }.navigationTitle("Интерфейс").navigationBarTitleDisplayMode(.inline)
+        }.aphelionWallpaper().navigationTitle("Интерфейс").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -248,7 +251,7 @@ private struct PhysicsOptions:View {
                     model.relativistic=true;model.adaptive=true;model.j2=true
                 }
             }
-        }.navigationTitle("Физика").navigationBarTitleDisplayMode(.inline)
+        }.aphelionWallpaper().navigationTitle("Физика").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -294,7 +297,7 @@ private struct DiagnosticsSettings:View {
                     UIPasteboard.general.string=report;copied=true
                 }label:{Label(copied ? "Скопировано":"Копировать",systemImage:"doc.on.doc")}
             }
-        }.navigationTitle("Диагностика").navigationBarTitleDisplayMode(.inline)
+        }.aphelionWallpaper().navigationTitle("Диагностика").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -342,6 +345,7 @@ private struct AboutSettings:View {
                 Text("easter.codeHint")
             }
         }
+        .aphelionWallpaper()
         .navigationTitle("О приложении").navigationBarTitleDisplayMode(.inline)
         .sheet(item:$easterEgg) { kind in
             AphelionEasterEggView(kind:kind)

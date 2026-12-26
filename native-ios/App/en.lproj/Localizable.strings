@@ -986,13 +986,12 @@
 "nearby.ly" = " ly";
 "nearby.catalog" = "CNS5 nearby-star catalog";
 "v3101.accretion" = "Mass transfer";
-"v3101.disclosure" = "3D model: gas leaves through L1 and heats up at the disk impact. The pair orbits every 77 minutes. Animation speed, gas color and thickness are illustrative; the 2019 outburst is not simulated.";
+"v3101.disclosure" = "Looped scientific illustration: gas leaves the donor through L1 and heats up at the disk impact. The pair orbits every 77 minutes. The camera orbits automatically without controls. Playback speed, gas colours and structure are illustrative; the 2019 outburst is not simulated.";
 "v3101.diagram" = "V3101 binary: donor, gas stream and disk";
 "v3101.motion" = "V3101 · circular model using the published period";
 "Кандидат в экзопланеты" = "Exoplanet candidate";
 "V3101 Лебедя" = "V3101 Cygni";
 "V3101 Лебедя · донор" = "V3101 Cygni · donor";
-"v3101.drag" = "Drag to change the viewing angle.";
 
 "skyAR.tab" = "Sky";
 "skyAR.mode" = "AR mode";
@@ -1220,3 +1219,30 @@
 "Струве 2398 B c" = "Struve 2398 B c";
 "55 Рака B b" = "55 Cancri B b";
 "55 Рака B c" = "55 Cancri B c";
+
+"skyAR.chooseAlignment" = "Align with the sky";
+"skyAR.resetAlignment" = "Reset alignment";
+"skyAR.alignmentPickerHint" = "Choose a recognizable object then tap it in the camera image. Keep the phone away from magnets and metal. Choose an object above the horizon but not near zenith.";
+"skyAR.compassUncertain" = "Compass uncertain · approximate positions";
+"skyAR.calibrated" = "Manually aligned · calculated positions";
+
+/* Custom wallpaper and Betelgeuse */
+"wallpaper.title" = "Background";
+"wallpaper.preview" = "Background preview";
+"wallpaper.enabled" = "Custom background";
+"wallpaper.adaptive" = "Adapt interface to image";
+"wallpaper.map" = "Show in space map";
+"wallpaper.opacity" = "Interface transparency";
+"wallpaper.photos" = "Choose from Photos";
+"wallpaper.files" = "Choose from Files";
+"wallpaper.remove" = "Remove background";
+"wallpaper.help" = "The image is stored only on your device. Interface transparency controls how much of the image is visible; the space map retains a dark contrast layer so labels remain readable.";
+"wallpaper.error" = "Could not import the image.";
+"surface.earth.disclosure" = "NASA surface atlas; clouds are illustrative, not current weather.";
+"Бетельгейзе" = "Betelgeuse";
+"Красный сверхгигант (M1-M2Ia-Iab)" = "Red supergiant (M1–M2 Ia–Iab)";
+"Переменный красный сверхгигант в созвездии Ориона. Расстояние и радиус здесь основаны на модели Joyce et al. (2020), а не на точном прямом измерении. В 2019–2020 годах звезда значительно потускнела; наблюдения связывают событие с выбросом вещества и образованием пыли. Момент будущей сверхновой неизвестен." = "A variable red supergiant in Orion. The displayed distance and radius are based on Joyce et al. (2020) model estimates, not precise direct measurements. In 2019–2020 the star underwent a major dimming associated with an outflow and dust formation. The time of its future supernova is unknown.";
+
+"skyAR.filterObstructions" = "Hide markers behind obstacles";
+"skyAR.filterObstructionsHint" = "The filter recognizes open sky, not stars. If markers disappear at night, turn it off to show all calculated positions, including those behind buildings.";
+"skyAR.noSegmentation" = "Sky filtering unavailable. Turn it off in AR settings.";

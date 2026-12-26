@@ -34,4 +34,12 @@ final class SkyVisibilityTests: XCTestCase {
         XCTAssertFalse(mask.allows(x:0.02,y:0.25,marginX:0.03))
         XCTAssertFalse(mask.allows(x:.nan,y:0.25))
     }
+
+    func testUncertainSegmentationIsNotAnObstruction() {
+        let mask=SkyVisibility(side:2,scores:[240,160,10,220])
+        XCTAssertEqual(mask.observation(x:0.2,y:0.2),true)
+        XCTAssertNil(mask.observation(x:0.8,y:0.2))
+        XCTAssertEqual(mask.observation(x:0.2,y:0.8),false)
+        XCTAssertNil(mask.observation(x:1.1,y:0.8))
+    }
 }

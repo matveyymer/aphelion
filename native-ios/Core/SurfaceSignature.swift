@@ -6,6 +6,7 @@ struct SurfaceSignature: Equatable {
     enum Family: Int, Hashable {
         case none=0, basalt=1, strata=2, basins=3, scarps=4, dunes=5, sulphur=6
         case icyMosaic=7, crevasses=8, icePlates=9, frostFields=10, iceBuriedImpacts=11, rubble=12
+        case terrestrialWeather=13 // Earth only; overlays the cloud-free observing atlas
         case broadJets=20, quietBelts=21, hazyEnvelope=22, stormLanes=23, filamentClouds=24, hotShear=25, convective=26
         case solarCells=30, deepCells=31, activePatches=32, degenerate=33, patchyDwarf=34, redDwarfCells=35
         case cometTerraces=40, cometPits=41, cometFrost=42
@@ -86,7 +87,7 @@ struct SurfaceSignature: Equatable {
 
     // Used only as fallback or in atlas gaps. These choices are artistic.
     private static let localSolid:[String:Family] = [
-        "mercury":.basins,"venus":.basalt,"earth":.strata,"mars":.dunes,"moon":.basins,
+        "mercury":.basins,"venus":.basalt,"earth":.terrestrialWeather,"mars":.dunes,"moon":.basins,
         "io":.sulphur,"europa":.crevasses,"enceladus":.crevasses,"dione":.crevasses,
         "ganymede":.icyMosaic,"callisto":.iceBuriedImpacts,"titan":.dunes,"iapetus":.icePlates,
         "miranda":.icePlates,"triton":.icyMosaic,"pluto":.icyMosaic,"charon":.icePlates,

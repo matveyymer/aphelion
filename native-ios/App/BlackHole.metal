@@ -53,15 +53,25 @@ BHDiskPattern bhDiskPattern(float radius,float angle,float footprint,float time)
     float2 drift=float2(sin(time*.081f),cos(time*.069f));
     float broad=vn(uv*.68f+float2(7.2f,3.6f)+drift*.65f);
     float compression=cos(phase*2.f+logR*4.2f+2.7f*broad);
-    float filament=cos(radius*7.3f-4.f*phase+3.2f*broad);
-    float filamentFade=bhFrequencyFade(footprint,9.3f);
-    // Thin dark gaps flank the bright lanes, but approach their mean below a pixel.
-    float lanes=mix(.42f,smoothstep(-.58f,.83f,filament),filamentFade);
+    // Broken, advected filaments in the orbiting plasma. Vary the ridges
+    // with a non-periodic, sheared field so the disk is not a stack of
+    // perfectly circular stripes. This changes emitted light only.
+    float2 flow=float2(uv.x*.74f+uv.y*1.15f,uv.y*.27f-uv.x*.19f);
+    float midFade=bhFrequencyFade(footprint,6.0f);
+    float eddy=.5f;
+    if(midFade>.001f) {
+        eddy=mix(.5f,vn(flow*1.7f+float2(2.1f,-3.8f)+drift*.43f),midFade);
+    }
+    float filament=cos(radius*7.3f-4.f*phase+5.6f*broad+3.8f*eddy);
+    float filamentFade=bhFrequencyFade(footprint,11.6f);
+    float lane=smoothstep(-.50f,.92f,filament);
+    // Thin dark gaps flank the bright strands and dissolve as they shear.
+    // The unresolved appearance converges to a mean, with no shimmer.
+    float lanes=mix(.42f,lane*(.45f+.55f*smoothstep(.21f,.81f,eddy)),filamentFade);
     float fine=.5f;
     float fineFade=bhFrequencyFade(footprint,19.f);
     if(fineFade>.001f) {
-        float2 flow=float2(uv.x*.74f+uv.y*1.15f,uv.y*.27f-uv.x*.19f);
-        fine=mix(.5f,vn(flow*5.1f+drift*.26f),fineFade);
+        fine=mix(.5f,vn(flow*5.1f+drift*.26f+eddy*.60f),fineFade);
     }
     // A rotating hot patch grows then dissolves instead of blinking or riding a fixed ring.
     float phaseLife=fract((time+5.5f)*.043f);
@@ -71,8 +81,8 @@ BHDiskPattern bhDiskPattern(float radius,float angle,float footprint,float time)
     float knotAngle=h1(float2(event,34.7f))*6.2831853f;
     float offset=(radius-knotRadius)/1.4f;
     float knot=life*exp(-offset*offset)*bhPulse(angle-knotAngle+.36f*offset)*bhFrequencyFade(footprint,3.4f);
-    float density=.40f+.28f*broad+.17f*compression+.34f*lanes+.20f*fine+.40f*knot;
-    float heat=.81f+.33f*broad+.14f*lanes+.30f*knot;
+    float density=.39f+.29f*broad+.13f*compression+.30f*lanes+.23f*fine+.14f*eddy+.40f*knot;
+    float heat=.78f+.33f*broad+.13f*lanes+.10f*eddy+.30f*knot;
     return {max(.18f,density),heat};
 }
 float bhFootprint(float distance,float vertical,float cone) {
@@ -315,32 +325,53 @@ fragment float4 aphBHComposite(BHVertex in [[stage_in]],
     float4 lo=min(c0,min(min(left,right),min(up,down)));
     float4 hi=max(c0,max(max(left,right),max(up,down)));
     float3 c=c0.rgb;
-    // Shaded alpha encodes captured, escaping and disk-hit rays as 0, 1/2 and 1.
-    // Use it to select a reconstruction tangent, not to light the shadow.
-    if(hi.a-lo.a>.095f) {
+    // Alpha identifies captured, escaping and disk-hit rays; use that
+    // class to reconstruct the boundary tangent, not to light the shadow.
+    // The extra taps run only where the finite ray grid resolves an edge.
+    float classRange=hi.a-lo.a;
+    bool classEdge=classRange>.085f;
+    // A very bright folded image can have strong contrast while both sides
+    // are disk hits. Reconstruct that edge too, but not isolated sky stars.
+    bool diskEdge=false;
+    if(!classEdge && c0.a>.80f) {
+        float fluxRange=log2(1.f+max(0.f,bhLuminance(hi.rgb)))-log2(1.f+max(0.f,bhLuminance(lo.rgb)));
+        diskEdge=fluxRange>.26f;
+    }
+    if(classEdge || diskEdge) {
         float2 gradient=float2(right.a-left.a,down.a-up.a);
+        if(diskEdge) {
+            gradient=float2(log2(1.f+max(0.f,bhLuminance(right.rgb)))-log2(1.f+max(0.f,bhLuminance(left.rgb))),
+                            log2(1.f+max(0.f,bhLuminance(down.rgb)))-log2(1.f+max(0.f,bhLuminance(up.rgb))));
+        }
         float strength=length(gradient);
-        if(strength>.045f) {
+        if(strength>.035f) {
             float2 tangent=float2(-gradient.y,gradient.x)*texel/strength;
-            // Filter diagonal stair steps; leave clean horizontal/vertical edges alone.
             float diagonal=2.f*abs(gradient.x*gradient.y)/max(dot(gradient,gradient),.00001f);
-            if(diagonal>.16f) {
-                float3 a=rays.sample(linearSampler,uv-.82f*tangent).rgb;
-                float3 b=rays.sample(linearSampler,uv+.82f*tangent).rgb;
-                float3 along=clamp((a+b)*.5f,lo.rgb,hi.rgb);
-                c=mix(c,along,.58f*smoothstep(.16f,.82f,diagonal));
+            if(diagonal>.08f || diskEdge) {
+                float3 innerA=rays.sample(linearSampler,uv-.46f*tangent).rgb;
+                float3 innerB=rays.sample(linearSampler,uv+.46f*tangent).rgb;
+                float3 outerA=rays.sample(linearSampler,uv-1.08f*tangent).rgb;
+                float3 outerB=rays.sample(linearSampler,uv+1.08f*tangent).rgb;
+                // Narrow, symmetric edge-directed kernel; never invent
+                // highlights outside the local traced colour envelope.
+                float3 along=clamp((innerA+innerB)*.34f+(outerA+outerB)*.16f,lo.rgb,hi.rgb);
+                float weight=classEdge ? .22f+.48f*smoothstep(.08f,.82f,diagonal):.22f;
+                c=mix(c,along,weight);
             }
         }
-    } else {
+    } else if(c0.a>.80f) {
         float3 local=(left.rgb+right.rgb+up.rgb+down.rgb)*.25f;
-        c=clamp(c+.16f*(c-local),lo.rgb,hi.rgb);
+        // A small within-disk microcontrast boost; never sharpen sky/shadow.
+        c=clamp(c+.12f*(c-local),lo.rgb,hi.rgb);
     }
     float y=bhLuminance(c);
-    // Compress peaks without flattening hues or clipping the Doppler-bright side.
+    // Compress peaks in linear light while retaining more of the original
+    // orange/white Doppler contrast. This is display tonemapping only.
     float displayed=1.18f*y/(1.f+1.18f*y);
     c*=displayed/max(.00001f,y);
     float peak=max(c.x,max(c.y,c.z));
-    c=mix(c,float3(displayed),smoothstep(.95f,1.65f,peak)*.67f);
+    float3 huePreserved=c/max(1.f,peak);
+    c=mix(huePreserved,float3(displayed),smoothstep(.86f,1.8f,peak)*.25f);
     // The MTKView drawable is UNorm, not an sRGB attachment.
     c=pow(max(c,float3(0.f)),float3(1.f/2.16f));
     return float4(clamp(c,float3(0.f),float3(1.f)),1.f);

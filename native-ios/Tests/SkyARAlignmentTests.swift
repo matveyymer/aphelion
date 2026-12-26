@@ -22,4 +22,16 @@ final class SkyARAlignmentTests: XCTestCase {
         XCTAssertFalse(BodyPreviewCamera.acceptsTouch(x:91,y:50,width:100,height:100))
         XCTAssertTrue(BodyPreviewCamera.acceptsTouch(x:91,y:50,width:100,height:100,scale:1.4))
     }
+
+    func testOneObjectCalibrationCorrectsYawWithoutTiltingHorizon() throws {
+        let elevation=25*Double.pi/180
+        let yaw=38*Double.pi/180
+        let expected=Vector(0,sin(elevation),-cos(elevation))
+        let observed=Vector(sin(yaw)*cos(elevation),sin(elevation),-cos(yaw)*cos(elevation))
+        let correction=try XCTUnwrap(SkyARAlignment(expected:expected,observed:observed))
+        XCTAssertLessThan(norm(correction.apply(expected)-observed),1e-12)
+        XCTAssertLessThan(norm(correction.apply(Vector(0,1,0))-Vector(0,1,0)),1e-12)
+        XCTAssertNil(SkyARAlignment(expected:Vector(0,1,0),observed:Vector(0,1,0)))
+        XCTAssertNil(SkyARAlignment(expected:expected,observed:Vector(0,0,-1)))
+    }
 }

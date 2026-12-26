@@ -6,9 +6,19 @@ struct AphelionNativeApp: App {
     @AppStorage(FirstLaunchPreferences.languageKey) private var language="ru"
     @AppStorage(AphelionAccent.preferenceKey) private var accent="system"
     @AppStorage(AphelionTheme.preferenceKey) private var theme=AphelionTheme.defaultValue
+    @AppStorage(WallpaperStore.enabledKey) private var wallpaperEnabled=false
+    @AppStorage(WallpaperStore.revisionKey) private var wallpaperRevision=""
+    @AppStorage(WallpaperStore.adaptiveKey) private var wallpaperAdaptive=true
+    @AppStorage(WallpaperStore.brightnessKey) private var wallpaperBrightness=0.0
+    private var effectiveScheme: ColorScheme? {
+        if wallpaperEnabled && wallpaperAdaptive && !wallpaperRevision.isEmpty {
+            return wallpaperBrightness >= 0.60 ? .light : .dark
+        }
+        return (AphelionTheme(rawValue:theme) ?? .dark).scheme
+    }
     var body: some Scene {
         WindowGroup {
-            RootView().preferredColorScheme((AphelionTheme(rawValue:theme) ?? .dark).scheme)
+            RootView().preferredColorScheme(effectiveScheme)
                 .tint((AphelionAccent(rawValue:accent) ?? .system).color)
                 .environment(\.locale,Locale(identifier:language))
         }

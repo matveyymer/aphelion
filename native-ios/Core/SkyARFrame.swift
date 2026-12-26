@@ -5,7 +5,7 @@ import Foundation
 struct SkyARFrame {
     static let brightStars = [
         "sirius","canopus","arcturus","vega","capella","acA","acB","procyon",
-        "achernar","hadar","altair","acrux","aldebaran","spica","pollux","fomalhaut",
+        "achernar","hadar","altair","acrux","aldebaran","betelgeuse","spica","pollux","fomalhaut",
         "mimosa","regulus","castor","dubhe","alphard","eltanin","denebola","algol",
         "tauceti","epseri","epsind","cyg61"
     ]
@@ -25,6 +25,7 @@ struct SkyARFrame {
         "altair": 0.76, // HIP 97649
         "acrux": 0.77, // HIP 60718
         "aldebaran": 0.87, // HIP 21421
+        "betelgeuse": 0.42, // mean reference; highly variable, not a live magnitude
         "spica": 0.98, // HIP 65474
         "pollux": 1.16, // HIP 37826
         "fomalhaut": 1.17, // HIP 113368
@@ -105,6 +106,46 @@ struct SkyARFrame {
     func direction(to target: Vector, fromEarth earth: Vector) -> Vector? {
         RotationModel.unit(world(target-earth-observer))
     }
+
+    /// Resolve velocity at the frame epoch instead of holding the Moon and planets
+    /// at a minute-old position. Retard Solar System target positions by one light
+    /// travel time (linear approximation); catalogue stars already describe observed
+    /// directions at their reference epoch, so do not apply a stellar light delay.
+    func apparentDirection(target: MapMotionState, earth: MapMotionState,
+                           daysFromSample dt: Double, solarSystem: Bool,
+                           refraction: Bool = true) -> Vector? {
+        guard dt.isFinite, abs(dt) <= 0.01 else{return nil}
+        let earthNow=earth.position+dt*earth.velocity
+        var targetNow=target.position+dt*target.velocity
+        if solarSystem {
+            let lightDays=norm(targetNow-earthNow-observer)/173.1446326846693
+            targetNow=targetNow-lightDays*target.velocity
+        }
+        guard var ray=RotationModel.unit(targetNow-earthNow-observer) else{return nil}
+        // First-order annual aberration; Earth velocity is heliocentric here.
+        let beta=earth.velocity/173.1446326846693
+        ray=RotationModel.unit(ray+beta-dot(ray,beta)*ray) ?? ray
+        guard let result=RotationModel.unit(world(ray)) else{return nil}
+        return refraction ? Self.standardRefraction(result):result
+    }
+
+    /// Standard-atmosphere Bennett estimate. Near-horizon uncertainty can be large;
+    /// preserve the azimuth and do not extrapolate the approximation below -1°.
+    static func standardRefraction(_ ray: Vector) -> Vector {
+        let altitude=asin(min(1,max(-1,ray.y)))*180/Double.pi
+        guard altitude >= -1, altitude < 85 else{return ray}
+        let tangent=hypot(ray.x,ray.z)
+        guard tangent > 1e-8 else{return ray}
+        let correction=max(0,min(0.65,1.02/tan((altitude+10.3/(altitude+5.11))*Double.pi/180)/60))
+        let apparent=(altitude+correction)*Double.pi/180
+        return Vector(ray.x/tangent*cos(apparent),sin(apparent),ray.z/tangent*cos(apparent))
+    }
+
+    /// North-clockwise heading, valid only for vectors with a horizontal component.
+    static func heading(_ ray: Vector) -> Double? {
+        guard hypot(ray.x,ray.z)>0.15 else{return nil}
+        return (atan2(ray.x,-ray.z)*180/Double.pi+360).truncatingRemainder(dividingBy:360)
+    }
 }
 
 // Session-only correction from a single identified object. It doesn't identify
@@ -114,14 +155,19 @@ struct SkyARAlignment {
     let cosine, sine: Double
 
     init?(expected: Vector, observed: Vector) {
-        guard let a=RotationModel.unit(expected),let b=RotationModel.unit(observed) else{return nil}
-        let c=max(-1,min(1,dot(a,b)))
-        // Larger discrepancies likely mean the selected point wasn't this object.
-        guard c>=cos(Double.pi/6) else{return nil}
-        let normal=cross(a,b),s=norm(normal)
+        guard let a=RotationModel.unit(expected),let b=RotationModel.unit(observed),
+              hypot(a.x,a.z)>0.30,hypot(b.x,b.z)>0.30 else{return nil}
+        // Gravity is measured independently of compass heading. A single sighting
+        // cannot determine arbitrary three-dimensional rotation; correct yaw only
+        // and reject mismatched altitude or unrelated lights.
+        guard abs(asin(max(-1,min(1,a.y)))-asin(max(-1,min(1,b.y))))<=6*Double.pi/180 else{return nil}
+        let ah=Vector(a.x,0,a.z)/hypot(a.x,a.z)
+        let bh=Vector(b.x,0,b.z)/hypot(b.x,b.z)
+        let c=max(-1,min(1,dot(ah,bh)))
+        guard c>=cos(Double.pi/3) else{return nil}
         cosine=c
-        sine=s
-        axis=s>1e-12 ? normal/s : Vector(0,1,0)
+        sine=cross(ah,bh).y
+        axis=Vector(0,1,0)
     }
 
     func apply(_ v: Vector) -> Vector {rotate(v,s:sine)}
@@ -148,5 +194,16 @@ struct SkyARZoom {
 
     func source(_ normalized: Double) -> Double {
         0.5 + (normalized - 0.5) / factor
+    }
+}
+
+/// Infinite camera rays are projected as directions (homogeneous w=0).
+/// Convert the resulting clip point to ARKit's normalized top-left viewport,
+/// then apply the same centered crop used for the displayed camera image.
+struct SkyARProjection {
+    static func normalized(clipX:Double,clipY:Double,clipW:Double)->(x:Double,y:Double)? {
+        guard clipX.isFinite,clipY.isFinite,clipW.isFinite,clipW>0 else{return nil}
+        let x=0.5+0.5*clipX/clipW,y=0.5-0.5*clipY/clipW
+        return (x,y)
     }
 }

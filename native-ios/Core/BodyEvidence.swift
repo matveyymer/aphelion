@@ -448,7 +448,7 @@ enum AdditionalStarMotion {
     // pmRA*cos(dec), pmDec (mas/yr), radial velocity (km/s), mass (solar).
     // Zero in the last two columns can be a model omission, not an observed zero.
     static let transverseOnly:Set<String> = ["rxj1856","psrj0108"]
-    static let omittedMass:Set<String> = ["zetaret","rxj1856","psrj0108"]
+    static let omittedMass:Set<String> = ["zetaret","rxj1856","psrj0108","betelgeuse"]
     // Mass is for the named component(s), not necessarily the whole multiple system.
     static let partialSystemMass:Set<String> = ["capella","castor","regulus","dubhe","mimosa","mira","acrux","hadar"]
 

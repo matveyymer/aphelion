@@ -11,6 +11,7 @@ struct CatalogSearchIndex {
     var count: Int { main.count + nearby.count }
 
     private static let aliases = [
+        "betelgeuse":"Betelgeuse Alpha Orionis α Orionis alf Ori HD 39801 HIP 27989 Альфа Ориона",
         "v3101cyg":"V3101 Cyg TCP J21040470+4631129 3101 Лебедя",
         "v3101cyg-b":"V3101 Cyg TCP J21040470+4631129 3101 Лебедя",
         "lacaille":"GJ 887 Gliese 887 Глизе 887",

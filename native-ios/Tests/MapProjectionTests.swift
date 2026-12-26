@@ -102,6 +102,25 @@ final class MapProjectionTests: XCTestCase {
         XCTAssertEqual(line.1,SIMD2(402,200))
         XCTAssertNil(p.clip(SIMD2(-1e12,-20),SIMD2(1e12,-20)))
     }
+    func testStaticPopulationBoundsKeepVisiblePointsAndCullDistantSystems() {
+        let size=SIMD2<Double>(400,800)
+        let radius=100_000.0
+        for side in [false,true] {
+            let solar=MapProjection(origin:.zero,size:size,center:size/2,scale:0.001,side:side)
+            XCTAssertTrue(solar.includesProjectedSphere(center:.zero,radius:radius))
+            let distant=MapProjection(origin:Vector(4_000_000,0,0),size:size,center:size/2,scale:0.01,side:side)
+            XCTAssertFalse(distant.includesProjectedSphere(center:.zero,radius:radius))
+            let nearEdge=MapProjection(origin:Vector(115_000,0,0),size:size,center:size/2,scale:0.01,side:side)
+            XCTAssertTrue(nearEdge.includesProjectedSphere(center:.zero,radius:radius))
+        }
+        var spatial=MapProjection(origin:Vector(4_000_000,0,0),size:size,center:size/2,scale:0.01,side:false)
+        spatial.cameraBasis=MapOrbitCamera(yaw:0,pitch:Double.pi/2).basis
+        XCTAssertFalse(spatial.includesProjectedSphere(center:.zero,radius:radius))
+        spatial=MapProjection(origin:.zero,size:size,center:size/2,scale:0.001,side:false,
+                              cameraBasis:MapOrbitCamera().basis)
+        XCTAssertTrue(spatial.includesProjectedSphere(center:.zero,radius:radius))
+    }
+
 }
 
 final class MapMarkerStyleTests:XCTestCase {
@@ -114,4 +133,5 @@ final class MapMarkerStyleTests:XCTestCase {
             XCTAssertEqual(MapMarkerStyle.planetGuideOpacity(category:category,id:"test",radius:2),0)
         }
     }
+
 }

@@ -19,6 +19,7 @@ struct MapMetalView: UIViewRepresentable {
     let hdrEnabled:Bool
     let presentationMeter: MapFrameMeter?
     var transparent=false
+    var drawTransparentMapGuides=false
     var animate=true
 
     private final class Canvas: MTKView {
@@ -43,7 +44,9 @@ struct MapMetalView: UIViewRepresentable {
         view.isUserInteractionEnabled = false
         view.preferredFramesPerSecond = fps
         view.framebufferOnly = true
+        view.autoResizeDrawable=false
         context.coordinator.transparent=transparent
+        context.coordinator.drawTransparentMapGuides=drawTransparentMapGuides
         context.coordinator.configure(view)
         view.delegate = context.coordinator
         context.coordinator.frame=frame
@@ -68,6 +71,7 @@ struct MapMetalView: UIViewRepresentable {
         var frame:MapRenderFrame?
         var textureLimit=2048
         var transparent=false
+        var drawTransparentMapGuides=false
         private var device: MTLDevice?
         private var queue: MTLCommandQueue?
         private var pipeline: MTLRenderPipelineState?
@@ -100,6 +104,9 @@ struct MapMetalView: UIViewRepresentable {
         private var icyBytes=0
         private let icyFineBudget=64*1024*1024
         private var frameProbe=GPUFrameProbe()
+        private let quality=AdaptiveMetalQuality()
+        private let flightLimit=DispatchSemaphore(value:2)
+        private var pendingRedraw=false
         private var presentationMeter: MapFrameMeter?
         private var presentationToken: UInt64 = 0
 
@@ -255,6 +262,17 @@ struct MapMetalView: UIViewRepresentable {
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
         func draw(in view: MTKView) {
             guard view.window != nil,let frame else { return }
+            // Match the GPU's throughput instead of blocking gestures on a
+            // growing queue of drawables. The latest map frame supersedes a
+            // dropped submission; its physics date is not advanced here.
+            guard flightLimit.wait(timeout:.now()) == .success else {
+                if view.isPaused {pendingRedraw=true}
+                return
+            }
+            var submitted=false
+            defer {if !submitted {flightLimit.signal()}}
+            let adaptive = !view.isPaused
+            guard let renderScale=quality.prepare(view,adaptive:adaptive) else{return}
             if frame.accretion != nil,!triedAccretion,let device {
                 triedAccretion=true
                 accretion=AccretionCardRenderer(device:device,pixelFormat:view.colorPixelFormat)
@@ -265,7 +283,7 @@ struct MapMetalView: UIViewRepresentable {
             let width = Int(drawable.texture.width),height = Int(drawable.texture.height)
             let size=frame.projection.size
             guard size.x>0,size.y>0,width>0,height>0 else {
-                encoder.endEncoding();command.commit();return
+                encoder.endEncoding();return
             }
             let usesEDR=view.colorPixelFormat == .rgba16Float
             let screenHeadroom=view.window?.windowScene?.screen.currentEDRHeadroom ?? 1
@@ -275,7 +293,7 @@ struct MapMetalView: UIViewRepresentable {
             let full=MTLScissorRect(x:0,y:0,width:width,height:height)
             encoder.setScissorRect(full)
             overlay?.prepare(frame,width:width,height:height,traits:view.traitCollection)
-            if !transparent { overlay?.drawBackdrop(encoder) }
+            if !transparent || drawTransparentMapGuides { overlay?.drawBackdrop(encoder) }
             encoder.setRenderPipelineState(pipeline)
             func screen(_ v: Vector) -> SIMD3<Float> {
                 let p=frame.projection.viewCoordinates(v)
@@ -369,7 +387,18 @@ struct MapMetalView: UIViewRepresentable {
                 }
             }
             command.present(drawable)
+            quality.track(command,scale:renderScale,fps:view.preferredFramesPerSecond,adaptive:adaptive)
+            let semaphore=flightLimit
+            command.addCompletedHandler { [weak self] _ in
+                semaphore.signal()
+                DispatchQueue.main.async {
+                    guard let self,self.pendingRedraw else{return}
+                    self.pendingRedraw=false
+                    if self.canvas?.isPaused==true {self.canvas?.setNeedsDisplay()}
+                }
+            }
             frameProbe.sample(command,tag:"map",start:now)
+            submitted=true
             command.commit()
         }
     }

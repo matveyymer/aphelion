@@ -1,80 +1,109 @@
+import AVFoundation
 import SwiftUI
+import UIKit
 
-/// Shared Aphelion surface meshes/materials plus the card-only gas shaders.
+/// One bundled silent illustration shared by the two V3101 Cyg components.
+/// Uses AVPlayerLayer rather than VideoPlayer, so it never exposes transport
+/// controls, scrubbing, a draggable camera or an audio session request.
+@MainActor
 struct AccretionPairView: View {
-    let model: SolarModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage(FirstLaunchPreferences.frameRateKey) private var configuredFPS=30
-    @GestureState private var drag:CGSize = .zero
-    @State private var orbit:CGSize = .zero
-    @State private var isVisible=false
-    @State private var timeOrigin=Date()
-    @State private var pausedElapsed=0.0
-    @State private var running=false
+    @State private var player: AVQueuePlayer?
+    @State private var looper: AVPlayerLooper?
+    @State private var poster: UIImage?
+    @State private var visible = false
 
-    private var animated:Bool {isVisible && scenePhase == .active && !reduceMotion}
-    private var fps:Int {configuredFPS>=60 ? 60:30}
-    private func elapsed(_ date:Date)->Double {
-        pausedElapsed+(running ? max(0,date.timeIntervalSince(timeOrigin)):0)
-    }
-    private func syncClock() {
-        let now=Date()
-        pausedElapsed=elapsed(now)
-        timeOrigin=now
-        running=animated
+    private var shouldPlay: Bool {
+        visible && scenePhase == .active && !reduceMotion
     }
 
     var body: some View {
-        GeometryReader { view in
-            TimelineView(.animation(minimumInterval:1/Double(fps),paused:!animated)) { tick in
-                let t=elapsed(tick.date)
-                let rendered=scene(size:view.size,seconds:t)
-                MapMetalView(frame:rendered,fps:fps,textureLimit:512,hdrEnabled:false,
-                             presentationMeter:nil,animate: animated)
+        ZStack {
+            Color.black
+            if let poster {
+                Image(uiImage: poster)
+                    .resizable()
+                    .scaledToFit()
+            }
+            if let player, !reduceMotion {
+                AccretionVideoSurface(player: player)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
-        .frame(height:270)
-        .background(.black)
+        .frame(height: 270)
+        .frame(maxWidth: .infinity)
         .clipped()
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance:12).updating($drag) { value,state,_ in
-            state=value.translation
-        }.onEnded { value in
-            orbit.width += value.translation.width
-            orbit.height = max(-75,min(84,orbit.height+value.translation.height))
-        })
-        .onAppear {isVisible=true;syncClock()}
-        .onDisappear {isVisible=false;syncClock()}
-        .onChange(of:animated) { _,_ in syncClock() }
+        .onAppear {
+            visible = true
+            if poster == nil,
+               let url = Bundle.main.url(forResource: "V3101Accretion", withExtension: "jpg") {
+                poster = UIImage(contentsOfFile: url.path)
+            }
+            reconcilePlayback()
+        }
+        .onDisappear {
+            visible = false
+            player?.pause()
+            looper?.disableLooping()
+            player?.removeAllItems()
+            looper = nil
+            player = nil
+        }
+        .onChange(of: shouldPlay) { _, _ in reconcilePlayback() }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("v3101.diagram"))
     }
 
-    private func scene(size:CGSize,seconds:Double)->MapRenderFrame {
-        let scale=max(1,min(size.width/2.48,size.height/1.60))
-        let yaw = -1.25+2*Double.pi*seconds/19+0.010*Double(orbit.width+drag.width)
-        let tilt = 0.91+0.007*Double(orbit.height+drag.height)
-        let basis=V3101AccretionFlow.camera(yaw:yaw,inclination:tilt)
-        let p=MapProjection(origin:Vector(0.17,0,0),
-                            size:SIMD2(Double(size.width),Double(size.height)),
-                            center:SIMD2(Double(size.width/2),Double(size.height/2)),
-                            scale:Double(scale),side:false,eventView:basis)
-        let pairs:[(String,Vector,Double)] = [
-            (V3101Binary.primary,V3101AccretionFlow.primary,V3101AccretionFlow.primaryRadius),
-            (V3101Binary.donor,V3101AccretionFlow.donor,V3101AccretionFlow.donorRadius)]
-        let stars=pairs.compactMap { id,position,radius -> MapSurface? in
-            guard let body=model.body(id) else{return nil}
-            var input=model.surface(for:body)
-            input.axis=Vector(0,0,1)
-            input.primeMeridian=Vector(1,0,0)
-            input.light=id==V3101Binary.donor ? Vector(-1,0,0):Vector(1,0,0)
-            input.lighting=SurfaceGeometry.Lighting()
-            let point=p.point(position)
-            return .init(id:id,point:.init(x:point.x,y:point.y),radius:CGFloat(radius*Double(scale)),
-                         depth:p.depth(position),input:input,color:BodyColor.rgb(body.color) ?? SIMD3(repeating:0.68))
+    private func reconcilePlayback() {
+        guard shouldPlay else {
+            player?.pause()
+            return
         }
-        return MapRenderFrame(projection:p,orbits:[],belts:[],surfaces:stars.sorted{$0.depth<$1.depth},
-                              markers:[],captions:[],accretion:AccretionCardFrame(seconds:seconds))
+        if let player {
+            player.play()
+            return
+        }
+        guard let url = Bundle.main.url(forResource: "V3101Accretion", withExtension: "mp4") else {
+            // The poster remains visible if an asset is unexpectedly absent.
+            return
+        }
+        let queue = AVQueuePlayer()
+        queue.isMuted = true
+        queue.preventsDisplaySleepDuringVideoPlayback = false
+        let item = AVPlayerItem(url: url)
+        // Retain the looper for the lifetime of the queue. It prepares the next
+        // item ahead of time instead of seeking at the end notification.
+        looper = AVPlayerLooper(player: queue, templateItem: item)
+        player = queue
+        queue.play()
+    }
+}
+
+@MainActor
+private struct AccretionVideoSurface: UIViewRepresentable {
+    let player: AVQueuePlayer
+
+    func makeUIView(context: Context) -> Surface {
+        let view = Surface()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        view.video.videoGravity = .resizeAspect
+        view.video.player = player
+        return view
+    }
+
+    func updateUIView(_ view: Surface, context: Context) {
+        if view.video.player !== player { view.video.player = player }
+    }
+
+    static func dismantleUIView(_ uiView: Surface, coordinator: ()) {
+        uiView.video.player = nil
+    }
+
+    final class Surface: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        var video: AVPlayerLayer { layer as! AVPlayerLayer }
     }
 }

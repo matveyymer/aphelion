@@ -100,6 +100,17 @@ struct MapProjection {
             && p.y-bottom*d >= -radius*hypot(1,bottom) && top*d-p.y >= -radius*hypot(1,top)
     }
 
+    /// Conservative bounds for a whole static population. Unlike the
+    /// perspective-only orbit test this also rejects disjoint top/side views.
+    func includesProjectedSphere(center world:Vector,radius:Double)->Bool {
+        guard radius.isFinite,radius>=0,scale.isFinite,scale>0 else{return true}
+        if isPerspective {return includesSphere(center:world,radius:radius)}
+        let p=point(world),extent=radius*scale
+        guard p.x.isFinite,p.y.isFinite,extent.isFinite else{return true}
+        return p.x+extent >= -2 && p.y+extent >= -2
+            && p.x-extent <= size.x+2 && p.y-extent <= size.y+2
+    }
+
     func depth(_ world: Vector) -> Double {
         viewCoordinates(world-origin).z
     }

@@ -26,6 +26,10 @@ targets:
         buildPhase: resources
       - path: Resources/body-evidence.json
         buildPhase: resources
+      - path: Resources/V3101Accretion.mp4
+        buildPhase: resources
+      - path: Resources/V3101Accretion.jpg
+        buildPhase: resources
       - path: Resources/Textures
         type: folder
         buildPhase: resources

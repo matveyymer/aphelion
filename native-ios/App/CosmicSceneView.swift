@@ -180,7 +180,7 @@ struct CosmicMetalView: UIViewRepresentable {
         v.colorPixelFormat = .bgra8Unorm
         v.clearColor=MTLClearColorMake(0,0,0,1)
         v.framebufferOnly=true
-        v.autoResizeDrawable=true
+        v.autoResizeDrawable=false
         configurePlayback(v)
         context.coordinator.configure(v)
         context.coordinator.input=self
@@ -202,7 +202,7 @@ struct CosmicMetalView: UIViewRepresentable {
 
     static func dismantleUIView(_ v:MTKView,coordinator:Renderer){v.isPaused=true;v.delegate=nil}
 
-    final class Renderer:NSObject,MTKViewDelegate {
+    @MainActor final class Renderer:NSObject,MTKViewDelegate {
         struct Camera { var eye,right,up,forward,viewport:SIMD4<Float> }
         /// Mirrors CosmicPost in CosmicParticles.metal.
         private struct CosmicPost { var right,up,forward,view,style:SIMD4<Float> }
@@ -232,6 +232,7 @@ struct CosmicMetalView: UIViewRepresentable {
         private var lastMilkyEye:Vector?
         private var detail=""
         private var frameProbe=GPUFrameProbe()
+        private let quality=AdaptiveMetalQuality()
 
         init(kind:CosmicKind){
             bang=kind == .bang ? BangScene():nil
@@ -365,7 +366,9 @@ struct CosmicMetalView: UIViewRepresentable {
             guard flightLimit.wait(timeout:.now()) == .success else{return}
             var submitted=false
             defer {if !submitted {flightLimit.signal()}}
-            guard let drawable=v.currentDrawable,let displayPass=v.currentRenderPassDescriptor,
+            let adaptive = !input.paused
+            guard let renderScale=quality.prepare(v,adaptive:adaptive),
+                  let drawable=v.currentDrawable,let displayPass=v.currentRenderPassDescriptor,
                   let cmd=queue.makeCommandBuffer() else{return}
             let w=drawable.texture.width,h=drawable.texture.height
             guard w>0,h>0,let target=radianceTarget(width:w,height:h,device:device) else{return}
@@ -424,6 +427,7 @@ struct CosmicMetalView: UIViewRepresentable {
             display.endEncoding()
             let semaphore=flightLimit
             cmd.addCompletedHandler { _ in semaphore.signal() }
+            quality.track(cmd,scale:renderScale,fps:v.preferredFramesPerSecond,adaptive:adaptive)
             frameProbe.sample(cmd,tag:"cosmic",start:start)
             cmd.present(drawable)
             slot=(slot+1)%dynamicBuffers.count

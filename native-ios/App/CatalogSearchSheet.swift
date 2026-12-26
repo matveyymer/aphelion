@@ -34,10 +34,11 @@ struct CatalogSearchSheet:View {
                                     }
                                 }
                             }
-                        }
+                        }.aphelionWallpaperRows()
                     }
                 }
             }
+            .aphelionWallpaper()
             .scrollDismissesKeyboard(.interactively)
             .overlay {
                 if matches.isEmpty,!term.isEmpty { ContentUnavailableView.search(text:term) }

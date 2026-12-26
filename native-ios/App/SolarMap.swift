@@ -11,6 +11,10 @@ struct SolarMap: View {
     @AppStorage("graphics.belts") private var showBelts=true
     @AppStorage(MapVisualTuning.key) private var mapTuning=Data()
     @AppStorage(MapEDR.preferenceKey) private var mapHDR=false
+    @AppStorage(WallpaperStore.enabledKey) private var wallpaperEnabled=false
+    @AppStorage(WallpaperStore.revisionKey) private var wallpaperRevision=""
+    @AppStorage(WallpaperStore.mapKey) private var wallpaperMap=false
+    private var customMapBackground:Bool { wallpaperEnabled && wallpaperMap && !wallpaperRevision.isEmpty }
     @AppStorage("graphics.labels") private var showLabels=true
     @AppStorage(MapOrbitCamera.preferenceKey) private var perspectiveMap=false
     @AppStorage(FirstLaunchPreferences.frameRateKey) private var mapFPS=30
@@ -141,11 +145,13 @@ struct SolarMap: View {
                 let displayed=visibleObjects(projection:projection,positions:positions,selectedID:selectedID,focusID:focusID,tuning:tuning)
                 let scene=renderFrame(projection:projection,sample:sample,positions:positions,displayed:displayed,selectedID:selectedID,focusID:focusID,tuning:tuning)
                 ZStack {
-                    Color.black
-                    MapMetalView(frame:scene,fps:mapFPS,textureLimit:textureLimit,hdrEnabled:mapHDR,
+                    if customMapBackground { AppWallpaper(forMap:true) }
+                    else { Color.black }
+                    MapMetalView(frame:scene,fps:mapFPS,textureLimit:textureLimit,hdrEnabled:mapHDR && !customMapBackground,
                                  presentationMeter:showFrameMeter && mapVisible && scenePhase == .active && !hideUI ? frameMeter:nil,
+                                 transparent:customMapBackground,drawTransparentMapGuides:customMapBackground,
                                  animate:mapVisible && scenePhase == .active)
-                        .id(mapHDR)
+                        .id("\(mapHDR)-\(customMapBackground)")
                         .allowsHitTesting(false)
                     MapGestureSurface(
                         begin:{camera.beginManualInteraction()},
@@ -317,7 +323,18 @@ struct SolarMap: View {
             guard opacity>0,let path=reference.path(for:b.id,in:sample) else{return nil}
             return MapOrbitGuide(path:path,opacity:Float(opacity))
         }:[]
-        let dots=showBelts ? (projection.scale<0.08 ? Belts.population.oort:model.beltPositions(at:sample.day)):[]
+        let dots:[Vector]
+        if !showBelts || tuning.value(.beltLight)<=0 {
+            dots=[]
+        } else if projection.scale<0.08 {
+            // The illustrative Oort population is fixed within 100,000 AU.
+            // A map centered on a remote stellar system need not project
+            // thousands of Oort particles that cannot intersect its viewport.
+            dots=projection.includesProjectedSphere(center:.zero,radius:100_000)
+                ? Belts.population.oort:[]
+        } else {
+            dots=model.beltPositions(at:sample.day)
+        }
         let language=locale.language.languageCode?.identifier ?? "ru"
         let localization=Bundle.main.path(forResource:language,ofType:"lproj").flatMap(Bundle.init(path:)) ?? .main
         var surfaces:[MapSurface]=[],markers:[MapOverlayMarker]=[],captions:[MapOverlayCaption]=[]

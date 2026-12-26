@@ -415,12 +415,15 @@ static float2 aphAtlasDerivative(float3 n,float2 screenStep,float3 axis,float3 e
     return float2(du*0.15915494309f,dv*0.31830988618f);
 }
 
-/* Procedural emission/absorption, not a deprojection of the linked images.
-   The integrator is bounded and only evaluates inside the cloud sphere. */
-static float aphNebulaField(float3 p) {
-    return sin(dot(p,float3(6.0f,9.3f,7.7f))+sin(p.z*9.0f))
-          *sin(dot(p,float3(4.7f,-6.8f,5.2f))+sin(p.y*7.0f))
-          +.32f*sin(dot(p,float3(-22.1f,18.7f,31.5f))+sin(p.x*15.0f));
+// Bounded illustrative volumetric emission and extinction. The four models
+// use distinct morphologies, not a deprojection of the linked observatory images.
+// Noise is seamless in cloud-fixed 3D coordinates and fine detail fades out at LOD.
+static float2 aphNebulaFields(float3 p,float detail) {
+    float broad=aphNoise(p*3.1f+float3(2.7f,11.1f,4.3f));
+    float3 warped=p+(broad-.5f)*float3(.35f,-.31f,.41f);
+    float fine=.5f;
+    if(detail>.001f) fine=mix(.5f,aphNoise(warped*8.4f+float3(6.1f,2.3f,17.0f)),detail);
+    return float2(broad,fine);
 }
 static float3 aphNebulaCoords(float3 p,float3 east,float3 north,float3 normal) {
     return float3(dot(p,east),dot(p,north),dot(p,normal));
@@ -440,71 +443,154 @@ static float4 aphNebula(float2 q,float radius,constant SurfaceUniforms& u,bool m
     float3 north=cross(normal,east);
     int kind=int(u.display.w+.5f);
     float shell=sqrt(1.0f-r2);
+    // Keep the old maximum ray count. The combined density/emission step
+    // integral below is stable when choosing a coarser map LOD.
     int count=radius<45.0f ? 6:(radius<160.0f ? 10:14);
+    float detail=smoothstep(32.0f,115.0f,radius);
     float step=2.0f*shell/float(count);
     float3 light=float3(0);
     float transmit=1.0f;
-    for(int i=0;i<count;++i) {
-        float t=shell-(float(i)+.5f)*step;
-        float3 p=aphNebulaCoords(float3(q,t),east,north,normal);
-        float n=aphNebulaField(p+float(kind)*.15f);
-        float l=length(p);
-        float edge=1.0f-smoothstep(.62f,1.0f,l);
-        float gas=0.0f, dust=0.0f;
-        float3 color=u.color.xyz;
-        if(kind==4) {
-            // Ionized barrel shell and faint polar lobes.
-            float rho=length(float2(p.x,p.y*1.18f));
-            float ring=(rho-.59f+.075f*n)*8.5f;
-            gas=exp(-ring*ring-p.z*p.z*5.0f)*(.68f+.32f*n);
-            gas+=.30f*exp(-(rho*rho*8.0f+p.z*p.z*2.0f));
-            color=mix(float3(.29f,.68f,1.0f),float3(1.0f,.49f,.19f),smoothstep(.41f,.72f,rho));
-            dust=.16f*gas;
-        } else if(kind==3) {
-            // Crab: a soft inner synchrotron component amid knotted ejecta.
-            float ellipsoid=length(p*float3(1.36f,1.04f,1.22f));
-            float f=1.0f-smoothstep(.04f,.36f,abs(n));
-            float profile=(ellipsoid-.64f)*5.0f;
-            float tube=exp(-profile*profile);
-            float core=exp(-l*l*10.0f);
-            gas=tube*f*.86f+core*.40f;
-            color=mix(float3(.38f,.64f,1.0f),float3(1.0f,.49f,.22f),saturate(tube*f*1.4f));
-            dust=.23f*tube*max(0.0f,n);
-        } else {
-            float3 centered=p*float3(kind==2 ? .97f:1.20f,1.26f,1.72f);
-            float sheet=centered.z+.24f*sin(p.x*5.0f+float(kind))+.14f*n;
-            float cloud=exp(-dot(centered.xy,centered.xy)*2.5f-sheet*sheet*3.6f);
-            float ridges=smoothstep(-.58f,.65f,n);
-            gas=cloud*(.22f+.95f*ridges)+.33f*exp(-l*l*21.0f);
-            float lane=p.y+.23f*sin(p.x*5.9f)+.11f*n+.06f;
-            dust=(.23f+1.52f*exp(-lane*lane*78.0f))*cloud*clamp(.58f-n*.44f,.12f,1.1f);
-            float3 hot=kind==2 ? float3(.95f,.62f,.48f):float3(.42f,.84f,1.0f);
-            color=mix(u.color.xyz,hot,saturate(.22f+.55f*exp(-l*l*8.0f)+n*.22f));
-        }
-        gas=max(0.0f,gas)*edge;
-        dust=max(0.0f,dust)*edge;
-        float absorption=exp(-(gas*1.2f+dust*2.1f)*step);
-        light+=transmit*color*gas*step*1.29f;
-        transmit*=absorption;
-    }
-    // Small hot cores represent documented central stars, never catalogued
-    // coordinates within the cloud. Orion has the illustrated four-star Trapezium.
-    float st=0.0f;
+
+    // Central stars are documented objects, represented at illustrative
+    // positions (not astrometry). Project once; attenuate only the material
+    // IN FRONT of each embedded star rather than the whole cloud.
     int stars=kind==1 ? 4:1;
     float3 points[4]={float3(-.075f,.035f,.042f),float3(.039f,.052f,-.038f),
                       float3(.069f,-.043f,.014f),float3(-.021f,-.056f,-.058f)};
-    for(int k=0;k<stars;++k) {
+    float3 starView[4];
+    float4 starDepth=float4(0),starTau=float4(0);
+    for(int k=0;k<4;++k) {
         float3 p=kind==1 ? points[k]:float3(kind==2 ? -.13f:.0f,kind==2 ? .041f:0.0f,.034f);
-        float3 v=east*p.x+north*p.y+normal*p.z;
-        float2 delta=q-v.xy;
-        float blur=max(1.25f/radius,.008f);
-        st+=exp(-dot(delta,delta)/max(.000003f,blur*blur))*.93f
-           +exp(-dot(delta,delta)/max(.00001f,blur*blur*13.0f))*.16f;
+        starView[k]=east*p.x+north*p.y+normal*p.z;
+        starDepth[k]=starView[k].z;
     }
-    light+=float3(.84f,.92f,1.0f)*st*(.40f+.60f*sqrt(transmit));
-    float opacity=saturate(1.0f-transmit+st*.68f);
-    if(mapMode) return float4(saturate(light/max(.03f,opacity)),opacity);
-    return float4(saturate(light),transparentPreview ? opacity:1.0f);
+
+    for(int i=0;i<count;++i) {
+        float t=shell-(float(i)+.5f)*step;
+        float3 p=aphNebulaCoords(float3(q,t),east,north,normal);
+        float2 ns=aphNebulaFields(p+float(kind)*.15f,detail);
+        float n=ns.x-.5f,fine=ns.y-.5f;
+        float l=length(p);
+        float edge=1.0f-smoothstep(.67f,1.0f,l);
+        float gas=0.0f,dust=0.0f;
+        float3 color=float3(0);
+        if(kind==4) {
+            // M57: inclined, irregular ionized barrel plus faint polar lobes.
+            // Blue-green inner emission, warm outer boundary; displayed hues
+            // illustrate multiple emitting regions, not measured spectral ratios.
+            float rho=length(float2(p.x*1.0f,p.y*1.22f));
+            float angle=atan2(p.y,p.x+1e-6f);
+            float ringR=.59f+.13f*n+.035f*sin(3.0f*angle)+.022f*sin(7.0f*angle+.7f);
+            float filament=1.0f-smoothstep(.035f,.20f,abs(ns.y-.5f+n*.25f));
+            float ring=exp(-aphSq((rho-ringR)*7.6f)-p.z*p.z*3.4f);
+            float poles=exp(-rho*rho*13.0f)*exp(-aphSq((abs(p.z)-.56f)*3.3f));
+            gas=ring*(.41f+.61f*ns.x+.39f*filament*detail)+.18f*poles+.055f*exp(-l*l*6.0f);
+            color=mix(float3(.10f,.46f,.86f),float3(.68f,.18f,.035f),
+                      smoothstep(.39f,.75f,rho+.08f*n));
+            dust=.12f*ring*filament*detail;
+        } else if(kind==3) {
+            // M1: a diffuse blue synchrotron core amid tangled warm ejecta.
+            // Volume contours, rather than periodic sine stripes, define the
+            // knotted narrow strands. This is an artistic remnant.
+            float ellipsoid=length(p*float3(1.18f,1.00f,1.40f));
+            float tube=exp(-aphSq((ellipsoid-.66f+.12f*n)*4.9f));
+            float filament=1.0f-smoothstep(.026f,.16f,abs(n+.84f*fine));
+            float ejecta=tube*(.16f+filament*(.80f+.20f*ns.y));
+            float core=.44f*exp(-dot(p*float3(1.6f,1.25f,1.8f),p*float3(1.6f,1.25f,1.8f))*2.7f);
+            gas=ejecta+core;
+            color=mix(float3(.13f,.25f,.65f),float3(.85f,.26f,.06f),
+                      ejecta/max(.015f,gas));
+            dust=.16f*tube*smoothstep(.53f,.79f,ns.x);
+        } else if(kind==2) {
+            // M8: elongated emission cloud bisected by a dusty lane;
+            // an off-centre bright Hourglass-inspired region.
+            float sheet=p.z*1.55f+.35f*n+.16f*sin(p.x*4.1f);
+            float2 west=(p.xy-float2(-.22f,.10f))*float2(1.16f,1.86f);
+            float2 eastLobe=(p.xy-float2(.34f,-.16f))*float2(1.48f,2.05f);
+            float cloud=max(exp(-dot(west,west)*2.35f),
+                            .73f*exp(-dot(eastLobe,eastLobe)*2.15f))*exp(-sheet*sheet*3.0f);
+            float3 hotP=p-float3(-.13f,.041f,.034f);
+            float hourglass=exp(-dot(hotP*float3(2.8f,4.4f,3.5f),hotP*float3(2.8f,4.4f,3.5f)));
+            float front=smoothstep(.31f,.72f,ns.x+.52f*fine);
+            float lane=p.y-.19f*sin(p.x*3.8f+.6f)+.24f*n+.04f;
+            gas=cloud*(.055f+1.15f*front)+.68f*hourglass;
+            dust=cloud*(.10f+2.45f*exp(-lane*lane*78.0f))*(.42f+.95f*ns.y);
+            color=mix(float3(.70f,.13f,.20f),float3(.63f,.48f,.39f),saturate(hourglass*.78f+.12f*front));
+        } else {
+            // M42: an illuminated cavity bordered by irregular curved
+            // fronts. The cool inner region differs from the reddish veil.
+            float3 cp=p-float3(.035f,-.06f,.09f);
+            float cavity=length(cp*float3(1.12f,1.55f,1.82f))+.19f*n;
+            float rim=exp(-aphSq((cavity-.37f)*5.8f));
+            // Lopsided fan-like clouds behind the bright ionized front.
+            float2 armA=float2((p.x+.20f)*1.37f,(p.y+.16f+.38f*p.x)*1.82f);
+            float2 armB=float2((p.x-.24f)*1.40f,(p.y-.13f-.45f*p.x)*2.14f);
+            float broad=max(exp(-dot(armA,armA)*2.15f),
+                            .66f*exp(-dot(armB,armB)*2.35f))*exp(-aphSq((p.z+.26f*n)*1.68f)*2.10f);
+            float front=smoothstep(.32f,.74f,ns.x+.52f*fine);
+            float ion=exp(-dot(cp,cp)*12.0f);
+            float notch=p.y+.26f*sin(4.6f*p.x)+.22f*n-.12f;
+            gas=broad*(.075f+1.06f*front)+rim*(.12f+.79f*front)+.22f*ion;
+            dust=broad*(.12f+1.80f*exp(-notch*notch*64.0f))*(.85f-.68f*ns.x);
+            color=mix(float3(.64f,.15f,.19f),float3(.20f,.68f,.90f),saturate(ion*.88f+rim*.15f));
+        }
+        gas=max(0.0f,gas)*edge;
+        dust=max(0.0f,dust)*edge;
+        float extinction=gas*1.15f+dust*2.25f;
+        float tau=extinction*step;
+        float absorption=exp(-tau);
+        // Exact homogeneous-segment integral avoids changing exposure when
+        // step count changes; bounded emission is separate from transmission.
+        float integral=extinction>1e-4f ? (1.0f-absorption)/extinction:step;
+        light+=transmit*color*gas*integral*1.73f;
+        transmit*=absorption;
+        float4 depthFraction=clamp((float4(t+.5f*step)-starDepth)/max(step,1e-5f),0.0f,1.0f);
+        starTau+=tau*depthFraction;
+    }
+    float st=0.0f;
+    for(int k=0;k<stars;++k) {
+        float2 delta=q-starView[k].xy;
+        float blur=max(.92f/radius,.0065f);
+        float d2=dot(delta,delta);
+        float intensity=exp(-d2/max(.000003f,blur*blur))*1.32f
+                        +exp(-d2/max(.00001f,blur*blur*11.0f))*.11f;
+        float visible=exp(-starTau[k])*.91f+.09f;
+        st+=intensity*visible;
+    }
+    light+=float3(.76f,.88f,1.0f)*st;
+    // Soft HDR rolloff then display encoding; straight-alpha blending on
+    // the map and premultiplied color for transparent close-ups.
+    float3 displayed=aphEncodeDisplay(1.0f-exp(-max(float3(0.0f),light)*1.22f));
+    float opacity=clamp(max(1.0f-transmit,max(displayed.r,max(displayed.g,displayed.b))),0.0f,1.0f);
+    if(mapMode) return float4(clamp(displayed/max(.0001f,opacity),0.0f,1.0f),opacity);
+    return float4(displayed,transparentPreview ? opacity:1.0f);
+}
+
+// Body-fixed procedural weather, enabled solely for Earth (family 13).
+// The real NASA cloud-free ground atlas and its night layer remain intact.
+// Cloud fields and altitude are illustrative, not a forecast or weather map.
+static float aphEarthWeatherNoise(float3 p,float rate,float f) {
+    // Two bounded octaves, not the expensive terrain stack. Keep map
+    // rendering responsive while retaining cloud texture in close-ups.
+    float visible=1.0f-smoothstep(.28f,.88f,rate*f);
+    if(visible<=0.0f) return .5f;
+    float base=aphNoise(p*rate);
+    float micro=1.0f-smoothstep(.28f,.88f,2.03f*rate*f);
+    if(micro>.001f) base+=.38f*micro*(aphNoise(p*rate*2.03f+float3(1.8f,6.6f,3.9f))-.5f);
+    return .5f+.73f*visible*(base-.5f);
+}
+static float aphEarthCloudCoverage(float3 p,float f) {
+    if(f>=.045f) return 0.0f;
+    float macro=aphEarthWeatherNoise(p+float3(4.8f,1.7f,9.1f),3.1f,f);
+    float angle=(macro-.5f)*1.35f+.32f*sin(p.z*5.2f);
+    float cs=cos(angle),sn=sin(angle);
+    float3 advect=float3(cs*p.x-sn*p.y,sn*p.x+cs*p.y,p.z*1.32f);
+    float fronts=aphEarthWeatherNoise(advect+float3(9.5f,5.6f,1.3f),8.2f,f*1.32f);
+    float wisps=aphEarthWeatherNoise(advect+(fronts-.5f)*float3(.43f,-.55f,.29f),20.0f,f*1.32f);
+    float latitude=abs(p.z);
+    float midlatitude=exp(-aphSq((latitude-.56f)*2.7f));
+    float density=.54f*macro+.31f*fronts+.15f*wisps+.06f*midlatitude;
+    return smoothstep(.48f,.64f,density)*.89f*(1.0f-smoothstep(.023f,.045f,f));
 }
 
 static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
@@ -764,11 +850,29 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     float earthLayers=hasAtlas && !hasAtlasRelief ? u.procedural.z:0.0f; // 1: clouds, 2: lights, 3: both
     bool earthClouds=(earthLayers>.5f && earthLayers<1.5f) || earthLayers>2.5f;
     bool earthLights=earthLayers>1.5f;
+    bool earthWeather=u.signature.x==13.0f && hasAtlas;
     float3 base=albedo;
     if(earthClouds) {
         float2 cuv=float2(uv.x-u.axis.w*.012f,uv.y);
         cloud=cloudMap.sample(tex,cuv,gradient2d(dx,dy)).r;
         albedo=mix(albedo,float3(.97f),clamp(cloud*.88f,0.0f,1.0f));
+    } else if(earthWeather && footprint<.045f) {
+        // Slightly elevated weather deck, seamless through longitude wrap.
+        float2 cq=q/1.006f;
+        float3 cn=float3(cq,sqrt(max(0.0f,1.0f-dot(cq,cq))));
+        float2 ceq=float2(dot(cn,meridian),dot(cn,east));
+        float3 cloudPos=float3(ceq.x*cs+ceq.y*ss,ceq.y*cs-ceq.x*ss,dot(cn,axis));
+        cloud=aphEarthCloudCoverage(cloudPos,footprint);
+        if(footprint<.014f && ndl>.04f) {
+            float2 lightEq=float2(dot(L,meridian),dot(L,east));
+            float3 fixedLight=float3(lightEq.x*cs+lightEq.y*ss,lightEq.y*cs-lightEq.x*ss,dot(L,axis));
+            float3 tangent=fixedLight-fixedPos*dot(fixedLight,fixedPos);
+            float3 displaced=normalize(fixedPos+tangent*(.006f/max(.20f,ndl)));
+            float under=aphEarthCloudCoverage(displaced,max(.010f,footprint));
+            albedo*=1.0f-under*.23f*smoothstep(.04f,.33f,ndl);
+        }
+        float3 tint=mix(float3(.80f,.86f,.91f),float3(.96f,.97f,.99f),smoothstep(.1f,.85f,cloud));
+        albedo=mix(albedo,tint,cloud);
     }
     float sourceScale=resolvedSource ? .94f:1.0f;
     // A tiny display floor preserves orientation on the unlit side. A
@@ -776,6 +880,15 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     // Display lift retains a faint atlas signal without changing the shadow geometry.
     float nightFloor=max(skyWidth>0.0f?.013f:.004f,u.display.x);
     float3 rgb=albedo*(u.light.w>0.5f?(.55f+.45f*n.z):(nightFloor+(1.0f-nightFloor)*illumination*shadow));
+    // Observed maps store display-encoded colour, not linear irradiance:
+    // preserve exact lit-side albedo and the prior night floor, but shade
+    // midtones in linear light. Fade in on resolved bodies only.
+    float resolvedTone=smoothstep(20.0f,60.0f,radius);
+    if(u.light.w<.5f && resolvedTone>.001f) {
+        float3 dark=aphDecodeDisplay(albedo*nightFloor);
+        float3 daylight=aphDecodeDisplay(albedo);
+        rgb=mix(rgb,aphEncodeDisplay(mix(dark,daylight,illumination*shadow)),resolvedTone);
+    }
     if(exoworld) {
         rgb*=mix(float3(1),u.sourceTint.xyz,sourceScale);
         // Possible lava worlds have a separate self-emission term, not reflected host light.
@@ -796,7 +909,7 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         if(u.extraLight1.w>0.0f)
             rgb+=albedo*u.extraTint1.xyz*max(0.0f,dot(n,u.extraLight1.xyz))*u.extraLight1.w;
     }
-    if(earthLayers>.5f && u.light.w<.5f) {
+    if((earthLayers>.5f || earthWeather) && u.light.w<.5f) {
         if(earthLights) {
             float3 city=nightMap.sample(tex,uv,gradient2d(dx,dy)).rgb;
             float dark=1.0f-smoothstep(-.06f,.14f,ndl);
@@ -828,6 +941,29 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         const float bounce=max(0.0f,dot(n,u.planetshine.xyz))*u.planetshine.w;
         if(bounce>0.0f) rgb=aphEncodeDisplay(aphDecodeDisplay(rgb)+aphDecodeDisplay(albedo)*bounce);
     }
+    if(!mapMode) {
+        // Analytic subpixel limb coverage for the body preview. The outer side
+        // is the neighbouring atmosphere (or transparent space), rather than
+        // a hard aliased disk. The foreground ring is composited separately.
+        float pixel=max(length(qdx),length(qdy));
+        float coverage=smoothstep(0.0f,max(pixel,1e-5f),1.0f-b);
+        float backgroundAlpha=0.0f;
+        float3 background=float3(0);
+        if(atmosphere.w>0.0f && coverage<1.0f) {
+            float3 direction=normalize(u.light.xyz);
+            float incidence=dot(q/max(b,1e-5f),direction.xy);
+            float phase=aphHazeLighting(incidence,direction.z,max(.018f,skyWidth));
+            backgroundAlpha=clamp(phase*(u.procedural.x==1.0f?.63f:1.0f)*shadow,0.0f,1.0f);
+            background=atmosphere.xyz*u.sourceTint.xyz*backgroundAlpha;
+        }
+        rgb=mix(background,rgb,coverage);
+        float alpha=mix(backgroundAlpha,1.0f,coverage);
+        if(saturn) {
+            rgb=mix(rgb,ringOverDisk.rgb,ringOverDisk.a);
+            alpha=mix(alpha,1.0f,ringOverDisk.a);
+        }
+        return float4(rgb,transparentPreview ? alpha:1.0f);
+    }
     if(saturn) rgb=mix(rgb,ringOverDisk.rgb,ringOverDisk.a);
     return float4(rgb,1);
 }
@@ -846,6 +982,12 @@ fragment float4 aphSurfaceFragmentEDR(SurfaceVertex in [[stage_in]],
                                      texture2d<float> cloudMap [[texture(1)]],
                                      texture2d<float> nightMap [[texture(2)]]) {
     float4 color=aphSurfaceColor(in,u,map,cloudMap,nightMap);
+    if(u.display.w>.5f && u.options.z>0.0f) {
+        // Nebula color was normalized for SDR straight-alpha compositing.
+        // Restore its premultiplied display radiance before decoding for EDR.
+        float alpha=clamp(color.a,0.0f,1.0f);
+        return float4(aphDecodeDisplay(clamp(color.rgb*alpha,0.0f,1.0f))/max(.0001f,alpha),alpha);
+    }
     float3 linear=aphDecodeDisplay(clamp(color.rgb,0.0f,1.0f));
     // Put resolved stellar highlights over SDR white. Preserve spectral ratios
     // and cap the peak to the display's actual EDR headroom each frame.

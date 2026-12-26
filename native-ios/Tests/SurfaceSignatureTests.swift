@@ -31,7 +31,7 @@ final class SurfaceSignatureTests: XCTestCase {
     func testSolarSystemLooksVaryByMaterialNotOnlyColor() throws {
         let catalog=try bodies()
         let expected:[String:SurfaceSignature.Family] = [
-            "mercury":.basins,"mars":.dunes,"io":.sulphur,"europa":.crevasses,
+            "mercury":.basins,"earth":.terrestrialWeather,"mars":.dunes,"io":.sulphur,"europa":.crevasses,
             "ganymede":.icyMosaic,"charon":.icePlates,"jupiter":.stormLanes,
             "saturn":.quietBelts,"uranus":.hazyEnvelope,"neptune":.filamentClouds,
             "67p":.cometTerraces,"halley":.cometPits,"halebopp":.cometFrost
@@ -39,6 +39,11 @@ final class SurfaceSignatureTests: XCTestCase {
         for (id,family) in expected {
             XCTAssertEqual(signature(try XCTUnwrap(catalog[id])).family,family,id)
         }
+    }
+
+    func testIllustrativeWeatherLayerIsEarthOnly() throws {
+        let catalog=try bodies()
+        XCTAssertEqual(catalog.values.filter { signature($0).family == .terrestrialWeather }.map(\.id),["earth"])
     }
 
     func testUnknownExoplanetsDoNotAllUseOneTerrainAndKeepUnresolvedPriors() throws {

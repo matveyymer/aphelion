@@ -44,4 +44,40 @@ final class SkyARFrameTests: XCTestCase {
         XCTAssertLessThan(direction.y,-0.016)
         XCTAssertGreaterThan(direction.y,-0.017)
     }
+
+    func testInfiniteProjectionMatchesPreviewZoom() throws {
+        let p=try XCTUnwrap(SkyARProjection.normalized(clipX:0.25,clipY:0.50,clipW:1))
+        XCTAssertEqual(p.x,0.625,accuracy:1e-12)
+        XCTAssertEqual(p.y,0.25,accuracy:1e-12)
+        XCTAssertEqual(SkyARZoom(2).display(p.x),0.75,accuracy:1e-12)
+        XCTAssertEqual(SkyARZoom(2).display(p.y),0,accuracy:1e-12)
+        XCTAssertNil(SkyARProjection.normalized(clipX:0,clipY:0,clipW:-1))
+        XCTAssertNil(SkyARProjection.normalized(clipX:.nan,clipY:0,clipW:1))
+    }
+
+    func testTopocentricApparentPositionInterpolatesAtFrameEpoch() throws {
+        let frame=SkyARFrame(latitude:0,longitude:79.53938163,altitudeMeters:0,
+                              utc:Date(timeIntervalSince1970:946728000))
+        let earth=MapMotionState(position:.zero,velocity:.zero)
+        let target=MapMotionState(position:frame.observer+frame.ecliptic(Vector(0,0,-1)),
+                                  velocity:frame.ecliptic(Vector(0.01,0,0)))
+        let first=try XCTUnwrap(frame.apparentDirection(target:target,earth:earth,
+                                  daysFromSample:0,solarSystem:false,refraction:false))
+        let later=try XCTUnwrap(frame.apparentDirection(target:target,earth:earth,
+                                  daysFromSample:0.001,solarSystem:false,refraction:false))
+        XCTAssertLessThan(norm(first-Vector(0,0,-1)),1e-10)
+        XCTAssertEqual(later.x,0.00001,accuracy:1e-9)
+        XCTAssertNil(frame.apparentDirection(target:target,earth:earth,daysFromSample:0.1,
+                                             solarSystem:false))
+    }
+
+    func testNearHorizonRefractionPreservesAzimuth() throws {
+        let nearHorizon=Vector(1,0,0)
+        let apparent=SkyARFrame.standardRefraction(nearHorizon)
+        let elevation=asin(apparent.y)*180/Double.pi
+        XCTAssertGreaterThan(elevation,0.4)
+        XCTAssertLessThan(elevation,0.6)
+        XCTAssertEqual(try XCTUnwrap(SkyARFrame.heading(apparent)),90,accuracy:1e-10)
+        XCTAssertNil(SkyARFrame.heading(Vector(0,1,0)))
+    }
 }

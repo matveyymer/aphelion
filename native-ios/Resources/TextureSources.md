@@ -6,7 +6,7 @@ Files are sRGB RGB JPEG in 2:1 simple cylindrical/equirectangular layout, north 
 
 All copies are transformed (JPEG conversion or re-encoding, seam feathering, and when indicated resizing, contrast, crop, centering, tint, or interpolated coverage). Display processing does not produce new observations. Original sources and image-use terms apply per image. No credit line implies endorsement.
 
-An unobserved region is not filled with spurious craters, storms or scanned features. Where gaps are significant, a smooth representative color fill is explicitly flagged below. Unmapped small bodies and all extrasolar surfaces use procedural display models; they are not photographs. No standalone cloud opacity layer is bundled until a separately reusable and compatible asset is verified.
+An unobserved region is not filled with spurious craters, storms or scanned features. Where gaps are significant, a smooth representative color fill is explicitly flagged below. Unmapped small bodies and all extrasolar surfaces use procedural display models; they are not photographs. No standalone observed cloud-opacity layer is bundled until a separately reusable and compatible asset is verified. The Earth renderer adds a deterministic illustrative cloud deck; it represents neither the January 2004 mosaic conditions nor live weather.
 
 | Image | Size | Source and purpose | Credit / use |
 |---|---|---|---|

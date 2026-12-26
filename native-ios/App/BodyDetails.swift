@@ -9,6 +9,9 @@ struct BodyDetails: View {
     private var canOrbitPreview: Bool {
         ["planet","dwarf","moon","exo","comet","star","nebula"].contains(object.category)
     }
+    private var showsAccretionPair: Bool {
+        object.id == V3101Binary.primary || object.id == V3101Binary.donor
+    }
     private var surfaceColor: SIMD3<Float> {
         BodyColor.rgb(object.color) ?? SIMD3(repeating:0.7)
     }
@@ -23,6 +26,7 @@ struct BodyDetails: View {
         if object.category == "comet" {
             return object.id == "67p" ? "comet.appearance.67p" : "comet.appearance.nucleus"
         }
+        if object.id == "earth" {return "surface.earth.disclosure"}
         if object.id == "triton" {
             return "surface.voyager-triton.disclosure"
         }
@@ -43,16 +47,14 @@ struct BodyDetails: View {
         let setup=model.bodyOrbitSetup(object.id)
         NavigationStack {
             List {
-                if object.id==V3101Binary.primary || object.id==V3101Binary.donor {
+                if showsAccretionPair {
                     Section("v3101.accretion") {
-                        AccretionPairView(model:model).listRowInsets(EdgeInsets())
-                        VStack(alignment:.leading,spacing:5) {
-                            Label("v3101.drag",systemImage:"hand.draw")
-                            Text("v3101.disclosure")
-                        }.font(.caption).foregroundStyle(.secondary)
+                        AccretionPairView().id(object.id).listRowInsets(EdgeInsets())
+                        Text("v3101.disclosure")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if BodySurfacePreview.supports(object) {
+                if !showsAccretionPair && BodySurfacePreview.supports(object) {
                     let surface=model.surface(for:object)
                     Section("card.appearance") {
                         BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
@@ -182,6 +184,7 @@ struct BodyDetails: View {
                 MissionMediaSection(sources:MissionMediaLink.sources(for:object.id)) { missionMedia=$0 }
                 BodyEvidenceView(object:object,usesPublishedPeriod:setup?.circular != nil)
             }
+            .aphelionWallpaper()
             .navigationTitle(LocalizedStringKey(object.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Готово") { dismiss() } }

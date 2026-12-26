@@ -1,5 +1,56 @@
 {
   "bodies": {
+    "betelgeuse": {
+      "externalName": "* alf Ori",
+      "fields": {
+        "raDeg": {
+          "kind": "measured",
+          "source": "simbad:betelgeuse",
+          "value": 88.792939
+        },
+        "decDeg": {
+          "kind": "measured",
+          "source": "simbad:betelgeuse",
+          "value": 7.407064
+        },
+        "distancePC": {
+          "kind": "estimate",
+          "source": "joyce2020:betelgeuse",
+          "value": 168,
+          "minus": 15,
+          "plus": 27,
+          "detail": "Model-derived; other astrometric determinations differ."
+        },
+        "radiusSolar": {
+          "kind": "estimate",
+          "source": "joyce2020:betelgeuse",
+          "value": 764,
+          "minus": 62,
+          "plus": 116,
+          "detail": "Model-derived, 3 sigma."
+        },
+        "radiusKm": {
+          "kind": "estimate",
+          "source": "joyce2020:betelgeuse",
+          "value": 531514800,
+          "minus": 43133400,
+          "plus": 80701200,
+          "detail": "Converted using IAU nominal solar radius."
+        },
+        "temperatureK": {
+          "kind": "estimate",
+          "source": "nasa:betelgeuse",
+          "value": 3600,
+          "detail": "Approximate effective surface temperature; variable."
+        }
+      },
+      "links": [
+        "simbad:betelgeuse",
+        "joyce2020:betelgeuse",
+        "nasa:betelgeuse"
+      ],
+      "spectralType": "M1-M2Ia-Iab"
+    },
     "m42": {
       "externalName": "M42",
       "fields": {},
@@ -11365,6 +11416,18 @@
   "checked": "2026-12-12",
   "schema": 1,
   "sources": {
+    "simbad:betelgeuse": {
+      "title": "CDS SIMBAD · Betelgeuse (* alf Ori)",
+      "url": "https://simbad.u-strasbg.fr/simbad/sim-id?Ident=Betelgeuse"
+    },
+    "joyce2020:betelgeuse": {
+      "title": "Joyce et al. 2020, ApJ 902, 63 · model radius and distance",
+      "url": "https://doi.org/10.3847/1538-4357/abb8db"
+    },
+    "nasa:betelgeuse": {
+      "title": "NASA Science · What is Betelgeuse?",
+      "url": "https://science.nasa.gov/universe/what-is-betelgeuse-inside-the-strange-volatile-star/"
+    },
     "simbad:m42": {
       "title": "SIMBAD · M42",
       "url": "https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M42"
