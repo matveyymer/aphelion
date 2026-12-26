@@ -147,15 +147,25 @@ import simd
 
 @MainActor private struct SkyARCameraFeed: UIViewRepresentable {
     let session: SkyARSession
+    let adaptive: Bool
+    let manualDimming: Double
     func makeUIView(context: Context) -> ARSCNView {
         let view=ARSCNView(frame:.zero,options:nil)
         view.scene=SCNScene()
         view.isUserInteractionEnabled=false
+        let preview=SkyARCityPreview(source:view)
+        view.addSubview(preview)
+        preview.configure(enabled:adaptive,manualDimming:manualDimming)
         session.attach(view)
         return view
     }
-    func updateUIView(_ view: ARSCNView,context: Context) {}
-    static func dismantleUIView(_ view: ARSCNView,coordinator: ()) {view.session.pause()}
+    func updateUIView(_ view: ARSCNView,context: Context) {
+        view.subviews.compactMap { $0 as? SkyARCityPreview }.first?.configure(enabled:adaptive,manualDimming:manualDimming)
+    }
+    static func dismantleUIView(_ view: ARSCNView,coordinator: ()) {
+        view.subviews.compactMap { $0 as? SkyARCityPreview }.first?.end()
+        view.session.pause()
+    }
 }
 
 @MainActor struct SkyARTab: View {
@@ -208,6 +218,7 @@ private actor SkyAREphemeris {
     @Binding var directionOnly:Bool
     @Binding var showARControls:Bool
     @AppStorage(SkyARAppearance.dimmingKey) private var cameraDimming=0.0
+    @AppStorage(SkyARAppearance.adaptiveCameraKey) private var adaptiveCamera=true
     @AppStorage(SkyARAppearance.nightKey) private var nightInterface=false
     @AppStorage(SkyARFrame.magnitudePreferenceKey) private var magnitudeLimit=SkyARFrame.defaultMagnitudeLimit
     @AppStorage(SkyARAppearance.zoomKey) private var cameraZoom=1.0
@@ -281,6 +292,7 @@ private actor SkyAREphemeris {
         .sheet(isPresented:$showAlignmentTargets) { alignmentPicker }
         .sheet(isPresented:$showARControls) {
             SkyARControls(directionOnly:$directionOnly,cameraZoom:$cameraZoom,cameraDimming:$cameraDimming,
+                          adaptiveCamera:$adaptiveCamera,
                           nightInterface:$nightInterface,showCompass:$showCompass,filterObstructions:$filterObstructions,
                           magnitudeLimit:$magnitudeLimit,
                           labelScale:$labelScale,labelBackground:$labelBackground,
@@ -344,11 +356,12 @@ private actor SkyAREphemeris {
             ZStack {
                 Color.black
                 if !directionOnly {
-                    SkyARCameraFeed(session:camera)
+                    SkyARCameraFeed(session:camera,adaptive:adaptiveCamera && phase == .active && camera.status == .cameraReady,
+                                    manualDimming:SkyARAppearance.clampedDimming(cameraDimming))
                         .frame(width:proxy.size.width,height:proxy.size.height)
                         .scaleEffect(CGFloat(zoom.factor),anchor:.center)
                         .allowsHitTesting(false)
-                    Color.black.opacity(SkyARAppearance.clampedDimming(cameraDimming))
+                    Color.black.opacity(adaptiveCamera ? 0:SkyARAppearance.clampedDimming(cameraDimming))
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
                 if camera.status == .cameraReady {
@@ -697,7 +710,7 @@ private actor SkyAREphemeris {
             guard point.x.isFinite,point.y.isFinite,point.x>=0,point.y>=0,
                   point.x<=size.width,point.y<=size.height,
                   !points.contains(where:{distance($0,point)<19}) else {continue}
-            if filterObstructions && !classifier.allowsTarget(id:id,direction:ray,now:frame.timestamp) {continue}
+            if filterObstructions && !classifier.allowsTarget(id:id,direction:ray,now:frame.timestamp,night:night) {continue}
             points.append(point)
             targets.append(SkyLabelTarget(body:body,title:localizedName(body),point:point))
         }

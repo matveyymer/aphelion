@@ -42,4 +42,29 @@ final class SkyVisibilityTests: XCTestCase {
         XCTAssertEqual(mask.observation(x:0.2,y:0.8),false)
         XCTAssertNil(mask.observation(x:1.1,y:0.8))
     }
+
+    func testNightRejectsOnlyBroadConfirmedObstruction() {
+        let allDark = SkyVisibility(side: 20, scores: Array(repeating: 7, count: 400))
+        XCTAssertNil(allDark.nightObservation(x: 0.5, y: 0.5, hasConfirmedSky: false))
+
+        var brightSky = Array(repeating: UInt8(245), count: 400)
+        brightSky[10 * 20 + 10] = 7 // saturated point / false local obstruction
+        let point = SkyVisibility(side: 20, scores: brightSky)
+        XCTAssertNil(point.nightObservation(x: 0.525, y: 0.525, hasConfirmedSky: true))
+        XCTAssertEqual(point.nightObservation(x: 0.2, y: 0.2, hasConfirmedSky: true), true)
+
+        var roof = Array(repeating: UInt8(7), count: 400)
+        roof[0] = 245 // genuinely recognized sky elsewhere
+        let mask = SkyVisibility(side: 20, scores: roof)
+        XCTAssertEqual(mask.nightObservation(x: 0.5, y: 0.5, hasConfirmedSky: true), false)
+    }
+
+    func testNightFallbackPreservesLabelsDuringUncertainFrames() {
+        var state = SkyTargetVisibility()
+        XCTAssertTrue(state.update(observation: nil, capturedAt: nil, now: 0, allowUnconfirmed: true))
+        XCTAssertTrue(state.update(observation: false, capturedAt: 0.1, now: 0.2, allowUnconfirmed: true))
+        XCTAssertFalse(state.update(observation: false, capturedAt: 0.6, now: 0.7, allowUnconfirmed: true))
+        XCTAssertTrue(state.update(observation: nil, capturedAt: nil, now: 1.7, allowUnconfirmed: true))
+        XCTAssertTrue(state.update(observation: true, capturedAt: 1.8, now: 1.9, allowUnconfirmed: true))
+    }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SkyARAppearance {
     static let dimmingKey="skyAR.cameraDimming"
+    static let adaptiveCameraKey="skyAR.adaptiveCameraTone"
     static let nightKey="skyAR.nightInterface"
     static let zoomKey="skyAR.cameraZoom"
     static let compassKey="skyAR.showCompass"
@@ -35,6 +36,7 @@ struct SkyARControls:View {
     @Binding var directionOnly:Bool
     @Binding var cameraZoom:Double
     @Binding var cameraDimming:Double
+    @Binding var adaptiveCamera:Bool
     @Binding var nightInterface:Bool
     @Binding var showCompass:Bool
     @Binding var filterObstructions:Bool
@@ -65,6 +67,8 @@ struct SkyARControls:View {
                             Text("skyAR.cameraZoom")
                         }
                     }.disabled(directionOnly)
+                    Toggle("skyAR.adaptiveCamera",isOn:$adaptiveCamera).disabled(directionOnly)
+                    Text("skyAR.adaptiveCameraHint").font(.footnote).foregroundStyle(secondary)
                     percent("skyAR.cameraDim",value:safe($cameraDimming,SkyARAppearance.clampedDimming),
                             range:0...SkyARAppearance.maximumDimming).disabled(directionOnly)
                 } header: {
@@ -107,6 +111,7 @@ struct SkyARControls:View {
                         directionOnly=false
                         cameraZoom=1
                         cameraDimming=0
+                        adaptiveCamera=true
                         nightInterface=false
                         showCompass=true
                         filterObstructions=true

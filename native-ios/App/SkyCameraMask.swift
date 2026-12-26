@@ -14,6 +14,7 @@ import simd
         let size: CGSize
         let orientation: UIInterfaceOrientation
         let mask: SkyVisibility?
+        let hasConfirmedSky: Bool
         let viewProjection: simd_float4x4
     }
     private var sample: Sample?
@@ -50,7 +51,7 @@ import simd
                 self.inFlight=false
                 guard self.generation==revision else {return}
                 self.sample=Sample(timestamp:timestamp,rotation:rotation,position:position,
-                                   size:size,orientation:orientation,mask:mask,viewProjection:vp)
+                                   size:size,orientation:orientation,mask:mask,hasConfirmedSky:mask?.hasSky == true,viewProjection:vp)
             }
         }
         guard let sample,frame.timestamp>=sample.timestamp,frame.timestamp-sample.timestamp<0.40,
@@ -61,7 +62,7 @@ import simd
     }
 
     // An asynchronous or off-screen sample is unknown, not a blocked ray.
-    func allowsTarget(id:String,direction:SIMD3<Float>,now:TimeInterval)->Bool {
+    func allowsTarget(id:String,direction:SIMD3<Float>,now:TimeInterval,night:Bool=false)->Bool {
         var state=targetVisibility[id] ?? SkyTargetVisibility()
         var observation:Bool?=nil
         var capturedAt:TimeInterval?=nil
@@ -70,11 +71,13 @@ import simd
             if let point=SkyARProjection.normalized(clipX:Double(clip.x),clipY:Double(clip.y),
                                                     clipW:Double(clip.w)),
                point.x>=0,point.x<1,point.y>=0,point.y<1 {
-                observation=mask.observation(x:point.x,y:point.y)
+                observation = night
+                    ? mask.nightObservation(x:point.x,y:point.y,hasConfirmedSky:sample.hasConfirmedSky)
+                    : mask.observation(x:point.x,y:point.y)
                 capturedAt=sample.timestamp
             }
         }
-        let visible=state.update(observation:observation,capturedAt:capturedAt,now:now)
+        let visible=state.update(observation:observation,capturedAt:capturedAt,now:now,allowUnconfirmed:night)
         targetVisibility[id]=state
         return visible
     }

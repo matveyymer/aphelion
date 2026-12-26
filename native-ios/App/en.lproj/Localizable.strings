@@ -996,7 +996,9 @@
 "skyAR.tab" = "Sky";
 "skyAR.mode" = "AR mode";
 "skyAR.cameraZoom" = "Camera zoom";
-"skyAR.cameraOptionsHint" = "Digital zoom up to 2× enlarges the preview and keeps markers aligned. Dimming only changes the camera backdrop.";
+"skyAR.cameraOptionsHint" = "Digital zoom up to 2× enlarges the preview and keeps markers aligned.";
+"skyAR.adaptiveCamera" = "Reduce city skyglow";
+"skyAR.adaptiveCameraHint" = "The camera preview darkens diffuse background light while retaining bright points. It cannot reveal stars the camera failed to capture. The slider adds selective dimming when enabled.";
 "skyAR.labelsSettings" = "Labels and markers";
 "skyAR.showCompass" = "Show compass";
 "skyAR.labelSize" = "Text size";
