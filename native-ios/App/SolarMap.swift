@@ -208,6 +208,7 @@ struct SolarMap: View {
         let isMarker:Bool
         var guideOpacity:Double
         var projectedRadius:Double=0
+        var nebulaView:NebulaMapProjection?=nil
     }
 
     private func visibleObjects(projection:MapProjection,positions:[String:Vector],
@@ -217,18 +218,24 @@ struct SolarMap: View {
         let strength=tuning.value(.distanceFade)
         let rangeCenter=projection.rangeCenter
         var visible:[MapItem]=model.objects.compactMap { b in
-            guard let p=positions[b.id],let apparentScale=projection.localScale(at:p) else {return nil}
+            guard let p=positions[b.id] else{return nil}
+            let nebula=NebulaCatalog.records[b.id]
+            let nebulaView=nebula.flatMap {NebulaMapProjection(projection:projection,world:p,radius:$0.radiusAU)}
+            // A volumetric nebula may still intersect the camera if its centre
+            // is clipped. Render it with normalized camera rays in that case.
+            guard let apparentScale=projection.localScale(at:p) ?? (nebulaView != nil ? projection.scale:nil) else{return nil}
             if b.category != "craft", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
                norm(p-h)*apparentScale < 12 {return nil}
-            let at=projection.point(p)
-            let nebula=NebulaCatalog.records[b.id]
+            let projectedPoint=projection.point(p)
+            guard nebulaView != nil || (projectedPoint.x.isFinite && projectedPoint.y.isFinite) else{return nil}
+            let at=projectedPoint.x.isFinite && projectedPoint.y.isFinite ? projectedPoint:size/2
             let radiusKm=MapBodyPresentation.displayRadiusKm(for:b) ?? 0
             let physical=(nebula?.radiusAU ?? radiusKm/149597870.7)*apparentScale
             let priority=b.id==selectedID || b.id==focusID
             // Keep resolved or explicitly selected stars; remove unresolved
             // background stars in perspective mode without removing catalog entries.
             if projection.isPerspective && b.category=="star" && b.id != "sun" && !priority && physical<3 {return nil}
-            if nebula != nil && !priority && norm(p-rangeCenter)>max(span*4,12*(nebula?.radiusAU ?? 0)) {return nil}
+            if nebula != nil && nebulaView == nil && !priority && norm(p-rangeCenter)>max(span*4,12*(nebula?.radiusAU ?? 0)) {return nil}
             let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor" || (nebula != nil && physical<3)
             // In 3D distant systems project into the viewport even at extreme zoom.
             // A 2D pan, in contrast, deliberately ignores depth.
@@ -240,7 +247,10 @@ struct SolarMap: View {
             let detail=max(distant,resolved)
             let minimum=b.id=="sun" ? 4.0:2.0
             // Shrink only the minimum UI dot, never the physical radius.
-            let radius=min(1e8,max(minimum*detail,physical))
+            // Preserve physical cloud scale even past the ordinary billboard cap.
+            // At large zoom, a clipped radius otherwise changes the sampling
+            // coordinates and makes the cloud disappear during a pinch/pan.
+            let radius=nebula != nil ? max(minimum*detail,physical):min(1e8,max(minimum*detail,physical))
             guard (isMarker ? detail>0 : radius>=0.35) else{return nil}
             let atmosphereHalo=Double(SurfaceGeometry.atmosphere[b.id]?.w ?? 0)
             let proceduralHalo=b.category == "star" ? 0.5 : (b.category == "exo" ? 0.10 : 0)
@@ -250,10 +260,11 @@ struct SolarMap: View {
             let stellarExtent=(b.id=="sun" || b.category=="star") && b.pulsarPeriod==nil
                 ? StellarGlareStyle.extent(radius:radius,shortEdge:min(size.x,size.y),spread:tuning.value(.glowSize)) : 0
             let extent=max(radius*(nebula == nil ? extentFactor:1.18),stellarExtent)
-            guard at.x.isFinite,at.y.isFinite,at.x+extent>=0,at.y+extent>=0,
-                  at.x-extent<=size.x,at.y-extent<=size.y else {return nil}
+            guard radius.isFinite,at.x.isFinite,at.y.isFinite,
+                  nebulaView != nil || (at.x+extent>=0 && at.y+extent>=0 &&
+                  at.x-extent<=size.x && at.y-extent<=size.y) else {return nil}
             return MapItem(body:b,point:CGPoint(x:at.x,y:at.y),radius:CGFloat(radius),
-                           depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail,projectedRadius:physical)
+                           depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail,projectedRadius:physical,nebulaView:nebulaView)
         }
         func addNeighbor(_ star:NearbyMapStars.Star,opacity:Double,priority:Bool) {
             let p=star.position
@@ -381,7 +392,7 @@ struct SolarMap: View {
                 let drawRadius=resolvedPlanetLike ? min(item.radius,CGFloat(max(1.15,angularRadius))):item.radius
                 surfaces.append(MapSurface(id:b.id,point:item.point,radius:drawRadius,depth:item.depth,
                                            input:model.mapSurface(for:b,day:sample.day,positions:positions,
-                                                                   detail:drawRadius>=8),color:color))
+                                                                   detail:drawRadius>=8),color:color,nebulaView:item.nebulaView))
                 if dotMix>0 {
                     markers.append(.dot(item.point,SIMD4(color,Float(dotMix)*guideOpacity),1.65))
                 }

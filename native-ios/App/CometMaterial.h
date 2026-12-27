@@ -50,7 +50,8 @@ static float3 aphCometDust(float3 dir,float footprint,float seed,float deposits,
     return mix(darkTint,albedo,lightLevel);
 }
 
-// Returns an opacity mask in .a; the caller handles transparent map pixels.
+// Returns straight color and opacity; the solid nucleus is opaque while
+// the illustrative coma fades into the surrounding sky.
 // Optical colors are display choices, not measured photometry.
 static float4 aphCometSurface(float2 q,float radius,float3 pole,float spin,
                                float3 sunlight,float4 pr,float4 tr,float4 sig,float nightFloor) {
@@ -93,7 +94,7 @@ static float4 aphCometSurface(float2 q,float radius,float3 pole,float spin,
         float2 shifted=q+.13f*pr.w*sunlight.xy;
         float glow=pr.w*exp(-4.0f*dot(shifted,shifted))*
                    (1.0f-smoothstep(.93f,1.39f,length(shifted)));
-        if(glow>.0015f) return float4(float3(.41f,.38f,.34f)*glow,1.0f);
+        if(glow>.0015f) return float4(float3(.41f,.38f,.34f),clamp(glow,0.0f,1.0f));
     }
     return float4(0.0f);
 }

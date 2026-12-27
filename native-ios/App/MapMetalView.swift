@@ -11,6 +11,7 @@ struct MapSurface {
     let depth: Double
     let input: SurfaceInput
     let color: SIMD3<Float>
+    var nebulaView:NebulaMapProjection?=nil
 }
 struct MapMetalView: UIViewRepresentable {
     let frame: MapRenderFrame
@@ -127,7 +128,9 @@ struct MapMetalView: UIViewRepresentable {
             let usesEDR=view.colorPixelFormat == .rgba16Float
             desc.fragmentFunction = library.makeFunction(name:usesEDR ? "aphSurfaceFragmentEDR":"aphSurfaceFragment")
             desc.colorAttachments[0].pixelFormat = view.colorPixelFormat
-            pipeline = try? d.makeRenderPipelineState(descriptor:desc)
+            // All map fragments use straight alpha. A real body is opaque,
+            // but its atmosphere, corona, rings and soft limb must not erase
+            // the already drawn sky/wallpaper behind it.
             if let attachment=desc.colorAttachments[0] {
                 attachment.isBlendingEnabled=true
                 attachment.sourceRGBBlendFactor = .sourceAlpha
@@ -135,7 +138,8 @@ struct MapMetalView: UIViewRepresentable {
                 attachment.sourceAlphaBlendFactor = .one
                 attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
             }
-            nebulaPipeline = try? d.makeRenderPipelineState(descriptor:desc)
+            pipeline = try? d.makeRenderPipelineState(descriptor:desc)
+            nebulaPipeline = pipeline
             let glow=MTLRenderPipelineDescriptor()
             glow.label="Bounded stellar camera glare"
             glow.vertexFunction=desc.vertexFunction
@@ -271,7 +275,17 @@ struct MapMetalView: UIViewRepresentable {
             }
             var submitted=false
             defer {if !submitted {flightLimit.signal()}}
-            let adaptive = !view.isPaused
+            let size=frame.projection.size
+            let closeCloud=frame.surfaces.contains { surface in
+                guard surface.input.nebulaStyle>0 else{return false}
+                return surface.nebulaView.map{norm($0.eye)<1.6} == true || NebulaMapProjection.coversDisplay(
+                    point:SIMD2(Double(surface.point.x),Double(surface.point.y)),
+                    radius:Double(surface.radius),size:size)
+            }
+            // Preserve the resolution of labels, orbit lines and foreground
+            // bodies when volume rendering covers the viewport. Limit the
+            // expensive cloud passes instead of pixelating the entire map.
+            let adaptive = !view.isPaused && !closeCloud
             guard let renderScale=quality.prepare(view,adaptive:adaptive) else{return}
             if frame.accretion != nil,!triedAccretion,let device {
                 triedAccretion=true
@@ -281,7 +295,6 @@ struct MapMetalView: UIViewRepresentable {
                   let pass = view.currentRenderPassDescriptor,let command = queue.makeCommandBuffer(),
                   let encoder = command.makeRenderCommandEncoder(descriptor:pass) else { return }
             let width = Int(drawable.texture.width),height = Int(drawable.texture.height)
-            let size=frame.projection.size
             guard size.x>0,size.y>0,width>0,height>0 else {
                 encoder.endEncoding();return
             }
@@ -322,9 +335,14 @@ struct MapMetalView: UIViewRepresentable {
                 let glareExtent=glare>0 && stellarGlarePipeline != nil
                     ? CGFloat(StellarGlareStyle.extent(radius:Double(r),shortEdge:Double(min(width,height)),pointsToPixels:Double(min(sx,sy)),spread:frame.tuning.value(.glowSize))):0
                 let extent=max(r*extentMultiplier,glareExtent)+2
-                let x0=max(0,Int(floor(max(-1,cx-extent)))),y0=max(0,Int(floor(max(-1,cy-extent))))
-                let x1=min(width,Int(ceil(min(CGFloat(width)+1,cx+extent))))
-                let y1=min(height,Int(ceil(min(CGFloat(height)+1,cy+extent))))
+                guard r.isFinite,r>0,cx.isFinite,cy.isFinite,extent.isFinite else{continue}
+                // Clamp on both sides before converting to integers; huge
+                // offscreen positions can otherwise overflow Int even though
+                // all rasterization happens within the viewport.
+                let x0=s.nebulaView != nil ? 0:Int(floor(max(0,min(CGFloat(width),cx-extent))))
+                let y0=s.nebulaView != nil ? 0:Int(floor(max(0,min(CGFloat(height),cy-extent))))
+                let x1=s.nebulaView != nil ? width:Int(ceil(max(0,min(CGFloat(width),cx+extent))))
+                let y1=s.nebulaView != nil ? height:Int(ceil(max(0,min(CGFloat(height),cy+extent))))
                 guard x1>x0,y1>y0 else { continue }
                 let nativeWidth=TextureStore.pairedAtlasWidths[s.id]
                 let paired=nativeWidth.flatMap { s.input.usesAtlas ? icyTexture(s.id,radius:r,nativeWidth:$0,now:now):nil }
@@ -352,6 +370,19 @@ struct MapMetalView: UIViewRepresentable {
                     planetshine:geometry.planetshine,
                     display:SIMD4(MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io"),0,0,s.input.nebulaStyle),
                     signature:s.input.signature)
+                if isNebula {
+                    // These occluder slots are unused for cloud volumes. Keep
+                    // coordinates dimensionless, and divide in Double first.
+                    let offset=NebulaMapProjection.normalizedOffset(
+                        point:SIMD2(Double(cx),Double(cy)),radius:Double(r))
+                    u.occluder2=SIMD4(Float(offset.x),Float(offset.y),0,1)
+                    u.occluder3=SIMD4(0,0,0,closeCloud ? (view.preferredFramesPerSecond>=60 ? 6:9):0)
+                    if let ray=s.nebulaView {
+                        u.occluder0=SIMD4(Float(ray.eye.x),Float(ray.eye.y),Float(ray.eye.z),1)
+                        u.occluder1=SIMD4(Float(ray.center.x*Double(sx)),Float(ray.center.y*Double(sy)),
+                                         Float(ray.focal*Double(sx)),Float(ray.focal*Double(sy)))
+                    } else {u.occluder0 = .zero}
+                }
                 encoder.setScissorRect(MTLScissorRect(x:x0,y:y0,width:x1-x0,height:y1-y0))
                 encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)
                 if usesEDR {

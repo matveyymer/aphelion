@@ -290,7 +290,7 @@ float3 aphExoEmission(float3 p,float footprint,float4 pr,float4 tr,float inciden
     return float3(1.0f,.12f+.22f*heat,.012f)*fissure*resolved*heatedSide*(.08f+.50f*heat);
 }
 
-float3 aphNeutronStar(float2 q,float b,float radius,float3 magnetic,constant SurfaceUniforms& u) {
+float4 aphNeutronStar(float2 q,float b,float radius,float3 magnetic,constant SurfaceUniforms& u) {
     bool radio = u.options.y>.5f;
     float compactness=u.procedural.w>0.0f ? clamp(u.procedural.w,.15f,.55f) : (radio?.36f:.34f);
     float apparent=rsqrt(1.0f-compactness), pixel=1.1f/max(radius,1.0f);
@@ -308,7 +308,7 @@ float3 aphNeutronStar(float2 q,float b,float radius,float3 magnetic,constant Sur
     float3 rgb=disc*(color+thermal*hot)*limb;
     // RX J1856: weak thermal spots only. A soft optical-display halo is not a beam.
     rgb+=.11f*color*exp(-3.1f*max(0.0f,b-apparent))*(1.0f-smoothstep(1.65f,2.15f,b));
-    if(!radio || b>=6.4f) return 1.0f-exp(-rgb*1.33f);
+    if(!radio || b>=6.4f) return float4(1.0f-exp(-rgb*1.33f),disc);
 
     float fade=1.0f-smoothstep(4.2f,6.4f,b);
     // J0108's illustrative cone keeps a nonvanishing screen projection.
@@ -348,7 +348,7 @@ float3 aphNeutronStar(float2 q,float b,float radius,float3 magnetic,constant Sur
         float arcs=.42f+.84f*dust+.28f*flow;
         rgb+=float3(.045f,.16f,.36f)*haze*arcs*fade*(1.0f-disc);
     }
-    return 1.0f-exp(-rgb*1.33f);
+    return float4(1.0f-exp(-rgb*1.33f),disc);
 }
 
 float aphBlocked(float a,float b,float d) {
@@ -428,11 +428,30 @@ static float2 aphNebulaFields(float3 p,float detail) {
 static float3 aphNebulaCoords(float3 p,float3 east,float3 north,float3 normal) {
     return float3(dot(p,east),dot(p,north),dot(p,normal));
 }
-static float4 aphNebula(float2 q,float radius,constant SurfaceUniforms& u,bool mapMode,bool transparentPreview) {
-    float r2=dot(q,q);
-    if(r2>=1.0f) {
-        if(mapMode || transparentPreview) discard_fragment();
-        return float4(0,0,0,1);
+static float4 aphNebula(float2 q,float2 pixel,float radius,constant SurfaceUniforms& u,bool mapMode,bool transparentPreview) {
+    bool perspective=mapMode && u.occluder0.w>.5f;
+    float3 rayOrigin=float3(0),rayDirection=float3(0,0,-1);
+    float start=0.0f,end=0.0f;
+    if(perspective) {
+        rayOrigin=u.occluder0.xyz;
+        float2 p=(pixel-u.occluder1.xy)/max(u.occluder1.zw,float2(1));
+        rayDirection=normalize(float3(p.x,-p.y,-1));
+        float b=dot(rayOrigin,rayDirection);
+        float disc=b*b-dot(rayOrigin,rayOrigin)+1.0f;
+        if(disc<=0.0f) discard_fragment();
+        float span=sqrt(max(disc,0.0f));
+        start=max(0.0f,-b-span);
+        end=-b+span;
+        if(end<=start) discard_fragment();
+    } else {
+        float r2=dot(q,q);
+        if(r2>=1.0f) {
+            if(mapMode || transparentPreview) discard_fragment();
+            return float4(0,0,0,1);
+        }
+        float shell=sqrt(max(0.0f,1.0f-r2));
+        rayOrigin=float3(q,shell);
+        end=2.0f*shell;
     }
     float3 normal=normalize(u.axis.xyz);
     float3 reference=abs(normal.z)>.99f ? float3(0,1,0):float3(0,0,1);
@@ -442,12 +461,14 @@ static float4 aphNebula(float2 q,float radius,constant SurfaceUniforms& u,bool m
     float3 east=cos(u.axis.w)*ey+sin(u.axis.w)*ex;
     float3 north=cross(normal,east);
     int kind=int(u.display.w+.5f);
-    float shell=sqrt(1.0f-r2);
     // Keep the old maximum ray count. The combined density/emission step
     // integral below is stable when choosing a coarser map LOD.
     int count=radius<45.0f ? 6:(radius<160.0f ? 10:14);
+    // Full-screen volumes remain at native pixel resolution. Trade the ray
+    // sample count for spatial clarity; segment absorption remains analytic.
+    if(mapMode && u.occluder3.w>0.5f) count=min(count,int(u.occluder3.w+.5f));
     float detail=smoothstep(32.0f,115.0f,radius);
-    float step=2.0f*shell/float(count);
+    float step=(end-start)/float(count);
     float3 light=float3(0);
     float transmit=1.0f;
 
@@ -462,12 +483,12 @@ static float4 aphNebula(float2 q,float radius,constant SurfaceUniforms& u,bool m
     for(int k=0;k<4;++k) {
         float3 p=kind==1 ? points[k]:float3(kind==2 ? -.13f:.0f,kind==2 ? .041f:0.0f,.034f);
         starView[k]=east*p.x+north*p.y+normal*p.z;
-        starDepth[k]=starView[k].z;
+        starDepth[k]=dot(starView[k]-rayOrigin,rayDirection);
     }
 
     for(int i=0;i<count;++i) {
-        float t=shell-(float(i)+.5f)*step;
-        float3 p=aphNebulaCoords(float3(q,t),east,north,normal);
+        float t=start+(float(i)+.5f)*step;
+        float3 p=aphNebulaCoords(rayOrigin+rayDirection*t,east,north,normal);
         float2 ns=aphNebulaFields(p+float(kind)*.15f,detail);
         float n=ns.x-.5f,fine=ns.y-.5f;
         float l=length(p);
@@ -544,13 +565,14 @@ static float4 aphNebula(float2 q,float radius,constant SurfaceUniforms& u,bool m
         float integral=extinction>1e-4f ? (1.0f-absorption)/extinction:step;
         light+=transmit*color*gas*integral*1.73f;
         transmit*=absorption;
-        float4 depthFraction=clamp((float4(t+.5f*step)-starDepth)/max(step,1e-5f),0.0f,1.0f);
+        float4 depthFraction=clamp((starDepth-float4(t-.5f*step))/max(step,1e-5f),0.0f,1.0f);
         starTau+=tau*depthFraction;
     }
     float st=0.0f;
     for(int k=0;k<stars;++k) {
-        float2 delta=q-starView[k].xy;
-        float blur=max(.92f/radius,.0065f);
+        if(perspective && starDepth[k]<=0.0f) continue;
+        float3 delta=rayOrigin+rayDirection*starDepth[k]-starView[k];
+        float blur=max(perspective ? .92f*starDepth[k]/max(u.occluder1.z,u.occluder1.w):.92f/radius,.0065f);
         float d2=dot(delta,delta);
         float intensity=exp(-d2/max(.000003f,blur*blur))*1.32f
                         +exp(-d2/max(.00001f,blur*blur*11.0f))*.11f;
@@ -605,7 +627,11 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     float2 center=mapMode?u.viewport.zw:u.viewport.xy*.5f;
     float2 q=(in.position.xy-center)/max(radius,1.0f);
     q.y=-q.y;
-    if(u.display.w>.5f) return aphNebula(q,radius,u,mapMode,transparentPreview);
+    if(u.display.w>.5f) {
+        if(mapMode && u.occluder2.w>.5f)
+            q=float2(in.position.x,-in.position.y)/max(radius,1.0f)+u.occluder2.xy;
+        return aphNebula(q,in.position.xy,radius,u,mapMode,transparentPreview);
+    }
     float b=length(q);
     float3 axis=normalize(u.axis.xyz);
     if(isPulsar) {
@@ -613,8 +639,15 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             if(mapMode || transparentPreview) discard_fragment();
             return float4(0,0,0,1);
         }
-        float3 rgb=aphNeutronStar(q,b,radius,axis,u);
-        if(mapMode && max(rgb.r,max(rgb.g,rgb.b))<.002f) discard_fragment();
+        float4 neutron=aphNeutronStar(q,b,radius,axis,u);
+        float3 rgb=neutron.rgb;
+        if(mapMode) {
+            // The thermal disk occludes the background; the illustrative
+            // glow/beams outside it carry only their displayed radiance.
+            float alpha=clamp(max(neutron.a,max(rgb.r,max(rgb.g,rgb.b))),0.0f,1.0f);
+            if(alpha<.001f) discard_fragment();
+            return float4(rgb/alpha,alpha);
+        }
         if(transparentPreview && b>=1.0f) {
             float3 premultiplied=clamp(rgb,0.0f,1.0f);
             return float4(premultiplied,max(premultiplied.r,max(premultiplied.g,premultiplied.b)));
@@ -623,8 +656,12 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     }
     if (u.procedural.x==aphCometKind && u.color.w<.5f) {
         float4 nucleus=aphCometSurface(q,radius,axis,u.axis.w,normalize(u.light.xyz),u.procedural,u.traits,u.signature,u.display.x);
-        if((mapMode || transparentPreview) && nucleus.a<.5f) discard_fragment();
-        return float4(nucleus.rgb,1.0f);
+        if(mapMode) {
+            if(nucleus.a<.001f) discard_fragment();
+            return nucleus;
+        }
+        if(transparentPreview && nucleus.a<.001f) discard_fragment();
+        return float4(nucleus.rgb*nucleus.a,transparentPreview ? nucleus.a:1.0f);
     }
     const bool stellarMaterial=u.procedural.x==3.0f || u.procedural.x==6.0f || u.procedural.x==7.0f;
     // Material identity, not a lighting flag: a missed emission flag must
@@ -683,7 +720,10 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
                     float cleanIce=smoothstep(.06f,1.10f,depth);
                     float3 color=mix(float3(.48f,.40f,.30f),float3(.89f,.80f,.65f),cleanIce);
                     float3 rgb=color*(.085f+.915f*shade);
-                    if(b>=1.0f) return float4(rgb*opacity,transparentPreview ? opacity:1);
+                    if(b>=1.0f) {
+                        if(mapMode) return float4(rgb,opacity);
+                        return float4(rgb*opacity,transparentPreview ? opacity:1.0f);
+                    }
                     ringOverDisk=float4(rgb,opacity);
                 }
             }
@@ -712,10 +752,9 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             }
             float haze=I*aphShadow(float3(originalQ,0),u);
             float3 tint=hazeTint*u.sourceTint.xyz;
-            if(transparentPreview) {
-                float alpha=clamp(haze,0.0f,1.0f);
-                return float4(clamp(tint,0.0f,1.0f)*alpha,alpha);
-            }
+            float alpha=clamp(haze,0.0f,1.0f);
+            if(mapMode) return float4(clamp(tint,0.0f,1.0f),alpha);
+            if(transparentPreview) return float4(clamp(tint,0.0f,1.0f)*alpha,alpha);
             return float4(tint*haze,1);
         }
         float halo=u.light.w>0.5f?.12f*exp(-12.0f*(b-1.0f)):0.0f;
@@ -728,7 +767,10 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             // A tight chromatic rim and broader optical bloom, not surface clouds.
             halo=(.55f*exp(-19.0f*h)+.19f*exp(-6.2f*h))*(1.0f-smoothstep(1.23f,1.53f,b));
         }
-        if(mapMode && (!photosphere || halo<.004f)) discard_fragment();
+        if(mapMode) {
+            if(!photosphere || halo<.001f) discard_fragment();
+            return float4(starSpectrum,clamp(halo,0.0f,1.0f));
+        }
         if(transparentPreview) {
             // The close-up surface fills most of its square viewport. Fade the
             // off-disk halo to zero before it can hit a straight canvas edge.
@@ -941,10 +983,10 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         const float bounce=max(0.0f,dot(n,u.planetshine.xyz))*u.planetshine.w;
         if(bounce>0.0f) rgb=aphEncodeDisplay(aphDecodeDisplay(rgb)+aphDecodeDisplay(albedo)*bounce);
     }
-    if(!mapMode) {
-        // Analytic subpixel limb coverage for the body preview. The outer side
-        // is the neighbouring atmosphere (or transparent space), rather than
-        // a hard aliased disk. The foreground ring is composited separately.
+    {
+        // Analytic subpixel limb coverage for both body preview and map.
+        // Blend the disk with the surrounding haze/corona in premultiplied
+        // form, then convert to straight alpha for map compositing.
         float pixel=max(length(qdx),length(qdy));
         float coverage=smoothstep(0.0f,max(pixel,1e-5f),1.0f-b);
         float backgroundAlpha=0.0f;
@@ -955,6 +997,11 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             float phase=aphHazeLighting(incidence,direction.z,max(.018f,skyWidth));
             backgroundAlpha=clamp(phase*(u.procedural.x==1.0f?.63f:1.0f)*shadow,0.0f,1.0f);
             background=atmosphere.xyz*u.sourceTint.xyz*backgroundAlpha;
+        } else if(mapMode && photosphere && coverage<1.0f) {
+            // Match the exterior stellar corona at b=1 rather than leaving
+            // a dark one-pixel seam between the photosphere and the glow.
+            backgroundAlpha=u.procedural.x<3.5f ? .30f:.16f;
+            background=starSpectrum*backgroundAlpha;
         }
         rgb=mix(background,rgb,coverage);
         float alpha=mix(backgroundAlpha,1.0f,coverage);
@@ -962,10 +1009,12 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             rgb=mix(rgb,ringOverDisk.rgb,ringOverDisk.a);
             alpha=mix(alpha,1.0f,ringOverDisk.a);
         }
+        if(mapMode) {
+            if(alpha<.001f) discard_fragment();
+            return float4(rgb/alpha,alpha);
+        }
         return float4(rgb,transparentPreview ? alpha:1.0f);
     }
-    if(saturn) rgb=mix(rgb,ringOverDisk.rgb,ringOverDisk.a);
-    return float4(rgb,1);
 }
 
 fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],
@@ -982,9 +1031,10 @@ fragment float4 aphSurfaceFragmentEDR(SurfaceVertex in [[stage_in]],
                                      texture2d<float> cloudMap [[texture(1)]],
                                      texture2d<float> nightMap [[texture(2)]]) {
     float4 color=aphSurfaceColor(in,u,map,cloudMap,nightMap);
-    if(u.display.w>.5f && u.options.z>0.0f) {
-        // Nebula color was normalized for SDR straight-alpha compositing.
-        // Restore its premultiplied display radiance before decoding for EDR.
+    if(u.options.z>0.0f && (u.display.w>.5f || color.a<1.0f)) {
+        // Map fragments use straight alpha in either color format. Preserve
+        // their SDR-on-black radiance in the linear EDR target while retaining
+        // their coverage for compositing translucent edges and halos.
         float alpha=clamp(color.a,0.0f,1.0f);
         return float4(aphDecodeDisplay(clamp(color.rgb*alpha,0.0f,1.0f))/max(.0001f,alpha),alpha);
     }

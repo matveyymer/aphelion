@@ -121,6 +121,52 @@ final class MapProjectionTests: XCTestCase {
         XCTAssertTrue(spatial.includesProjectedSphere(center:.zero,radius:radius))
     }
 
+    func testNebulaProjectionStaysFiniteInsideCloudAtExtremeZoom() throws {
+        let size=SIMD2<Double>(390,760)
+        let world=Vector(94_000_000,-56_000_000,34_000_000)
+        let radius=1_264_821.54
+        let basis=MapOrbitCamera(yaw:0,pitch:Double.pi/2).basis
+        for relativeDistance in [7.5,2.0,1.001,1.0,0.999,0.1,1e-10] {
+            let p=MapProjection(origin:world,size:size,center:size/2,
+                                scale:390*0.86/(radius*relativeDistance),side:false,cameraBasis:basis)
+            let view=try XCTUnwrap(NebulaMapProjection(projection:p,world:world,radius:radius))
+            let ray=try XCTUnwrap(view.interval(at:size/2))
+            XCTAssertTrue(ray.lowerBound.isFinite && ray.upperBound.isFinite)
+            XCTAssertEqual(ray.lowerBound,max(0,relativeDistance-1),accuracy:1e-10)
+            XCTAssertEqual(ray.upperBound,relativeDistance+1,accuracy:1e-10)
+        }
+        let inside=MapProjection(origin:world,size:size,center:size/2,scale:1e10,
+                                 side:false,cameraBasis:basis)
+        let view=try XCTUnwrap(NebulaMapProjection(projection:inside,world:world,radius:radius))
+        for x in [0.0,195,390] {
+            for y in [0.0,380,760] {
+                let ray=try XCTUnwrap(view.interval(at:SIMD2(x,y)))
+                XCTAssertEqual(ray.lowerBound,0)
+                XCTAssertEqual(ray.upperBound,1,accuracy:1e-10)
+            }
+        }
+    }
+
+    func testNebulaCenterBehindCameraCanStillIntersectRay() throws {
+        let size=SIMD2<Double>(400,800),world=Vector(0,0,50)
+        let p=MapProjection(origin:.zero,size:size,center:size/2,scale:344/10,side:false,
+                            cameraBasis:MapOrbitCamera(yaw:0,pitch:Double.pi/2).basis)
+        XCTAssertNil(p.localScale(at:world))
+        let cloud=try XCTUnwrap(NebulaMapProjection(projection:p,world:world,radius:100))
+        XCTAssertEqual(try XCTUnwrap(cloud.interval(at:size/2)).upperBound,0.6,accuracy:1e-12)
+    }
+
+    func testExtremeCloudPanUsesUncappedNormalizedCoordinates() {
+        let size=SIMD2<Double>(400,800),radius=1.264e16
+        let point=SIMD2<Double>(radius*0.55,-radius*0.3)
+        let offset=NebulaMapProjection.normalizedOffset(point:point,radius:radius)
+        XCTAssertEqual(offset.x,-0.55,accuracy:1e-12)
+        XCTAssertEqual(offset.y,-0.3,accuracy:1e-12)
+        XCTAssertTrue(NebulaMapProjection.coversDisplay(point:point,radius:radius,size:size))
+        XCTAssertFalse(NebulaMapProjection.coversDisplay(point:point*3,radius:radius,size:size))
+        XCTAssertFalse(NebulaMapProjection.coversDisplay(point:size/2,radius:40,size:size))
+    }
+
 }
 
 final class MapMarkerStyleTests:XCTestCase {

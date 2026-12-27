@@ -143,6 +143,52 @@ struct MapProjection {
     }
 }
 
+/// Normalized illustrative cloud volume for close perspective rendering.
+struct NebulaMapProjection {
+    let eye:Vector
+    let center:SIMD2<Double>
+    let focal:Double
+
+    init?(projection:MapProjection,world:Vector,radius:Double) {
+        guard projection.isPerspective,radius.isFinite,radius>0,
+              projection.focal.isFinite,projection.focal>0 else{return nil}
+        let p=projection.viewCoordinates(world-projection.origin)
+        // Subtract in Double before normalizing: world positions are hundreds
+        // of millions of AU away and the camera may be deep inside the cloud.
+        let eye=Vector(-p.x,-p.y,projection.eyeDistance-p.z)/radius
+        guard norm(eye).isFinite,norm(eye)<=8,
+              projection.includesSphere(center:world,radius:radius) else{return nil}
+        self.eye=eye;self.center=projection.center;self.focal=projection.focal
+    }
+
+    /// Mirrors the MSL sphere interval, clipping at the camera rather than
+    /// dropping the whole cloud when its centre crosses the near plane.
+    func interval(at point:SIMD2<Double>)->ClosedRange<Double>? {
+        let delta=(point-center)/focal
+        let v=Vector(delta.x,-delta.y,-1)
+        let direction=v/norm(v)
+        let b=dot(eye,direction)
+        let disc=b*b-dot(eye,eye)+1
+        guard disc.isFinite,disc>0 else{return nil}
+        let extent=sqrt(disc),start=max(0,-b-extent),end = -b+extent
+        guard end>start else{return nil}
+        return start...end
+    }
+
+    static func normalizedOffset(point:SIMD2<Double>,radius:Double)->SIMD2<Double> {
+        SIMD2(-point.x/radius,point.y/radius)
+    }
+
+    /// A cloud covering most of the display uses a bounded volume step count
+    /// rather than forcing every overlay and body into a low-res drawable.
+    static func coversDisplay(point:SIMD2<Double>,radius:Double,size:SIMD2<Double>)->Bool {
+        guard size.x>0,size.y>0,radius.isFinite,radius>0 else{return false}
+        let x=max(0,min(size.x,point.x+radius)-max(0,point.x-radius))
+        let y=max(0,min(size.y,point.y+radius)-max(0,point.y-radius))
+        return x*y>=0.72*size.x*size.y
+    }
+}
+
 /// A nil center follows the current focus. Interrupted flights can instead
 /// hold a world-space center while gestures change the screen offset.
 struct MapCameraViewport {
