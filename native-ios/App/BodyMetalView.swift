@@ -90,6 +90,15 @@ struct BodyMetalView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: MTKView,context: Context) {
+        // SwiftUI can reuse the platform view when its background policy changes.
+        // Keep UIKit, CAMetalLayer, and the render-pass alpha in agreement.
+        if view.isOpaque == transparentBackground || view.layer.isOpaque == transparentBackground {
+            view.isOpaque = !transparentBackground
+            view.layer.isOpaque = !transparentBackground
+            view.backgroundColor = transparentBackground ? .clear:.black
+            view.clearColor = MTLClearColorMake(0,0,0,transparentBackground ? 0:1)
+            view.setNeedsDisplay()
+        }
         context.coordinator.update(id:id,input:input,color:baseColor,camera:camera,
                                    sampleSurface:sampleSurface,onOrbit:onOrbit,previewScale:previewScale,
                                    transparentBackground:transparentBackground)

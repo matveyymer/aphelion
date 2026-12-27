@@ -18,7 +18,8 @@ struct AphelionNativeApp: App {
     }
     var body: some Scene {
         WindowGroup {
-            RootView().preferredColorScheme(effectiveScheme)
+            RootView().modifier(WallpaperPlaybackHost())
+                .preferredColorScheme(effectiveScheme)
                 .tint((AphelionAccent(rawValue:accent) ?? .system).color)
                 .environment(\.locale,Locale(identifier:language))
         }

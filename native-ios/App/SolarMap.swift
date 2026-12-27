@@ -151,7 +151,7 @@ struct SolarMap: View {
                                  presentationMeter:showFrameMeter && mapVisible && scenePhase == .active && !hideUI ? frameMeter:nil,
                                  transparent:customMapBackground,drawTransparentMapGuides:customMapBackground,
                                  animate:mapVisible && scenePhase == .active)
-                        .id("\(mapHDR)-\(customMapBackground)")
+                        .id("\(mapHDR)-\(customMapBackground)-\(camera.renderGeneration)")
                         .allowsHitTesting(false)
                     MapGestureSurface(
                         begin:{camera.beginManualInteraction()},

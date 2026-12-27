@@ -572,10 +572,15 @@ static float4 aphNebula(float2 q,float2 pixel,float radius,constant SurfaceUnifo
     for(int k=0;k<stars;++k) {
         if(perspective && starDepth[k]<=0.0f) continue;
         float3 delta=rayOrigin+rayDirection*starDepth[k]-starView[k];
-        float blur=max(perspective ? .92f*starDepth[k]/max(u.occluder1.z,u.occluder1.w):.92f/radius,.0065f);
+        // A star is an unresolved optical point here, not a giant diffuse
+        // blob when a camera approaches its illustrative position.
+        float pixelWorld=perspective ? max(starDepth[k],.00001f)/max(u.occluder1.z,u.occluder1.w):1.0f/max(radius,1.0f);
+        float minBlur=max(1.0e-7f,pixelWorld*.92f);
+        float blur=mapMode ? clamp(.0065f,minBlur,max(minBlur,2.4f*pixelWorld)):max(minBlur,.0065f);
         float d2=dot(delta,delta);
-        float intensity=exp(-d2/max(.000003f,blur*blur))*1.32f
-                        +exp(-d2/max(.00001f,blur*blur*11.0f))*.11f;
+        float floorWidth=mapMode ? 1.0e-14f:.000003f;
+        float intensity=exp(-d2/max(floorWidth,blur*blur))*1.32f
+                        +exp(-d2/max(floorWidth,blur*blur*11.0f))*.11f;
         float visible=exp(-starTau[k])*.91f+.09f;
         st+=intensity*visible;
     }
@@ -620,7 +625,8 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     constexpr sampler tex(coord::normalized,s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
     const float pi = 3.14159265359f;
     bool mapMode = u.options.z > 0.0f;
-    // The AR detail preview uses premultiplied color over live video; the globe itself stays opaque.
+    // Detail and AR previews use premultiplied color over the background;
+    // the solid globe remains opaque.
     bool transparentPreview = u.display.z > .5f;
     bool isPulsar=u.options.x>.5f, radio=u.options.y>.5f;
     float radius=mapMode?u.options.z:min(u.viewport.x,u.viewport.y)*(isPulsar ? (radio?.155f:.305f):(u.options.w>.5f?.203f:.31f))*clamp(u.display.y,1.0f,1.42f);
@@ -648,9 +654,12 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             if(alpha<.001f) discard_fragment();
             return float4(rgb/alpha,alpha);
         }
-        if(transparentPreview && b>=1.0f) {
+        if(transparentPreview) {
             float3 premultiplied=clamp(rgb,0.0f,1.0f);
-            return float4(premultiplied,max(premultiplied.r,max(premultiplied.g,premultiplied.b)));
+            // Use the actual apparent disk coverage after light bending, not
+            // b>=1: its visible thermal disk extends beyond the catalog radius.
+            float alpha=clamp(max(neutron.a,max(premultiplied.r,max(premultiplied.g,premultiplied.b))),0.0f,1.0f);
+            return float4(premultiplied,alpha);
         }
         return float4(rgb,1);
     }
@@ -1013,8 +1022,23 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             if(alpha<.001f) discard_fragment();
             return float4(rgb/alpha,alpha);
         }
-        return float4(rgb,transparentPreview ? alpha:1.0f);
+        if(transparentPreview) {
+            // The drawable is composited by Core Animation as premultiplied
+            // BGRA. Partial-coverage pixels must not have RGB greater than alpha.
+            return float4(clamp(rgb,float3(0.0f),float3(alpha)),alpha);
+        }
+        return float4(rgb,1.0f);
     }
+}
+
+// The map's cloud-only raster is premultiplied over a transparent target.
+// Upsample only diffuse light; labels, planets and orbit lines are never
+// scaled with it. The compositor uses One/OneMinusSourceAlpha.
+fragment float4 aphCloudComposite(SurfaceVertex in [[stage_in]],
+                                  constant float2& viewport [[buffer(0)]],
+                                  texture2d<float> cloud [[texture(0)]]) {
+    constexpr sampler linear(coord::normalized,address::clamp_to_edge,filter::linear);
+    return cloud.sample(linear,in.position.xy/max(viewport,float2(1.0f)));
 }
 
 fragment float4 aphSurfaceFragment(SurfaceVertex in [[stage_in]],

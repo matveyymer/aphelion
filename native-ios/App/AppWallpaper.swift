@@ -2,6 +2,7 @@ import AVFoundation
 import CoreTransferable
 import Combine
 import ImageIO
+import QuartzCore
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -256,105 +257,190 @@ struct WallpaperMovieTransfer: Transferable {
     }
 }
 
-/// Maintain only one active decoder when a map, a sheet and a navigation
-/// destination coexist. Returning to a previous view resumes its own loop.
+/// The queue and looper belong to the whole app scene, not a particular
+/// NavigationStack destination. Moving between pages never clears the queue,
+/// changes its time, or suspends it while the app is active.
 @MainActor
-private final class WallpaperPlayback: ObservableObject {
-    private final class WeakPlayback {
-        weak var value: WallpaperPlayback?
-        init(_ value: WallpaperPlayback) { self.value = value }
+final class WallpaperPlayback: ObservableObject {
+    private final class WeakSurface {
+        weak var value: WallpaperSurfaceView?
+        init(_ value: WallpaperSurfaceView) { self.value = value }
     }
-    private static var stack: [WeakPlayback] = []
-    @Published private(set) var player: AVQueuePlayer?
+    private var stack: [WeakSurface] = []
+    private var policy = WallpaperPlaybackPolicy()
+    private var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
-    private var url: URL?
+    // AVFoundation may display video on only the newest of multiple layers
+    // using a player. Move this one layer instead of recreating decoders or
+    // depending on which of several attached player layers renders.
+    private let video = AVPlayerLayer()
 
-    func register(_ url: URL) {
-        if self.url == url, Self.stack.last?.value === self, player != nil { return }
-        Self.stack.removeAll { $0.value == nil || $0.value === self }
-        Self.stack.last?.value?.stopPlayer()
-        stopPlayer()
-        self.url = url
-        Self.stack.append(WeakPlayback(self))
-        startPlayer()
+    func configure(url: URL?, shouldPlay: Bool) {
+        switch policy.reconcile(url: url, shouldPlay: shouldPlay) {
+        case let .replace(url, play):
+            video.player = nil
+            player?.pause()
+            looper?.disableLooping()
+            player?.removeAllItems()
+            looper = nil
+            player = nil
+            if let url {
+                let queue = AVQueuePlayer()
+                queue.isMuted = true
+                queue.preventsDisplaySleepDuringVideoPlayback = false
+                looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+                player = queue
+                video.videoGravity = .resizeAspectFill
+                video.player = queue
+                if play { queue.play() }
+            }
+        case .resume:
+            player?.play()
+        case .pause:
+            player?.pause()
+        case .unchanged:
+            break
+        }
+        presentCurrentSurface()
     }
-    func unregister() {
-        Self.stack.removeAll { $0.value == nil }
-        let wasTop = Self.stack.last?.value === self
-        Self.stack.removeAll { $0.value === self }
-        stopPlayer()
+
+    fileprivate func register(_ surface: WallpaperSurfaceView) {
+        stack.removeAll { $0.value == nil }
+        // SwiftUI may update an already-visible background on each tick.
+        // Do not make that background outrank the newly pushed screen.
+        if !stack.contains(where: { $0.value === surface }) { stack.append(WeakSurface(surface)) }
+        presentCurrentSurface()
+    }
+    fileprivate func unregister(_ surface: WallpaperSurfaceView) {
+        stack.removeAll { $0.value == nil || $0.value === surface }
+        presentCurrentSurface()
+    }
+    fileprivate func layout(_ surface: WallpaperSurfaceView) {
+        guard video.superlayer === surface.layer else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        video.frame = surface.bounds
+        CATransaction.commit()
+    }
+    private func presentCurrentSurface() {
+        stack.removeAll { $0.value == nil }
+        let target = policy.running ? stack.reversed().compactMap(\.value).first(where: { $0.url == policy.url }) : nil
+        if let target, video.superlayer === target.layer {
+            layout(target)
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        video.removeFromSuperlayer()
+        if let target {
+            video.frame = target.bounds
+            target.layer.insertSublayer(video, at: 0)
+        }
+        CATransaction.commit()
+    }
+}
+
+/// Install once around RootView, outside its TabView and sheets. The media
+/// clock does not depend on whether one wallpaper surface is being replaced
+/// by another, including navigation transitions which briefly have no host.
+@MainActor
+struct WallpaperPlaybackHost: ViewModifier {
+    @StateObject private var playback = WallpaperPlayback()
+    @AppStorage(WallpaperStore.enabledKey) private var enabled = false
+    @AppStorage(WallpaperStore.revisionKey) private var revision = ""
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDimFlashingLights) private var dimFlashes
+
+    private struct Configuration: Equatable {
+        let url: URL?
+        let play: Bool
+    }
+    private var configuration: Configuration {
+        Configuration(url: enabled ? WallpaperStore.videoURL(revision: revision) : nil,
+                      play: scenePhase == .active && !reduceMotion && !dimFlashes)
+    }
+    func body(content: Content) -> some View {
+        content
+            .environmentObject(playback)
+            .onChange(of: configuration, initial: true) { _, next in
+                playback.configure(url: next.url, shouldPlay: next.play)
+            }
+    }
+}
+
+@MainActor
+private final class WallpaperSurfaceView: UIView {
+    private weak var playback: WallpaperPlayback?
+    fileprivate var url: URL?
+    private var visible = false
+    private var registered = false
+
+    func configure(playback: WallpaperPlayback, url: URL, visible: Bool) {
+        if self.playback !== playback || self.url != url {
+            disconnect()
+            self.playback = playback
+            self.url = url
+        }
+        self.visible = visible
+        reconcile()
+    }
+    func disconnect() {
+        if registered { playback?.unregister(self) }
+        registered = false
+        visible = false
+        playback = nil
         url = nil
-        if wasTop { Self.stack.last?.value?.startPlayer() }
     }
-    private func startPlayer() {
-        guard let url, player == nil, FileManager.default.fileExists(atPath: url.path) else { return }
-        let queue = AVQueuePlayer()
-        queue.isMuted = true
-        queue.preventsDisplaySleepDuringVideoPlayback = false
-        looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
-        player = queue
-        queue.play()
+    private func reconcile() {
+        let next = visible && window != nil && playback != nil
+        guard next != registered else { return }
+        registered = next
+        if next { playback?.register(self) }
+        else { playback?.unregister(self) }
     }
-    private func stopPlayer() {
-        player?.pause()
-        looper?.disableLooping()
-        player?.removeAllItems()
-        looper = nil
-        player = nil
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        reconcile()
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        playback?.layout(self)
     }
 }
 
 @MainActor
 private struct WallpaperMovieSurface: UIViewRepresentable {
-    let player: AVQueuePlayer
-    func makeUIView(context: Context) -> Surface {
-        let view = Surface()
+    let playback: WallpaperPlayback
+    let url: URL
+    let visible: Bool
+    func makeUIView(context: Context) -> WallpaperSurfaceView {
+        let view = WallpaperSurfaceView()
         view.isUserInteractionEnabled = false
         view.backgroundColor = .clear
         view.layer.masksToBounds = true
-        view.video.videoGravity = .resizeAspectFill
-        view.video.player = player
+        view.configure(playback: playback, url: url, visible: visible)
         return view
     }
-    func updateUIView(_ view: Surface, context: Context) {
-        if view.video.player !== player { view.video.player = player }
+    func updateUIView(_ view: WallpaperSurfaceView, context: Context) {
+        view.configure(playback: playback, url: url, visible: visible)
     }
-    static func dismantleUIView(_ view: Surface, coordinator: ()) {
-        view.video.player = nil
-    }
-    final class Surface: UIView {
-        override class var layerClass: AnyClass { AVPlayerLayer.self }
-        var video: AVPlayerLayer { layer as! AVPlayerLayer }
+    static func dismantleUIView(_ view: WallpaperSurfaceView, coordinator: ()) {
+        view.disconnect()
     }
 }
 
 @MainActor
 private struct WallpaperLoop: View {
     let url: URL
-    @StateObject private var playback = WallpaperPlayback()
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityDimFlashingLights) private var dimFlashes
+    @EnvironmentObject private var playback: WallpaperPlayback
     @State private var visible = false
-    private var shouldPlay: Bool {
-        visible && scenePhase == .active && !reduceMotion && !dimFlashes
-    }
     var body: some View {
-        ZStack {
-            Color.clear
-            if let player = playback.player {
-                WallpaperMovieSurface(player: player)
-            }
-        }
-        .onAppear { visible = true; reconcile() }
-        .onDisappear { visible = false; playback.unregister() }
-        .onChange(of: shouldPlay) { _, _ in reconcile() }
-        .onChange(of: url) { _, _ in reconcile() }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-    private func reconcile() {
-        if shouldPlay { playback.register(url) } else { playback.unregister() }
+        WallpaperMovieSurface(playback: playback, url: url, visible: visible)
+            .onAppear { visible = true }
+            .onDisappear { visible = false }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

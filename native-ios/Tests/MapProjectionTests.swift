@@ -156,6 +156,32 @@ final class MapProjectionTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(cloud.interval(at:size/2)).upperBound,0.6,accuracy:1e-12)
     }
 
+    func testCloudZoomKeepsCameraInsideButAvoidsExtremeBillboardMagnification() throws {
+        let size=SIMD2<Double>(390,760),mid=size/2
+        for record in NebulaCatalog.records.values {
+            let radius=record.radiusAU
+            let limit=NebulaMapProjection.maximumZoom(radius:radius,size:size)
+            var view=MapCameraViewport(center:.zero,scale:100/radius)
+            view.zoom(by:1e20,from:mid,to:mid,size:size,maximum:limit)
+            XCTAssertEqual(view.scale,limit,accuracy:1e-12)
+            XCTAssertEqual(radius*view.scale,1560,accuracy:1e-9)
+            XCTAssertTrue(NebulaMapProjection.isDeepZoom(scale:view.scale,radius:radius,size:size))
+            var projection=view.projection(size:size,following:nil,side:false)
+            projection.cameraBasis=MapOrbitCamera().basis
+            let volume=try XCTUnwrap(NebulaMapProjection(projection:projection,world:.zero,radius:radius))
+            XCTAssertLessThan(norm(volume.eye),1)
+            XCTAssertEqual(try XCTUnwrap(volume.interval(at:mid)).lowerBound,0)
+        }
+    }
+
+    func testVolumeRasterBudgetIsIndependentOfFullMapResolution() {
+        let volume=NebulaMapProjection.volumeRasterSize(width:1179,height:2556)
+        XCTAssertEqual(volume.y,840)
+        XCTAssertLessThan(volume.x*volume.y,1179*2556/8)
+        XCTAssertEqual(Double(volume.x)/Double(volume.y),1179.0/2556.0,accuracy:0.002)
+        XCTAssertEqual(NebulaMapProjection.volumeRasterSize(width:360,height:760),SIMD2(360,760))
+    }
+
     func testExtremeCloudPanUsesUncappedNormalizedCoordinates() {
         let size=SIMD2<Double>(400,800),radius=1.264e16
         let point=SIMD2<Double>(radius*0.55,-radius*0.3)

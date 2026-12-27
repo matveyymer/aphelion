@@ -7,7 +7,7 @@ final class AdaptiveMetalQuality: @unchecked Sendable {
     private let lock=NSLock()
     private var policy=AdaptiveRasterScale()
 
-    @MainActor func prepare(_ view:MTKView,adaptive:Bool)->Double? {
+    @MainActor func prepare(_ view:MTKView,adaptive:Bool,canResize:Bool=true)->Double? {
         let fps=view.preferredFramesPerSecond
         lock.lock()
         policy.setTargetFPS(fps)
@@ -20,7 +20,11 @@ final class AdaptiveMetalQuality: @unchecked Sendable {
                            height:CGFloat(max(1,Int(height.rounded()))))
         // Both axes use the same scale. World-space projection and gesture
         // coordinates remain in points; the renderer handles pixel conversion.
-        if view.drawableSize != desired {view.drawableSize=desired}
+        if view.drawableSize != desired {
+            // Never resize a drawable pool while a previous frame is using it.
+            guard canResize else{return nil}
+            view.drawableSize=desired
+        }
         return quality
     }
 

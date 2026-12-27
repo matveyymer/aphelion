@@ -77,6 +77,8 @@ struct MapMetalView: UIViewRepresentable {
         private var queue: MTLCommandQueue?
         private var pipeline: MTLRenderPipelineState?
         private var nebulaPipeline: MTLRenderPipelineState?
+        private var cloudCompositePipeline: MTLRenderPipelineState?
+        private var cloudTextures: [String:MTLTexture] = [:]
         private var stellarGlarePipeline: MTLRenderPipelineState?
         private struct StellarGlareUniforms {
             var geometry,spectral,optics:SIMD4<Float>
@@ -140,6 +142,19 @@ struct MapMetalView: UIViewRepresentable {
             }
             pipeline = try? d.makeRenderPipelineState(descriptor:desc)
             nebulaPipeline = pipeline
+            let composite=MTLRenderPipelineDescriptor()
+            composite.label="Premultiplied diffuse cloud composite"
+            composite.vertexFunction=desc.vertexFunction
+            composite.fragmentFunction=library.makeFunction(name:"aphCloudComposite")
+            if let attachment=composite.colorAttachments[0] {
+                attachment.pixelFormat=view.colorPixelFormat
+                attachment.isBlendingEnabled=true
+                attachment.sourceRGBBlendFactor = .one
+                attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                attachment.sourceAlphaBlendFactor = .one
+                attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            }
+            cloudCompositePipeline=try? d.makeRenderPipelineState(descriptor:composite)
             let glow=MTLRenderPipelineDescriptor()
             glow.label="Bounded stellar camera glare"
             glow.vertexFunction=desc.vertexFunction
@@ -263,6 +278,73 @@ struct MapMetalView: UIViewRepresentable {
             icyBytes+=pair.estimatedBytes
             trimRegularCache(adding:0)
         }
+        private func closeCloud(_ surface:MapSurface,size:SIMD2<Double>)->Bool {
+            guard surface.input.nebulaStyle>0 else{return false}
+            return surface.nebulaView.map{norm($0.eye)<1.6} == true || NebulaMapProjection.coversDisplay(
+                point:SIMD2(Double(surface.point.x),Double(surface.point.y)),
+                radius:Double(surface.radius),size:size)
+        }
+
+        private func renderCloseCloud(_ surface:MapSurface,frame:MapRenderFrame,
+                                      command:MTLCommandBuffer,width:Int,height:Int,headroom:Float,
+                                      fps:Int,pixelFormat:MTLPixelFormat,white:MTLTexture)->MTLTexture? {
+            guard let device,let nebulaPipeline,cloudCompositePipeline != nil else{return nil}
+            let extent=NebulaMapProjection.volumeRasterSize(width:width,height:height)
+            let texture:MTLTexture
+            if let existing=cloudTextures[surface.id],existing.width==extent.x,existing.height==extent.y,
+               existing.pixelFormat==pixelFormat {
+                texture=existing
+            } else {
+                let descriptor=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:pixelFormat,
+                    width:extent.x,height:extent.y,mipmapped:false)
+                descriptor.usage=[.renderTarget,.shaderRead]
+                descriptor.storageMode = .private
+                guard let made=device.makeTexture(descriptor:descriptor) else{return nil}
+                texture=made;cloudTextures[surface.id]=made
+            }
+            let sx=Double(extent.x)/frame.projection.size.x,sy=Double(extent.y)/frame.projection.size.y
+            let cx=Double(surface.point.x)*sx,cy=Double(surface.point.y)*sy,r=Double(surface.radius)*min(sx,sy)
+            guard cx.isFinite,cy.isFinite,r.isFinite,r>0 else{return nil}
+            func screen(_ v:Vector)->SIMD3<Float> {
+                let p=frame.projection.viewCoordinates(v)
+                return SIMD3(Float(p.x),Float(p.y),Float(p.z))
+            }
+            let axis=screen(surface.input.axis)
+            let offset=NebulaMapProjection.normalizedOffset(point:SIMD2(cx,cy),radius:r)
+            var u=SurfaceShaderUniforms(
+                axis:SIMD4(axis,surface.input.projectedSpin(axis:axis,project:screen)),light:.zero,
+                color:SIMD4(surface.color,0),options:SIMD4(0,0,Float(r),0),
+                viewport:SIMD4(Float(extent.x),Float(extent.y),Float(cx),Float(cy)),
+                atmosphere:.zero,shape:SIMD4(1,0,0,0),source:.zero,occluder0:.zero,occluder1:.zero,
+                occluder2:SIMD4(Float(offset.x),Float(offset.y),0,1),
+                occluder3:SIMD4(0,0,0,fps>=60 ? 9:12),
+                procedural:.zero,traits:.zero,sourceTint:.zero,extraLight0:.zero,extraTint0:.zero,
+                extraLight1:.zero,extraTint1:.zero,planetshine:.zero,
+                display:SIMD4(0,0,0,surface.input.nebulaStyle))
+            if let ray=surface.nebulaView {
+                u.occluder0=SIMD4(Float(ray.eye.x),Float(ray.eye.y),Float(ray.eye.z),1)
+                u.occluder1=SIMD4(Float(ray.center.x*sx),Float(ray.center.y*sy),Float(ray.focal*sx),Float(ray.focal*sy))
+            }
+            let pass=MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture=texture
+            pass.colorAttachments[0].clearColor=MTLClearColorMake(0,0,0,0)
+            pass.colorAttachments[0].loadAction = .clear
+            pass.colorAttachments[0].storeAction = .store
+            guard let encoder=command.makeRenderCommandEncoder(descriptor:pass) else{return nil}
+            encoder.setViewport(MTLViewport(originX:0,originY:0,width:Double(extent.x),height:Double(extent.y),znear:0,zfar:1))
+            encoder.setScissorRect(MTLScissorRect(x:0,y:0,width:extent.x,height:extent.y))
+            encoder.setRenderPipelineState(nebulaPipeline)
+            encoder.setFragmentBytes(&u,length:MemoryLayout<SurfaceShaderUniforms>.stride,index:0)
+            if pixelFormat == .rgba16Float {
+                var available=headroom
+                encoder.setFragmentBytes(&available,length:MemoryLayout<Float>.stride,index:1)
+            }
+            for index in 0..<3 {encoder.setFragmentTexture(white,index:index)}
+            encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+            encoder.endEncoding()
+            return texture
+        }
+
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
         func draw(in view: MTKView) {
             guard view.window != nil,let frame else { return }
@@ -276,32 +358,43 @@ struct MapMetalView: UIViewRepresentable {
             var submitted=false
             defer {if !submitted {flightLimit.signal()}}
             let size=frame.projection.size
-            let closeCloud=frame.surfaces.contains { surface in
-                guard surface.input.nebulaStyle>0 else{return false}
-                return surface.nebulaView.map{norm($0.eye)<1.6} == true || NebulaMapProjection.coversDisplay(
-                    point:SIMD2(Double(surface.point.x),Double(surface.point.y)),
-                    radius:Double(surface.radius),size:size)
+            let closeClouds=frame.surfaces.filter{closeCloud($0,size:size)}
+            // Keep the whole map sharp while separately bounding the cost
+            // of a diffuse cloud. Serialize drawable pool changes with GPU work.
+            let adaptive = !view.isPaused && !transparent && closeClouds.isEmpty
+            let idle=flightLimit.wait(timeout:.now()) == .success
+            if idle {flightLimit.signal()}
+            guard let renderScale=quality.prepare(view,adaptive:adaptive,canResize:idle) else {
+                if view.isPaused {pendingRedraw=true}
+                return
             }
-            // Preserve the resolution of labels, orbit lines and foreground
-            // bodies when volume rendering covers the viewport. Limit the
-            // expensive cloud passes instead of pixelating the entire map.
-            let adaptive = !view.isPaused && !closeCloud
-            guard let renderScale=quality.prepare(view,adaptive:adaptive) else{return}
             if frame.accretion != nil,!triedAccretion,let device {
                 triedAccretion=true
                 accretion=AccretionCardRenderer(device:device,pixelFormat:view.colorPixelFormat)
             }
             guard let pipeline,let queue,let white,let drawable = view.currentDrawable,
-                  let pass = view.currentRenderPassDescriptor,let command = queue.makeCommandBuffer(),
-                  let encoder = command.makeRenderCommandEncoder(descriptor:pass) else { return }
+                  let pass = view.currentRenderPassDescriptor,let command = queue.makeCommandBuffer() else { return }
             let width = Int(drawable.texture.width),height = Int(drawable.texture.height)
-            guard size.x>0,size.y>0,width>0,height>0 else {
-                encoder.endEncoding();return
-            }
+            guard size.x>0,size.y>0,width>0,height>0,
+                  let attachment=pass.colorAttachments[0].texture,
+                  attachment.width==width,attachment.height==height else{return}
             let usesEDR=view.colorPixelFormat == .rgba16Float
             let screenHeadroom=view.window?.windowScene?.screen.currentEDRHeadroom ?? 1
             var headroom=MapEDR.usableHeadroom(Double(screenHeadroom))
             let now=ProcessInfo.processInfo.systemUptime
+            // A cloud's own texture is reused in order on the same Metal
+            // command queue. It is cleared each frame, so no cloud pixels
+            // survive when the next frame focuses on another object.
+            var cloudLayers:[String:MTLTexture]=[:]
+            for cloud in closeClouds {
+                cloudLayers[cloud.id]=renderCloseCloud(cloud,frame:frame,command:command,width:width,height:height,
+                    headroom:headroom,fps:view.preferredFramesPerSecond,pixelFormat:view.colorPixelFormat,white:white)
+            }
+            pass.colorAttachments[0].loadAction = .clear
+            pass.colorAttachments[0].clearColor=MTLClearColorMake(0,0,0,transparent ? 0:1)
+            pass.colorAttachments[0].storeAction = .store
+            guard let encoder=command.makeRenderCommandEncoder(descriptor:pass) else{return}
+            encoder.setViewport(MTLViewport(originX:0,originY:0,width:Double(width),height:Double(height),znear:0,zfar:1))
             let sx=CGFloat(Double(width)/size.x),sy=CGFloat(Double(height)/size.y)
             let full=MTLScissorRect(x:0,y:0,width:width,height:height)
             encoder.setScissorRect(full)
@@ -313,6 +406,15 @@ struct MapMetalView: UIViewRepresentable {
                 return SIMD3(Float(p.x),Float(p.y),Float(p.z))
             }
             for s in frame.surfaces {
+                if let cloud=cloudLayers[s.id],let composite=cloudCompositePipeline {
+                    encoder.setRenderPipelineState(composite)
+                    encoder.setScissorRect(full)
+                    var viewport=SIMD2(Float(width),Float(height))
+                    encoder.setFragmentBytes(&viewport,length:MemoryLayout<SIMD2<Float>>.stride,index:0)
+                    encoder.setFragmentTexture(cloud,index:0)
+                    encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+                    continue
+                }
                 let isNebula=s.input.nebulaStyle>0
                 if isNebula {
                     guard let nebulaPipeline else {continue}
@@ -376,7 +478,7 @@ struct MapMetalView: UIViewRepresentable {
                     let offset=NebulaMapProjection.normalizedOffset(
                         point:SIMD2(Double(cx),Double(cy)),radius:Double(r))
                     u.occluder2=SIMD4(Float(offset.x),Float(offset.y),0,1)
-                    u.occluder3=SIMD4(0,0,0,closeCloud ? (view.preferredFramesPerSecond>=60 ? 6:9):0)
+                    u.occluder3=SIMD4(0,0,0,closeCloud(s,size:size) ? (view.preferredFramesPerSecond>=60 ? 4:6):0)
                     if let ray=s.nebulaView {
                         u.occluder0=SIMD4(Float(ray.eye.x),Float(ray.eye.y),Float(ray.eye.z),1)
                         u.occluder1=SIMD4(Float(ray.center.x*Double(sx)),Float(ray.center.y*Double(sy)),

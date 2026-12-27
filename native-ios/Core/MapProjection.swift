@@ -179,6 +179,27 @@ struct NebulaMapProjection {
         SIMD2(-point.x/radius,point.y/radius)
     }
 
+    /// These clouds are illustrative fields, not arbitrarily detailed terrain.
+    /// Four screen widths of radius still put the perspective eye inside the
+    /// volume, but avoid magnifying an unresolved patch into an enormous pixel.
+    static func maximumZoom(radius:Double,size:SIMD2<Double>)->Double {
+        guard radius.isFinite,radius>0,size.x>0,size.y>0 else{return MapCameraViewport.maximumScale}
+        return MapCameraViewport.boundedScale(4*min(size.x,size.y)/radius)
+    }
+
+    static func isDeepZoom(scale:Double,radius:Double,size:SIMD2<Double>)->Bool {
+        scale.isFinite && radius.isFinite && radius>0 && scale*radius > 1.6*min(size.x,size.y)
+    }
+
+    /// The volume is smooth and diffuse. Keep its expensive ray march in a
+    /// separate bounded raster, NOT the map's drawable or the label raster.
+    static func volumeRasterSize(width:Int,height:Int,maximumEdge:Int=840)->SIMD2<Int> {
+        guard width>0,height>0,maximumEdge>0 else{return SIMD2(1,1)}
+        let factor=min(1,Double(maximumEdge)/Double(max(width,height)))
+        return SIMD2(max(1,Int((Double(width)*factor).rounded())),
+                     max(1,Int((Double(height)*factor).rounded())))
+    }
+
     /// A cloud covering most of the display uses a bounded volume step count
     /// rather than forcing every overlay and body into a low-res drawable.
     static func coversDisplay(point:SIMD2<Double>,radius:Double,size:SIMD2<Double>)->Bool {
@@ -210,9 +231,9 @@ struct MapCameraViewport {
 
     mutating func translate(_ delta: SIMD2<Double>) { pan += delta }
 
-    mutating func zoom(by factor: Double,from old: SIMD2<Double>,to new: SIMD2<Double>,size: SIMD2<Double>) {
+    mutating func zoom(by factor: Double,from old: SIMD2<Double>,to new: SIMD2<Double>,size: SIMD2<Double>,maximum:Double=MapCameraViewport.maximumScale) {
         guard factor.isFinite,factor>0 else {return}
-        let next=Self.boundedScale(scale*factor)
+        let next=min(Self.boundedScale(scale*factor),max(Self.minimumScale,maximum))
         let centerOfView=size/2
         pan=new-centerOfView-(old-centerOfView-pan)*(next/scale)
         scale=next

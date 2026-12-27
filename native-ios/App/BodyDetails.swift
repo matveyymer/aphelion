@@ -6,6 +6,9 @@ struct BodyDetails: View {
     let object: Catalog.Body
     @ObservedObject var model: SolarModel
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(WallpaperStore.enabledKey) private var wallpaperEnabled=false
+    @AppStorage(WallpaperStore.revisionKey) private var wallpaperRevision=""
+    private var hasWallpaper:Bool { wallpaperEnabled && !wallpaperRevision.isEmpty }
     private var canOrbitPreview: Bool {
         ["planet","dwarf","moon","exo","comet","star","nebula"].contains(object.category)
     }
@@ -47,34 +50,42 @@ struct BodyDetails: View {
         let setup=model.bodyOrbitSetup(object.id)
         NavigationStack {
             List {
-                Group {
-                    if showsAccretionPair {
-                        Section("v3101.accretion") {
-                            AccretionPairView().id(object.id).listRowInsets(EdgeInsets())
-                            Text("v3101.disclosure")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    if !showsAccretionPair && BodySurfacePreview.supports(object) {
-                        let surface=model.surface(for:object)
-                        Section("card.appearance") {
-                            BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
-                                               canOrbit:canOrbitPreview,liveClock:object.category != "nebula" && !model.loading && model.timeRate>1,
-                                               sampleSurface:{ wall in model.previewSurface(for:object,at:wall) })
-                                .id(object.id)
-                                .frame(height:300)
-                                .listRowInsets(EdgeInsets())
-                            VStack(alignment:.leading,spacing:6) {
-                                if canOrbitPreview {
-                                    Label("preview.drag",systemImage:"hand.draw").accessibilityHidden(true)
-                                }
-                                Text(LocalizedStringKey(surfaceDisclosure))
-                            }.font(.caption).foregroundStyle(.secondary)
-                            if object.category != "nebula" {
-                                SurfaceAttribution(bodyID:object.id,usesAtlas:surface.usesAtlas)
+                if showsAccretionPair {
+                    Section("v3101.accretion") {
+                        AccretionPairView().id(object.id).listRowInsets(EdgeInsets())
+                        Text("v3101.disclosure")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }.aphelionWallpaperRows()
+                }
+                if !showsAccretionPair && BodySurfacePreview.supports(object) {
+                    let surface=model.surface(for:object)
+                    Section("card.appearance") {
+                        BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
+                                           canOrbit:canOrbitPreview,liveClock:object.category != "nebula" && !model.loading && model.timeRate>1,
+                                           sampleSurface:{ wall in model.previewSurface(for:object,at:wall) },
+                                           transparentBackground:true)
+                            .id(object.id)
+                            .frame(height:300)
+                            .listRowInsets(EdgeInsets())
+                            // The Metal layer and this row must both be transparent
+                            // to reveal the wallpaper. Preserve the dark space canvas
+                            // when no wallpaper is selected, including in light mode.
+                            .listRowBackground(hasWallpaper ? Color.clear:Color.black)
+                            .listRowSeparator(.hidden)
+                        VStack(alignment:.leading,spacing:6) {
+                            if canOrbitPreview {
+                                Label("preview.drag",systemImage:"hand.draw").accessibilityHidden(true)
                             }
+                            Text(LocalizedStringKey(surfaceDisclosure))
+                        }.font(.caption).foregroundStyle(.secondary)
+                            .aphelionWallpaperRows()
+                        if object.category != "nebula" {
+                            SurfaceAttribution(bodyID:object.id,usesAtlas:surface.usesAtlas)
+                                .aphelionWallpaperRows()
                         }
                     }
+                }
+                Group {
                     Section("card.overview") {
                         if object.category == "exo" {
                             let record=BodyEvidence.bundled?.bodies[object.id]

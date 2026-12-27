@@ -15,6 +15,7 @@ import Combine
     @Published private var eventView:EventViewingBasis?
     @Published var selected="sun"
     @Published var focus="sun"
+    @Published private(set) var renderGeneration:UInt64=0
     @Published private var motion:Motion?
     private var started=0.0
     private var finishTask:Task<Void,Never>?
@@ -114,8 +115,15 @@ import Combine
         let size=SIMD2(Double(viewportSize.width),Double(viewportSize.height))
         let goal=MapCameraViewport.boundedScale(requested)
         selected=id
-        guard let target=positions[id],!UIAccessibility.isReduceMotionEnabled else {
+        // Leaving a deep diffuse-volume view should be a clean new framing.
+        // Never carry an enormous zoom/pan or a several-second retreat across
+        // astronomical scales into the destination's surface renderer.
+        let leaveCloud=focus != id && NebulaCatalog.records[focus].map {
+            NebulaMapProjection.isDeepZoom(scale:visible.scale,radius:$0.radiusAU,size:size)
+        } == true
+        guard let target=positions[id],!UIAccessibility.isReduceMotionEnabled,!leaveCloud else {
             focus=id;viewport=MapCameraViewport(center:nil,scale:goal)
+            if leaveCloud {renderGeneration &+= 1}
             return
         }
         let from=visible.origin(following:positions[focus])
@@ -156,19 +164,29 @@ import Combine
         beginManualInteraction()
         let dimensions=SIMD2(Double(size.width),Double(size.height))
         let factor=Double(factor)
+        let maximum=nebulaZoomMaximum(size:dimensions)
         viewport.zoom(by:factor,from:SIMD2(Double(old.x),Double(old.y)),
-                      to:SIMD2(Double(new.x),Double(new.y)),size:dimensions)
+                      to:SIMD2(Double(new.x),Double(new.y)),size:dimensions,maximum:maximum)
     }
 
     func doubleTapZoom(at point:CGPoint,size:CGSize) {
         if UIAccessibility.isReduceMotionEnabled { zoom(by:2,from:point,to:point,size:size);return }
         beginManualInteraction()
         let scale=viewport.scale
-        let target=min(MapCameraViewport.maximumScale,scale*2)
+        let dimensions=SIMD2(Double(size.width),Double(size.height))
+        let target=min(nebulaZoomMaximum(size:dimensions),scale*2)
         guard target>scale else {return}
         let anchor=SIMD2(Double(point.x-size.width/2),Double(point.y-size.height/2))
         let path=MapPointZoom(scale:scale,targetScale:target,pan:viewport.pan,anchor:anchor)
         startMotion(.zoom(path,center:viewport.center),duration:0.30)
+    }
+
+    private func nebulaZoomMaximum(size:SIMD2<Double>)->Double {
+        // Only the currently followed cloud has this finite visual detail
+        // limit. Planets, moons and normal free-map navigation are unchanged.
+        guard let record=NebulaCatalog.records[focus],
+              viewport.center == nil || selected == focus else{return MapCameraViewport.maximumScale}
+        return NebulaMapProjection.maximumZoom(radius:record.radiusAU,size:size)
     }
 
     func home() {animate(to:"sun",scale:5)}
