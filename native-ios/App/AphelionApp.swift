@@ -32,13 +32,14 @@ enum MapSheet: String, Identifiable {
 }
 
 private enum MainPage: Hashable {
-    case space, sky, simulations, settings
+    case space, sky, simulations, holiday, settings
 }
 
 struct RootView: View {
     @StateObject private var model=SolarModel()
     @StateObject private var dockSnow=DockSnowSession()
     @AppStorage(DockSnowSession.preferenceKey) private var dockSnowEnabled=true
+    @AppStorage(HolidayTreeState.enabledKey) private var holidayEnabled=true
     @StateObject private var camera=MapCamera()
     @StateObject private var liveActivities=EclipseActivityController()
     @Environment(\.scenePhase) private var scenePhase
@@ -97,6 +98,12 @@ struct RootView: View {
             }
             Tab("Симуляции",systemImage:"sparkles",value:MainPage.simulations) {
                 SimulationMenu()
+            }
+            if holidayEnabled {
+                Tab("holiday.title",systemImage:"tree.fill",value:MainPage.holiday) {
+                    if page == .holiday { HolidayTreeView() }
+                    else { Color.clear }
+                }
             }
             Tab("Настройки",systemImage:"gearshape",value:MainPage.settings) {
                 PhysicsSettings(model:model,liveActivities:liveActivities,openEvent:openEvent,openSkyAR:openSkyAR)

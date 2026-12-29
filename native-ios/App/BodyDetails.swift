@@ -3,6 +3,7 @@ import SwiftUI
 struct BodyDetails: View {
     @Environment(\.locale) private var cardLocale
     @State private var missionMedia:MissionMediaLink?
+    @State private var surfaceLanding=false
     let object: Catalog.Body
     @ObservedObject var model: SolarModel
     @Environment(\.dismiss) private var dismiss
@@ -60,7 +61,7 @@ struct BodyDetails: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }.aphelionWallpaperRows()
                 }
-                if !showsAccretionPair && BodySurfacePreview.supports(object) {
+                if !surfaceLanding && !showsAccretionPair && BodySurfacePreview.supports(object) {
                     let surface=model.surface(for:object)
                     Section("card.appearance") {
                         BodySurfacePreview(id:object.id,input:surface,color:surfaceColor,
@@ -90,6 +91,20 @@ struct BodyDetails: View {
                                 .aphelionWallpaperRows()
                         }
                     }
+                }
+                if SurfaceLandingProfile.supports(object) {
+                    Section {
+                        Button {
+                            surfaceLanding=true
+                        } label: {
+                            Label(cardLocale.identifier.lowercased().hasPrefix("ru") ? "Спуститься на поверхность" : "Explore the surface",
+                                  systemImage:"mountain.2.fill")
+                        }
+                        Text(verbatim:cardLocale.identifier.lowercased().hasPrefix("ru")
+                             ? "Условная местность · интерактивная модель"
+                             : "Illustrative terrain · interactive model")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }.aphelionWallpaperRows()
                 }
                 Group {
                     Section("card.overview") {
@@ -211,6 +226,11 @@ struct BodyDetails: View {
         .task(id:object.id) { await model.preparePlanetArt(for:object.id) }
         .fullScreenCover(item:$missionMedia) { source in
             MissionMediaBrowser(url:source.url)
+        }
+        .fullScreenCover(isPresented:$surfaceLanding) {
+            if let profile=SurfaceLandingProfile.forBody(id:object.id) {
+                SurfaceLandingView(object:object,profile:profile)
+            }
         }
     }
 }
