@@ -118,9 +118,12 @@ import Combine
         // Leaving a deep diffuse-volume view should be a clean new framing.
         // Never carry an enormous zoom/pan or a several-second retreat across
         // astronomical scales into the destination's surface renderer.
-        let leaveCloud=focus != id && NebulaCatalog.records[focus].map {
-            NebulaMapProjection.isDeepZoom(scale:visible.scale,radius:$0.radiusAU,size:size)
-        } == true
+        // Focus is only updated when a flight commits. An interrupted flight
+        // or a pinch in a cloud may still show the previous focus ID. Inspect
+        // the actual projection before retargeting, not that bookkeeping ID.
+        var currentProjection=visible.projection(size:size,following:positions[focus],side:false)
+        if perspective {currentProjection.cameraBasis=orbit.basis}
+        let leaveCloud=MapCloudRecovery.shouldResetForDestination(id,projection:currentProjection,positions:positions)
         guard let target=positions[id],!UIAccessibility.isReduceMotionEnabled,!leaveCloud else {
             focus=id;viewport=MapCameraViewport(center:nil,scale:goal)
             if leaveCloud {renderGeneration &+= 1}

@@ -534,6 +534,17 @@ struct FormationScene {
         return sqrt(centralMass/softened)/softened
     }
 
+    /// Bounded, continuous density perturbations for the *visual* gas layer.
+    /// They follow the advected azimuth and do not enter the force integrator.
+    static func gasDetail(radius r: Double, azimuth phi: Double, time: Double)
+        -> (ridge: Double, knots: Double, corrugation: Double) {
+        guard r.isFinite, phi.isFinite, time.isFinite else { return (0, 0.5, 0) }
+        let crest = sin(3*phi+1.15*r-0.018*time)
+        let shear = sin(5*phi-0.67*r+0.013*time)*sin(2*phi+1.83*r)
+        let knots = 0.5+0.5*sin(7*phi+2.7*r+0.93*crest)*cos(3*phi-1.6*r)
+        return (0.72*crest+0.28*shear, knots, 0.65*crest+0.35*shear)
+    }
+
     func particles()->[SceneParticle] {
         let tt=time-150, cloudFade=1-smoothScene((time-36)/102)
         let diskRise=smoothScene((time-38)/76)
@@ -578,13 +589,16 @@ struct FormationScene {
                 // The gradually changing central mass is visual, not an integration.
                 let omega=Self.dustAngularRate(radius:r,centralMass:innerMass)
                 let phi=s.longitude+time*omega
-                let crest=sin(3*phi+1.15*r-0.018*time)
-                let spiral=1+0.020*crest
-                let interior=pow(0.5+0.5*cos(2.25*r+0.36*crest),3)
+                let texture=Self.gasDetail(radius:r,azimuth:phi,time:time)
+                let spiral=1+0.024*texture.ridge
+                // Pressure lanes have irregular, sheared bright patches rather
+                // than perfectly concentric rings; the particle count stays fixed.
+                let interior=pow(0.5+0.5*cos(2.25*r+0.58*texture.ridge),3)
                 let band=1-head*(0.55-0.55*interior)
-                let z=s.height*(0.035+0.012*r)+0.035*crest
+                let z=s.height*(0.035+0.012*r)+0.038*texture.corrugation
                 let p=Vector(r*spiral*cos(phi),z,r*spiral*sin(phi))
-                let a=diskVis*clear*band*(0.028+0.052*s.shade+0.091*hot)
+                let contrast=0.76+0.48*texture.knots
+                let a=diskVis*clear*band*contrast*(0.028+0.052*s.shade+0.091*hot)
                 // A false-color thermal cue, not the appearance in visible light:
                 // blue is reserved for cool outer material, amber for warm dust.
                 let young=0.38+0.62*head

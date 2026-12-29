@@ -14,7 +14,7 @@ struct ProceduralAppearance {
     enum Style: Float {
         case plain=0, fractured=1, frost=2, baked=3, lava=4
         case subNeptune=5, neptune=6, banded=7, irradiated=8, youngGiant=9, rubble=10
-        case iceHighlands=11, iceFractures=12, iceBasin=13, impacts=14, escarpments=15
+        case iceHighlands=11, iceFractures=12, iceBasin=13, impacts=14, escarpments=15, terrestrialScenario=16
     }
     let kind: Kind
     let style: Style
@@ -22,15 +22,18 @@ struct ProceduralAppearance {
     let thermal: Float  // Exoplanets: equilibrium temperature (K); compact objects: 2GM/(Rc²).
     let traits: SIMD4<Float> // scale, contrast, band multiplier (giants) / lava prior (rock), gravity proxy
     let tint: SIMD3<Float>?  // nil = catalog color
+    let terrainArt: PlanetArtParameters?
     var excludesAtlas: Bool { kind != .comet && kind.rawValue >= Kind.star.rawValue }
 
-    init(kind:Kind,seed:Float,thermal:Float,traits:SIMD4<Float>,tint:SIMD3<Float>?,style:Style = .plain) {
-        self.kind=kind;self.style=style;self.seed=seed;self.thermal=thermal;self.traits=traits;self.tint=tint
+    init(kind:Kind,seed:Float,thermal:Float,traits:SIMD4<Float>,tint:SIMD3<Float>?,style:Style = .plain,terrainArt:PlanetArtParameters? = nil) {
+        self.kind=kind;self.style=style;self.seed=seed;self.thermal=thermal;self.traits=traits;self.tint=tint;self.terrainArt=terrainArt
     }
 
     /// Display-only limb color and fractional extension past the disk.
     /// Swift sends one value to both the shader and the map's clipping rectangle.
     var envelopeAtmosphere: SIMD4<Float>? {
+        // This pale limb belongs to the explicit hypothetical terrestrial scenario only.
+        if style == .terrestrialScenario { return SIMD4<Float>(0.22,0.43,0.68,0.027) }
         guard kind.hasExoplanetEnvelope, let tint else { return nil }
         if kind == .exoNeptune {
             let temperatureMix = thermal > 0 ? min(1,max(0,(thermal-160)/1050)) : 0.25
@@ -48,6 +51,7 @@ struct ProceduralAppearance {
     /// Unknown solid-planet atmospheres do not receive clouds or fog by default.
     var upperCloudOpacity: Float {
         switch style {
+        case .terrestrialScenario: return terrainArt?.cloud ?? 0.5
         case .subNeptune: return 0.49+0.25*seed
         case .neptune: return 0.23+0.24*seed
         case .banded: return 0.08+0.44*seed
@@ -145,7 +149,7 @@ struct ProceduralAppearance {
         return SIMD3(repeating:0.43)+0.57*s.color
     }
 
-    static func make(for b: Catalog.Body, fallback: SIMD3<Float>, evidence: BodyEvidence.Record? = nil) -> Self {
+    static func make(for b: Catalog.Body, fallback: SIMD3<Float>, evidence: BodyEvidence.Record? = nil, art: PlanetArtParameters? = nil) -> Self {
         var hash: UInt32 = 2166136261
         for byte in b.id.utf8 { hash = (hash ^ UInt32(byte)) &* 16777619 }
         // Avalanche the FNV hash before mapping its top 24 bits to Float.
@@ -203,8 +207,12 @@ struct ProceduralAppearance {
             let gravity=Float(min(3.1,max(0.22,knownMass.map{$0/(r*r)} ?? pow(r,0.55))))
             let scale=Float(min(1.65,max(0.58,pow(r,0.20))))
             let type=b.type?.lowercased() ?? ""
+            let terrestrial=TerrestrialScenario.supports(b,evidence:evidence,material:kind)
+            let terrain=art?.validated ?? PlanetArtParameters.fallback(seed:seed,temperature:t)
             let style:Style
-            if kind == .exoGiant {
+            if terrestrial {
+                style = .terrestrialScenario
+            } else if kind == .exoGiant {
                 let shortPeriod=b.period.map{ $0.isFinite && abs($0)>0 && abs($0)<15 } ?? false
                 if t>=900 && (shortPeriod || type.contains("горячий юпитер")) {
                     style = .irradiated
@@ -230,9 +238,15 @@ struct ProceduralAppearance {
             } else {
                 style = .fractured
             }
+            if terrestrial {
+                let blue=SIMD3<Float>(0.20,0.37,0.57)
+                return Self(kind:kind,seed:seed,thermal:t,
+                            traits:SIMD4(terrain.terrainScale,terrain.relief,terrain.ocean,gravity),
+                            tint:blue,style:style,terrainArt:terrain)
+            }
             let color=hasEnvelope ? fallback:fallback*0.76+SIMD3<Float>(0.19,0.16,0.13)
             let control:Float=hasEnvelope ? bandMultiplier(rotation:evidence?.renderingValue(.rotationDays) ?? b.rotation):(style == .lava ? 1:0)
-            return Self(kind:kind,seed:seed,thermal:t,traits:SIMD4(scale,0.72+0.4*seed,control,gravity),
+            return Self(kind:kind,seed:seed,thermal:t,traits:SIMD4(art?.validated?.terrainScale ?? scale,art?.validated?.relief ?? (0.72+0.4*seed),control,gravity),
                         tint:color,style:style)
         }
         if let style=localIceStyles[b.id] {

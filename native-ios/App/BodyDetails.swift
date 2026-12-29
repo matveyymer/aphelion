@@ -37,6 +37,9 @@ struct BodyDetails: View {
             return "surface.new-horizons.disclosure"
         }
         if object.category == "exo" {
+            let appearance=ProceduralAppearance.make(for:object,fallback:surfaceColor,
+                                    evidence:BodyEvidence.bundled?.bodies[object.id])
+            if appearance.style == .terrestrialScenario {return "surface.exo.terrestrialScenario"}
             if object.radius == nil {return "card.exoplanet.illustrativeRadius"}
             return "Визуальная гипотеза по параметрам каталога, не снимок поверхности. Свет от родительской звезды."
         }
@@ -77,6 +80,9 @@ struct BodyDetails: View {
                                 Label("preview.drag",systemImage:"hand.draw").accessibilityHidden(true)
                             }
                             Text(LocalizedStringKey(surfaceDisclosure))
+                            if object.category == "exo" {
+                                Text(LocalizedStringKey(model.usesGeneratedPlanetArt(for:object.id) ? "surface.exo.aiGeneration" : "surface.exo.proceduralGeneration"))
+                            }
                         }.font(.caption).foregroundStyle(.secondary)
                             .aphelionWallpaperRows()
                         if object.category != "nebula" {
@@ -202,6 +208,7 @@ struct BodyDetails: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Готово") { dismiss() } }
         }
+        .task(id:object.id) { await model.preparePlanetArt(for:object.id) }
         .fullScreenCover(item:$missionMedia) { source in
             MissionMediaBrowser(url:source.url)
         }

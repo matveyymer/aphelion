@@ -62,7 +62,9 @@ BHDiskPattern bhDiskPattern(float radius,float angle,float footprint,float time)
     if(midFade>.001f) {
         eddy=mix(.5f,vn(flow*1.7f+float2(2.1f,-3.8f)+drift*.43f),midFade);
     }
-    float filament=cos(radius*7.3f-4.f*phase+5.6f*broad+3.8f*eddy);
+    // Modulate pitch with the advected eddies: neighboring streamlines break
+    // into winding ribbons instead of repeating uniformly spaced bright rings.
+    float filament=cos(radius*6.8f-4.f*phase+5.6f*broad+3.8f*eddy+1.9f*compression*midFade);
     float filamentFade=bhFrequencyFade(footprint,11.6f);
     float lane=smoothstep(-.50f,.92f,filament);
     // Thin dark gaps flank the bright strands and dissolve as they shear.
@@ -73,6 +75,15 @@ BHDiskPattern bhDiskPattern(float radius,float angle,float footprint,float time)
     if(fineFade>.001f) {
         fine=mix(.5f,vn(flow*5.1f+drift*.26f+eddy*.60f),fineFade);
     }
+    // High-resolution views resolve transient micro-filaments. The added frequency
+    // is explicitly footprint-filtered so distant rays retain the same mean.
+    float micro=.5f;
+    float microFade=bhFrequencyFade(footprint,34.f);
+    if(microFade>.001f) {
+        float2 sheared=float2(flow.x*.55f+flow.y*.81f,flow.y*.61f-flow.x*.72f);
+        float turbulent=vn(sheared*8.6f+float2(11.3f,2.9f)+drift*.51f+fine*.86f);
+        micro=mix(.5f,smoothstep(.20f,.83f,turbulent),microFade);
+    }
     // A rotating hot patch grows then dissolves instead of blinking or riding a fixed ring.
     float phaseLife=fract((time+5.5f)*.043f);
     float life=smoothstep(0.f,.24f,phaseLife)*(1.f-smoothstep(.58f,1.f,phaseLife));
@@ -81,8 +92,8 @@ BHDiskPattern bhDiskPattern(float radius,float angle,float footprint,float time)
     float knotAngle=h1(float2(event,34.7f))*6.2831853f;
     float offset=(radius-knotRadius)/1.4f;
     float knot=life*exp(-offset*offset)*bhPulse(angle-knotAngle+.36f*offset)*bhFrequencyFade(footprint,3.4f);
-    float density=.39f+.29f*broad+.13f*compression+.30f*lanes+.23f*fine+.14f*eddy+.40f*knot;
-    float heat=.78f+.33f*broad+.13f*lanes+.10f*eddy+.30f*knot;
+    float density=.33f+.29f*broad+.13f*compression+.30f*lanes+.23f*fine+.14f*eddy+.40f*knot+.12f*micro;
+    float heat=.755f+.33f*broad+.13f*lanes+.10f*eddy+.30f*knot+.05f*micro;
     return {max(.18f,density),heat};
 }
 float bhFootprint(float distance,float vertical,float cone) {

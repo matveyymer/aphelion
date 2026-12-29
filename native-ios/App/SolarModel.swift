@@ -102,6 +102,10 @@ import Combine
     private var surfacePhases:[String:Double]=[:]
     private var surfaceCache:[String:SurfaceInput]=[:]
     private var surfaceBaseCache:[String:SurfaceInput]=[:]
+    private var planetArt:[String:PlanetArtParameters]=[:]
+    private var planetArtWorker:Task<Void,Never>?
+    private var currentPlanetArtID:String?
+    private var queuedPlanetArtID:String?
     private var tickTask: Task<Void,Never>?
     private var rotation = RotationModel()
     private var belts = Belts()
@@ -317,6 +321,44 @@ import Combine
         return SurfacePreviewPlayback.rotationDays(id:object.id,fallback:renderRotationDays(for:object))
     }
 
+    /// One local inference when inspecting an exoplanet, not for thousands of
+    /// distant map bodies. The immediate renderer remains usable during inference.
+    func preparePlanetArt(for id:String) async {
+        guard let object=body(id),object.category=="exo",planetArt[id]==nil,
+              currentPlanetArtID != id,PlanetArtAI.available else{return}
+        // Keep at most one inference active; if the user browses quickly,
+        // retain only the latest pending selection. The model lives above tabs.
+        queuedPlanetArtID=id
+        guard planetArtWorker == nil else{return}
+        planetArtWorker=Task { [weak self] in
+            guard let self else{return}
+            await self.runPlanetArtQueue()
+        }
+    }
+
+    private func runPlanetArtQueue() async {
+        defer {currentPlanetArtID=nil;planetArtWorker=nil}
+        while let id=queuedPlanetArtID {
+            queuedPlanetArtID=nil
+            guard let object=body(id),object.category=="exo",planetArt[id]==nil,
+                  !Task.isCancelled,PlanetArtAI.available else{continue}
+            currentPlanetArtID=id
+            let profile=ProceduralAppearance.make(for:object,fallback:BodyColor.rgb(object.color) ?? SIMD3(repeating:0.7),
+                                                    evidence:BodyEvidence.bundled?.bodies[id])
+            if let art=await PlanetArtAI.generate(for:object,profile:profile),!Task.isCancelled {
+                // Retain successful art across tabs and simulation time changes.
+                // Do not edit records, orbital state or textures.
+                objectWillChange.send()
+                planetArt[id]=art
+                surfaceCache.removeValue(forKey:id)
+                surfaceBaseCache.removeValue(forKey:id)
+            }
+            currentPlanetArtID=nil
+        }
+    }
+
+    func usesGeneratedPlanetArt(for id:String)->Bool {planetArt[id] != nil}
+
     func previewSurface(for object: Catalog.Body, at wall: Double) -> SurfaceInput {
         let presented=sample(at:wall)
         return mapSurface(for:object,day:presented.day,positions:presented.positions,detail:true)
@@ -352,7 +394,7 @@ import Combine
         let objectEvidence = BodyEvidence.bundled?.bodies[object.id]
         let hostEvidence = BodyEvidence.bundled?.bodies[sourceID]
         let profile = ProceduralAppearance.make(for:object,fallback:BodyColor.rgb(object.color) ?? SIMD3(repeating:0.7),
-                                                evidence:objectEvidence)
+                                                evidence:objectEvidence,art:planetArt[object.id])
         let phase=surfacePhases[object.id] ?? Self.surfacePhase(at:0)
         let renderPeriod=renderRotationDays(for:object)
         let spin = renderPeriod.flatMap { $0 == 0 ? nil : OrbitalElements.wrap(2*Double.pi*u.day/$0) } ?? 0

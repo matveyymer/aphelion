@@ -130,6 +130,7 @@ struct SolarMap: View {
                     }
                 }
         }
+        .task(id:camera.selected) { await model.preparePlanetArt(for:camera.selected) }
     }
 
     private var map: some View {

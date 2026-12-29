@@ -93,6 +93,7 @@ struct MapMetalView: UIViewRepresentable {
         private var cache: [String:MTLTexture] = [:]
         private var order: [String] = []
         private var missing = Set<String>()
+        private var textureRetry=MapTextureRetry()
         private var cacheBytes=0
         private struct IcyTier {
             let width:Int
@@ -202,13 +203,18 @@ struct MapMetalView: UIViewRepresentable {
             let key="\(id):\(requested)"
             if let t=coarseCache[id],requested==SurfaceTextureLOD.coarseWidth {return t}
             if let t=cache[key] {order.removeAll{$0==key};order.append(key);return t}
-            guard !missing.contains(key),!pending.contains(id),let device else {return nil}
+            let now=ProcessInfo.processInfo.systemUptime
+            guard !missing.contains(key),!pending.contains(id),textureRetry.permits(key,at:now),let device else {return nil}
             guard let url=TextureStore.url(id:id) else {missing.insert(key);return nil}
             pending.insert(id)
             TextureStore.load(device:device,url:url,width:requested) { [weak self] texture in
                 guard let self else {return}
                 self.pending.remove(id)
-                guard let texture else {self.missing.insert(key);return}
+                guard let texture else {
+                    self.textureRetry.failed(key,at:ProcessInfo.processInfo.systemUptime)
+                    return
+                }
+                self.textureRetry.succeeded(key)
                 if requested==SurfaceTextureLOD.coarseWidth {
                     self.coarseCache[id]=texture
                 } else {
@@ -247,13 +253,22 @@ struct MapMetalView: UIViewRepresentable {
                       nativeWidth:nativeWidth,hasCoarsePair:base != nil,loadedFineWidth:resident?.width)
             else{return resident?.pair ?? base}
             let key="\(id):\(requested)"
+            let retryKey="pair:"+key
             if !icyPending.contains(id), !icyFailed.contains(key),
-                now >= (icyRetry[id] ?? 0), let device {
+                textureRetry.permits(retryKey,at:now),now >= (icyRetry[id] ?? 0), let device {
+                guard TextureStore.url(id:id) != nil,TextureStore.url(id:id+"relief") != nil else {
+                    icyFailed.insert(key)
+                    return resident?.pair ?? base
+                }
                 icyPending.insert(id)
                 TextureStore.loadPair(id:id,device:device,width:requested) { [weak self] pair in
                     guard let self else{return}
                     self.icyPending.remove(id)
-                    guard let pair else{self.icyFailed.insert(key);return}
+                    guard let pair else {
+                        self.textureRetry.failed(retryKey,at:ProcessInfo.processInfo.systemUptime)
+                        return
+                    }
+                    self.textureRetry.succeeded(retryKey)
                     self.storeIcyPair(id:id,nativeWidth:nativeWidth,width:requested,pair:pair)
                     if self.canvas?.isPaused==true {self.canvas?.setNeedsDisplay()}
                 }
@@ -359,6 +374,12 @@ struct MapMetalView: UIViewRepresentable {
             defer {if !submitted {flightLimit.signal()}}
             let size=frame.projection.size
             let closeClouds=frame.surfaces.filter{closeCloud($0,size:size)}
+            // Command buffers retain textures until completion. Drop obsolete
+            // cloud targets from the cache so ordinary body atlases can recover.
+            if !cloudTextures.isEmpty {
+                let activeIDs=Set(closeClouds.map(\.id))
+                cloudTextures=cloudTextures.filter {activeIDs.contains($0.key)}
+            }
             // Keep the whole map sharp while separately bounding the cost
             // of a diffuse cloud. Serialize drawable pool changes with GPU work.
             let adaptive = !view.isPaused && !transparent && closeClouds.isEmpty

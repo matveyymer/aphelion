@@ -37,19 +37,17 @@ private enum MainPage: Hashable {
 
 struct RootView: View {
     @StateObject private var model=SolarModel()
+    @StateObject private var dockSnow=DockSnowSession()
+    @AppStorage(DockSnowSession.preferenceKey) private var dockSnowEnabled=true
     @StateObject private var camera=MapCamera()
     @StateObject private var liveActivities=EclipseActivityController()
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var introReduceMotion
-    @Environment(\.accessibilityDimFlashingLights) private var introDimFlashes
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var mapSheet: MapSheet?
     @State private var pendingBodyLink: String?
     @State private var eventJumpFailed=false
     @State private var pendingSetupRoute: SystemSurfaceRoute?
     @AppStorage(FirstLaunchPreferences.completedKey) private var setupComplete=false
-    @AppStorage("intro.enabled") private var introEnabled=true
-    @AppStorage(LaunchVideoStore.styleKey) private var introStyle=LaunchVideoStore.particles
-    @State private var introVisible=true
     @State private var page: MainPage = .space
     @State private var hideUI=false
     @AppStorage(FirstLaunchPreferences.frameRateKey) private var mapFPS=30
@@ -79,28 +77,19 @@ struct RootView: View {
         })
     }
 
-    private func finishIntro() {
-        if introReduceMotion { introVisible=false }
-        else { withAnimation(.easeOut(duration:0.20)) { introVisible=false } }
-    }
-
     @State private var searchedBodyDetails:Catalog.Body?
 
     private var workspace:some View {
         TabView(selection:tabSelection) {
             Tab("Космос",systemImage:"globe.americas",value:MainPage.space) {
-                if introEnabled && introVisible {
-                    Color.black.ignoresSafeArea()
-                } else {
-                    SolarMap(model:model,camera:camera,hideUI:$hideUI) { sheet in
-                        searchedBodyDetails=nil
-                        mapSheet=sheet
-                    }
-                        .transition(.identity)
+                SolarMap(model:model,camera:camera,hideUI:$hideUI) { sheet in
+                    searchedBodyDetails=nil
+                    mapSheet=sheet
                 }
+                .transition(.identity)
             }
             Tab("skyAR.tab",systemImage:"camera.viewfinder",value:MainPage.sky) {
-                if page == .sky && !(introEnabled && introVisible) {
+                if page == .sky {
                     SkyARTab(model:model)
                 } else {
                     Color.black.ignoresSafeArea()
@@ -112,6 +101,14 @@ struct RootView: View {
             Tab("Настройки",systemImage:"gearshape",value:MainPage.settings) {
                 PhysicsSettings(model:model,liveActivities:liveActivities,openEvent:openEvent,openSkyAR:openSkyAR)
             }
+        }
+        .overlay {
+            DockSnowOverlay(session:dockSnow,active:dockSnowEnabled && !reduceMotion &&
+                            scenePhase == .active && mapSheet == nil &&
+                            !(page == .space && hideUI))
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .sheet(item:$mapSheet) { sheet in
             switch sheet {
@@ -146,20 +143,6 @@ struct RootView: View {
                 }
             }
         }
-        .overlay {
-            if introEnabled && introVisible {
-                Group {
-                    if introStyle == LaunchVideoStore.video && !introReduceMotion && !introDimFlashes,
-                       let url = LaunchVideoStore.installedURL {
-                        LaunchVideoIntro(url: url, onFinish: finishIntro)
-                    } else {
-                        IntroView(onFinish: finishIntro)
-                    }
-                }
-                .transition(.opacity).zIndex(100)
-            }
-        }
-
         .task {
             camera.model=model
             if let route=pendingSetupRoute {
@@ -196,9 +179,6 @@ struct RootView: View {
     }
 
     private func finishSetup(_ name:String?,_ preferences:FirstLaunchPreferences?) {
-        // The welcome screen already introduces the app; don't replay the intro
-        // in this session. The user's intro preference is not changed.
-        introVisible=false
         FirstLaunchPreferences.complete(name:name,preferences:preferences)
         setupComplete=true
     }
@@ -214,7 +194,6 @@ struct RootView: View {
     }
 
     private func showSystemSurface(_ route: SystemSurfaceRoute) {
-        introVisible=false
         hideUI=false
         page = .space
         pendingBodyLink=nil

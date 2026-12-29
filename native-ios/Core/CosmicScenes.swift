@@ -377,7 +377,10 @@ struct MilkyWayScene {
                 : (u < 0.60 ? 4.7 + 5.3*u : 9.45 + 7.8*(u-0.60))
             let phase = Double(arm) * 1.71
             let knot = 0.5 + 0.5 * sin(r*1.7+phase) * cos(r*0.62-phase)
-            let width = (0.32 + 0.025*r) * (0.92+0.22*knot)
+            // Associations have short, uneven substructure along the wide arms.
+            // Keeping the original sample budget avoids adding GPU work.
+            let nest = 0.5 + 0.5 * sin(r*4.3+phase*1.3) * cos(r*2.7-phase*0.9)
+            let width = (0.32 + 0.025*r) * (0.86+0.22*knot+0.12*nest)
             // Scatter measured normal to an arm. An angular-only offset would
             // compress this width by sin(pitch), producing luminous wires.
             let pitch = major ? 0.244 : 0.305
@@ -387,15 +390,15 @@ struct MilkyWayScene {
             let fade = 1 - 0.89 * smoothScene((r-11.1)/4.4)
             let weight = (major ? 1.0 : 0.71) * fade
             // Clumpy obscuring stripe/neighboring star formation, not black paint.
-            let braid = -0.22 + 0.18*sin(r*2.25+phase)
+            let braid = -0.22 + 0.18*sin(r*2.25+phase) + 0.055*sin(r*6.8+phase)
             let laneCore = exp(-pow((offset-braid)/0.18,2))
-            let laneLoss = 1 - laneCore*(0.46+0.30*knot)
+            let laneLoss = 1 - laneCore*(0.41+0.29*knot+0.10*nest)
             let pink = diffuse && i % 11 == 0 && knot > 0.48
             let blueMix = diffuse ? 0.32 + 0.49*rng.next() : 0.17 + 0.62*rng.next()
             let tint = Self.mix(Self.white, pink ? Self.rose : blueCloud, blueMix)
             let bright = pow(rng.next(), 4.5)
             let size = diffuse ? (0.16+0.48*rng.next()) : (0.018+0.033*bright)
-            let alpha = diffuse ? (0.045+0.080*knot) : (0.18+0.55*bright+0.18*knot)
+            let alpha = diffuse ? (0.040+0.067*knot+0.030*nest) : (0.16+0.55*bright+0.16*knot+0.065*nest)
             data.append(.init(r:r,theta:theta,height:h,layer:diffuse ? .gas : .youngStars,color:tint,
                               alpha:alpha*weight*laneLoss,size:size,phase:rng.next()*Self.tau))
         }

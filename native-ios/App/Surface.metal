@@ -142,7 +142,7 @@ float aphResolvedNoise(float3 p,float rate,float footprint) {
 constant float aphMaterialFrost=2.0f,aphMaterialBaked=3.0f,aphMaterialLava=4.0f;
 constant float aphMaterialSubNeptune=5.0f,aphMaterialIrradiated=8.0f,aphMaterialYoungGiant=9.0f,aphMaterialRubble=10.0f;
 constant float aphMaterialIceHighlands=11.0f,aphMaterialIceFractures=12.0f,aphMaterialIceBasin=13.0f;
-constant float aphMaterialImpacts=14.0f,aphMaterialEscarpments=15.0f;
+constant float aphMaterialImpacts=14.0f,aphMaterialEscarpments=15.0f,aphMaterialTerrestrialScenario=16.0f;
 #include "SolidTerrain.h"
 
 float3 aphPhotosphere(float3 p,float f,float nZ,float4 pr,float4 tr,float4 sig,float3 spectral) {
@@ -620,6 +620,43 @@ static float aphEarthCloudCoverage(float3 p,float f) {
     return smoothstep(.48f,.64f,density)*.89f*(1.0f-smoothstep(.023f,.045f,f));
 }
 
+// Illustrative temperate-world recipe; no terrain, atmosphere or oceans
+// have been measured by this rendering. Three-dimensional coordinates keep
+// continents continuous at the poles and at the longitude seam.
+static float3 aphTerrestrialScenario(float3 p,float footprint,float4 pr,float4 traits,
+                                     thread float &water) {
+    float3 seed=float3(23.7f,53.1f,81.3f)*(pr.y+.19f);
+    float3 q=p+seed;
+    float scale=clamp(traits.x,.65f,1.65f);
+    float macro=aphNoise(q*(2.1f*scale));
+    float mids=aphResolvedNoise(q+float3(4.5f,9.3f,1.2f),6.2f*scale,footprint);
+    float coast=aphResolvedNoise(q+float3(8.7f,3.8f,5.1f),23.0f*scale,footprint);
+    float field=.71f*macro+.20f*mids+.09f*coast;
+    float seaLevel=.47f+(clamp(traits.z,.42f,.79f)-.42f)*.60f;
+    float shore=max(.012f,footprint*.63f);
+    float land=smoothstep(seaLevel-shore,seaLevel+shore,field);
+    float relief=clamp((field-seaLevel)*2.9f+.5f*(mids-.5f),0.0f,1.0f);
+    float shallows=1.0f-smoothstep(.02f,.15f,seaLevel-field);
+    float3 deep=float3(.035f,.14f,.29f),shelf=float3(.11f,.36f,.42f);
+    float3 ocean=mix(deep,shelf,shallows*.84f);
+    float lat=abs(p.z);
+    float moisture=saturate(.58f+.85f*(mids-.5f)-.44f*lat
+                            -.20f*exp(-aphSq((lat-.38f)*5.0f)));
+    float3 dry=float3(.51f,.40f,.25f),moist=float3(.14f,.30f,.17f);
+    float3 terrain=mix(dry,moist,smoothstep(.25f,.75f,moisture));
+    terrain*=.88f+clamp(traits.y,.64f,1.12f)*(.38f*(coast-.5f)+.23f*relief);
+    terrain=mix(terrain,float3(.53f,.52f,.45f),smoothstep(.42f,.78f,relief)*.75f);
+    // Cold equilibrium alternatives show more luminous ice, but this remains
+    // art direction, not a climate model or proof of a surface temperature.
+    float cold=pr.w>0.0f ? 1.0f-smoothstep(190.0f,300.0f,pr.w):.45f;
+    float cap=mix(.92f,.65f,cold);
+    float ice=smoothstep(cap-.07f,cap+.07f,lat+.13f*(mids-.5f))
+        +land*smoothstep(.54f,.80f,relief)*(.16f+.28f*cold);
+    ice=saturate(ice);
+    water=(1.0f-land)*(1.0f-ice);
+    return mix(mix(ocean,terrain,land),float3(.88f,.94f,.96f),ice);
+}
+
 static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
                               texture2d<float> map,texture2d<float> cloudMap,texture2d<float> nightMap) {
     constexpr sampler tex(coord::normalized,s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
@@ -829,6 +866,7 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     float3 L=resolvedSource ? toSource/sourceDistance : normalize(u.light.xyz);
     float ndl=dot(n,L);
     const float materialStyle=u.sourceTint.w; // non-pulsar lane; pulsars keep their phase
+    bool terrestrial=exoworld && !envelope && materialStyle==aphMaterialTerrestrialScenario;
     bool ice = u.procedural.x==1.0f || (exoworld && aphFrozenStyle(materialStyle));
     bool hasAtlas=u.color.w>.5f, hasAtlasRelief=u.color.w>1.5f;
     float3 atlasSurface=float3(0.0f);
@@ -836,12 +874,15 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     if(hasAtlas) atlasSurface=map.sample(tex,uv,gradient2d(dx,dy)).rgb;
     if(hasAtlasRelief) relief=cloudMap.sample(tex,uv,gradient2d(dx,dy)).rgb;
     float fill=1.0f-clamp(relief.b,0.0f,1.0f);
-    bool solidTerrain = !envelope && (!hasAtlas || (hasAtlasRelief && fill>.006f)) &&
+    bool solidTerrain = !terrestrial && !envelope && (!hasAtlas || (hasAtlasRelief && fill>.006f)) &&
                         materialStyle!=aphMaterialRubble &&
                         (exoworld || ice || (u.signature.x>.5f && u.signature.x<11.5f));
     float cs=cos(u.axis.w),ss=sin(u.axis.w);
     float3 surfaceNormal=n;
-    if(envelope) {
+    float scenarioWater=0.0f;
+    if(terrestrial && radius>7.0f) {
+        albedo=aphTerrestrialScenario(fixedPos,footprint,u.procedural,u.traits,scenarioWater);
+    } else if(envelope) {
         albedo=aphExoworld(fixedPos,footprint,u.procedural,u.traits,u.color.xyz,materialStyle,ndl);
         albedo=aphSignatureAir(fixedPos,footprint,u.procedural.y,u.signature,albedo,ndl);
         if(u.procedural.z>0.0f && footprint<.065f) {
@@ -866,7 +907,7 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     } else if(!hasAtlas && radius>7.0f) {
         albedo=aphProcedural(fixedPos,latitude,u.color.xyz,u.procedural);
     }
-    if(radius>7.0f && !envelope && (!hasAtlas || (hasAtlasRelief && fill>.006f))) {
+    if(radius>7.0f && !terrestrial && !envelope && (!hasAtlas || (hasAtlasRelief && fill>.006f))) {
         if(u.signature.x>=19.5f) albedo=aphSignatureAir(fixedPos,footprint,u.procedural.y,u.signature,albedo,ndl);
         else albedo=aphSignatureSolid(fixedPos,footprint,u.procedural.y,u.signature,albedo);
     }
@@ -907,19 +948,22 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         float2 cuv=float2(uv.x-u.axis.w*.012f,uv.y);
         cloud=cloudMap.sample(tex,cuv,gradient2d(dx,dy)).r;
         albedo=mix(albedo,float3(.97f),clamp(cloud*.88f,0.0f,1.0f));
-    } else if(earthWeather && footprint<.045f) {
+    } else if((earthWeather || terrestrial) && footprint<.045f) {
         // Slightly elevated weather deck, seamless through longitude wrap.
         float2 cq=q/1.006f;
         float3 cn=float3(cq,sqrt(max(0.0f,1.0f-dot(cq,cq))));
         float2 ceq=float2(dot(cn,meridian),dot(cn,east));
         float3 cloudPos=float3(ceq.x*cs+ceq.y*ss,ceq.y*cs-ceq.x*ss,dot(cn,axis));
-        cloud=aphEarthCloudCoverage(cloudPos,footprint);
+        float3 cloudOffset=terrestrial ? float3(11.9f,23.1f,37.7f)*(u.procedural.y+.17f):float3(0.0f);
+        cloudPos+=cloudOffset;
+        float cloudWeight=terrestrial ? clamp(u.procedural.z*1.35f,.2f,1.0f):1.0f;
+        cloud=aphEarthCloudCoverage(cloudPos,footprint)*cloudWeight;
         if(footprint<.014f && ndl>.04f) {
             float2 lightEq=float2(dot(L,meridian),dot(L,east));
             float3 fixedLight=float3(lightEq.x*cs+lightEq.y*ss,lightEq.y*cs-lightEq.x*ss,dot(L,axis));
             float3 tangent=fixedLight-fixedPos*dot(fixedLight,fixedPos);
             float3 displaced=normalize(fixedPos+tangent*(.006f/max(.20f,ndl)));
-            float under=aphEarthCloudCoverage(displaced,max(.010f,footprint));
+            float under=aphEarthCloudCoverage(displaced+cloudOffset,max(.010f,footprint))*cloudWeight;
             albedo*=1.0f-under*.23f*smoothstep(.04f,.33f,ndl);
         }
         float3 tint=mix(float3(.80f,.86f,.91f),float3(.96f,.97f,.99f),smoothstep(.1f,.85f,cloud));
@@ -943,8 +987,13 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     if(exoworld) {
         rgb*=mix(float3(1),u.sourceTint.xyz,sourceScale);
         // Possible lava worlds have a separate self-emission term, not reflected host light.
-        if(!envelope) rgb+=aphExoEmission(fixedPos,footprint,u.procedural,u.traits,ndl);
-        // Hosted solids have no inferred oceans, artificial lights or clouds.
+        if(!envelope && !terrestrial) rgb+=aphExoEmission(fixedPos,footprint,u.procedural,u.traits,ndl);
+        // No night lights or fabricated evidence of civilization.
+        if(terrestrial && scenarioWater>0.0f && ndl>0.0f) {
+            float3 reflected=normalize(L+float3(0.0f,0.0f,1.0001f));
+            float glint=pow(max(0.0f,dot(n,reflected)),78.0f);
+            rgb+=float3(.64f,.78f,.94f)*glint*scenarioWater*(1.0f-cloud)*illumination*shadow*.20f;
+        }
     }
     if(ice && solidTerrain) {
         // Diffuse snow/ice sheen on selected bright terrain; never an ocean reflection.

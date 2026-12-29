@@ -56,10 +56,15 @@ fragment float4 aphBangScreenFragment(BangScreenPoint in [[stage_in]],
         // A little angular drift reinforces increasing separation without a center.
         float stretch=0.84f+0.40f*smoothstep(1.3f,2.1f,t);
         float2 q=(p+float2(0.065f*u.viewport.z,0.06f*u.viewport.w))/stretch;
-        float swirl=sin(dot(q,float2(10.3f,6.4f))+0.78f*t);
-        float folds=sin(dot(q,float2(-16.7f,21.2f))+0.82f*swirl-1.15f*t);
-        float grain=cos(dot(q,float2(42.2f,38.1f))+1.3f*folds-2.5f*t);
-        float value=0.52f+0.25f*swirl+0.13f*folds+0.05f*grain;
+        // Sheared, domain-warped density avoids repetitive straight bands.
+        // All layers are illustrative and vary continuously with epoch.
+        float3 field=float3(q*9.5f,t*.28f);
+        float eddy=aphBangSkyNoise(field+float3(5.3f,9.1f,2.7f));
+        float3 warped=field*1.85f+float3(3.2f,-2.3f,1.7f)*(eddy-.5f);
+        float folds=aphBangSkyNoise(warped);
+        float ridge=1.f-abs(2.f*folds-1.f);
+        float grain=aphBangSkyNoise(warped*2.7f+float3(7.7f,2.1f,-t*.53f));
+        float value=.22f+.34f*eddy+.31f*ridge*ridge+.13f*grain;
         float cool=smoothstep(1.55f,3.78f,t);
         float3 color=mix(float3(0.56f,0.38f,0.87f),float3(0.95f,0.26f,0.11f),cool);
         rgb+=0.55f*vig*u.layers.z*(0.036f+0.35f*value*value)*color;
@@ -69,9 +74,14 @@ fragment float4 aphBangScreenFragment(BangScreenPoint in [[stage_in]],
         // is static during the brief transition; no light pulse or shell is implied.
         float3 sky=aphBangSkyDirection(p,u.viewport.z,u.viewport.w);
         float broad=aphBangSkyNoise(8.2f*sky+float3(3.4f,9.1f,15.6f));
-        float medium=aphBangSkyNoise(19.7f*sky+float3(11.3f,4.2f,7.8f));
-        float grains=aphBangSkyNoise(44.1f*sky+float3(1.7f,8.2f,21.3f));
-        float f=clamp(0.5f+(0.59f*broad+0.32f*medium+0.09f*grains-0.5f)*1.40f,0.0f,1.0f);
+        float3 bentSky=sky+float3(.091f,-.062f,.043f)*(broad-.5f);
+        float medium=aphBangSkyNoise(19.7f*bentSky+float3(11.3f,4.2f,7.8f));
+        float grains=aphBangSkyNoise(44.1f*bentSky+float3(1.7f,8.2f,21.3f));
+        float angularPixel=max(length(dfdx(sky)),length(dfdy(sky)));
+        float fineWeight=.045f*(1.f-smoothstep(.45f,1.4f,angularPixel*85.f));
+        float fine=.5f;
+        if(fineWeight>.001f) fine=aphBangSkyNoise(85.f*bentSky+float3(19.3f,5.2f,2.4f));
+        float f=clamp(.5f+(.56f*broad+.30f*medium+(.14f-fineWeight)*grains+fineWeight*fine-.5f)*1.45f,0.f,1.f);
         float3 cool=float3(0.050f,0.17f,0.58f), warm=float3(0.80f,0.27f,0.053f);
         float3 neutral=float3(0.22f,0.22f,0.24f);
         float3 color=f<0.5f ? mix(cool,neutral,2.0f*f) : mix(neutral,warm,2.0f*f-1.0f);

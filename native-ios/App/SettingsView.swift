@@ -11,11 +11,13 @@ struct PhysicsSettings:View {
     var body:some View {
         NavigationStack {
             List {
-                Section("settings.group.app") {
-                    NavigationLink { LocalProfileSettings() } label:{SettingsRow("profile.title","person.crop.circle")}
+                Section("settings.group.personalization") {
                     NavigationLink { AppearanceSettings() } label:{SettingsRow("custom.title","paintpalette")}
                     NavigationLink { WallpaperSettings() } label:{SettingsRow("wallpaper.title","photo.on.rectangle")}
+                }.aphelionWallpaperRows()
+                Section("settings.group.app") {
                     NavigationLink { InterfaceSettings() } label:{SettingsRow("Интерфейс","slider.horizontal.3")}
+                    NavigationLink { LocalProfileSettings() } label:{SettingsRow("profile.title","person.crop.circle")}
                 }.aphelionWallpaperRows()
                 Section("settings.group.space") {
                     NavigationLink { GraphicsSettings() } label:{SettingsRow("Графика","sparkles")}

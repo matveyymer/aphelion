@@ -120,7 +120,8 @@ final class ProceduralAppearanceTests: XCTestCase {
         XCTAssertEqual(get(try XCTUnwrap(b["p51b"])).upperCloudOpacity,0)
         let solids=b.values.filter{$0.category=="exo"}.map(get).filter{$0.kind == .exoRock}
         XCTAssertGreaterThanOrEqual(Set(solids.map{$0.style.rawValue}).count,6)
-        XCTAssertTrue(solids.allSatisfy{$0.upperCloudOpacity==0 && $0.envelopeAtmosphere==nil})
+        XCTAssertTrue(solids.filter{$0.style != .terrestrialScenario}.allSatisfy{$0.upperCloudOpacity==0 && $0.envelopeAtmosphere==nil})
+        XCTAssertTrue(solids.filter{$0.style == .terrestrialScenario}.allSatisfy{$0.upperCloudOpacity>0 && $0.envelopeAtmosphere != nil})
     }
 
     func testStellarKindsAndHostLightDifferFromTheSun() throws {
@@ -168,7 +169,8 @@ final class ProceduralAppearanceTests: XCTestCase {
         let pulsar=ProceduralAppearance.make(for:try XCTUnwrap(b["psrj0108"]),fallback:color)
         XCTAssertEqual(lava.kind,.exoRock)
         XCTAssertEqual(lava.traits.z,1)
-        XCTAssertEqual(rocky.traits.z,0)
+        XCTAssertEqual(rocky.style,.terrestrialScenario)
+        XCTAssertTrue((0.42...0.79).contains(rocky.traits.z))
         XCTAssertEqual(pulsar.kind,.compact)
         XCTAssertGreaterThan(pulsar.thermal,0)
         let profiles=b.values.map{ProceduralAppearance.make(for:$0,fallback:color)}

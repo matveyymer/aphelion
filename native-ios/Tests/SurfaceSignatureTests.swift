@@ -59,8 +59,13 @@ final class SurfaceSignatureTests: XCTestCase {
         for body in rocky {
             let p=ProceduralAppearance.make(for:body,fallback:SIMD3(repeating:0.65))
             XCTAssertNotNil(p.tint)
-            XCTAssertNil(p.envelopeAtmosphere)
-            XCTAssertEqual(p.upperCloudOpacity,0)
+            if p.style == .terrestrialScenario {
+                XCTAssertNotNil(p.envelopeAtmosphere)
+                XCTAssertGreaterThan(p.upperCloudOpacity,0)
+            } else {
+                XCTAssertNil(p.envelopeAtmosphere)
+                XCTAssertEqual(p.upperCloudOpacity,0)
+            }
         }
     }
 
