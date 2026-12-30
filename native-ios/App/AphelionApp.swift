@@ -100,7 +100,7 @@ struct RootView: View {
                 SimulationMenu()
             }
             if holidayEnabled {
-                Tab("holiday.title",systemImage:"tree.fill",value:MainPage.holiday) {
+                Tab("holiday.title",image:"HolidayEvergreen",value:MainPage.holiday) {
                     if page == .holiday { HolidayTreeView() }
                     else { Color.clear }
                 }

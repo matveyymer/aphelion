@@ -6,6 +6,14 @@ import AVFoundation
 /// or external services. Ambient audio respects silent mode and other apps.
 final class HolidayRoomAudio: ObservableObject {
     private var player:AVAudioPlayer?
+    private var effect:AVAudioPlayer?
+    func accent(fire:Bool) {
+        guard player?.isPlaying == true else { return }
+        effect=try? AVAudioPlayer(data:Self.makeLoop(fire ? .fireplace : .modern))
+        effect?.volume=0.62
+        effect?.play()
+        effect?.setVolume(0,fadeDuration:2.1)
+    }
     private var current:HolidayRoom?
 
     func play(room:HolidayRoom) {
@@ -25,7 +33,7 @@ final class HolidayRoomAudio: ObservableObject {
         }
     }
     func stop() {
-        player?.stop();player=nil;current=nil
+        effect?.stop();effect=nil;player?.stop();player=nil;current=nil
     }
 
     private static func makeLoop(_ room:HolidayRoom)->Data {

@@ -63,3 +63,35 @@ final class HolidayTreeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(HolidayOrnament.allCases.count,22)
     }
 }
+
+extension HolidayTreeTests {
+    func testLoopLifecycle() {
+        var loop=HolidayPlayback()
+        XCTAssertEqual(loop.update(.classic,active:true),.replace)
+        XCTAssertEqual(loop.update(.classic,active:true),.unchanged)
+        XCTAssertEqual(loop.update(.classic,active:false),.pause)
+        XCTAssertEqual(loop.update(.classic,active:true),.resume)
+        XCTAssertEqual(loop.update(.loft,active:false),.pause)
+        XCTAssertEqual(loop.update(.loft,active:true),.replace)
+    }
+    func testCollectionAndReset() {
+        var s=HolidayTreeState()
+        XCTAssertGreaterThanOrEqual(HolidayOrnament.allCases.count,60)
+        XCTAssertNil(s.gifts.first?.prizeID)
+        s.toggleDisplay(4)
+        XCTAssertTrue(s.displayed.isEmpty)
+        for i in 0..<50 {
+            XCTAssertTrue(s.addGift(.snow,wrap:i))
+            XCTAssertNil(s.openGift(at:2,now:.distantPast))
+            XCTAssertNotNil(s.openGift(at:2,now:.distantFuture))
+            XCTAssertNil(s.openGift(at:2,now:.distantFuture))
+            guard let id=s.gifts[2].prizeID else { XCTFail();return }
+            s.removeGift(at:2);s.toggleDisplay(id)
+            XCTAssertEqual(s.collection.count,i+1)
+            XCTAssertEqual(HolidayTreeState.restored(from:s.encoded()),s)
+        }
+        XCTAssertEqual(s.displayed.count,3)
+        s.resetDesign()
+        XCTAssertEqual(s.collection.count,50)
+    }
+}

@@ -27,6 +27,7 @@ enum HolidayFir: String, Codable, CaseIterable {
 }
 
 enum HolidayOrnament: String, Codable, CaseIterable {
+    case glass0, glass1, glass2, glass3, glass4, glass5, glass6, glass7, glass8, glass9, glass10, glass11, glass12, glass13, glass14, glass15, glass16, glass17, glass18, glass19, glass20, glass21, glass22, glass23, glass24, glass25, glass26, glass27, glass28, glass29
     case red, gold, silver, blue, pink, violet, emerald, snowflake, star, bell, candy, bow, heart, moon
     case mercury, venus, earth, mars, jupiter, saturn, uranus, neptune, sun
     case comet, galaxy, crystal, silverRocket, constellation, goldenOrbit, meteor, magicStar
@@ -80,6 +81,8 @@ enum HolidayGiftStyle: String, Codable, CaseIterable {
 
 struct HolidayGift: Codable, Equatable {
     var style: HolidayGiftStyle
+    var wrapID: Int?
+    var prizeID: Int?
     var opened = false
     var unlockAt: Date = HolidayTreeState.unlockDate()
     var reward: HolidayOrnament {
@@ -105,13 +108,31 @@ struct HolidayTreeState: Codable, Equatable {
     static let maximumOrnaments = 36
     static let maximumGifts = 5
 
+    static let prizeCount=50
+    private var prizes: Set<Int>?
+    private var placements: [Int]?
+    var collection:[Int] { (prizes ?? []).filter { (0..<Self.prizeCount).contains($0) }.sorted() }
+    var displayed:[Int] { Array((placements ?? []).filter { prizes?.contains($0) == true }.prefix(3)) }
+    mutating func resetDesign() {
+        let keep=prizes, rewards=unlocked
+        self=Self()
+        prizes=keep;unlocked=rewards
+    }
+    mutating func toggleDisplay(_ id:Int) {
+        guard collection.contains(id) else { return }
+        var ids=displayed
+        if ids.contains(id) { ids.removeAll { $0==id } }
+        else { if ids.count>=3 { ids.removeFirst() }; ids.append(id) }
+        placements=ids
+    }
+    static func rarity(_ id:Int)->Int { [3,2,1,0,0][id%5] }
     var room: HolidayRoom = .fireplace
     var fir: HolidayFir = .spruce
     var lights: HolidayLights = .warm
     var topper: HolidayTopper = .goldStar
     private(set) var ornaments: [HolidayOrnament] = [.red, .gold, .silver, .earth, .saturn, .star]
     private(set) var unlocked: Set<HolidayOrnament> = []
-    private(set) var gifts: [HolidayGift] = [HolidayGift(style:.scarlet), HolidayGift(style:.gold)]
+    private(set) var gifts: [HolidayGift] = [HolidayGift(style:.scarlet,wrapID:3), HolidayGift(style:.gold,wrapID:12)]
 
     mutating func add(_ ornament: HolidayOrnament) -> Bool {
         guard ornaments.count < Self.maximumOrnaments && (!ornament.exclusive || unlocked.contains(ornament)) else { return false }
@@ -131,14 +152,20 @@ struct HolidayTreeState: Codable, Equatable {
 
     mutating func clearOrnaments() { ornaments.removeAll() }
 
-    mutating func addGift(_ style: HolidayGiftStyle, now:Date=Date(), calendar:Calendar = .current) -> Bool {
+    mutating func addGift(_ style: HolidayGiftStyle, now:Date=Date(), calendar:Calendar = .current, wrap:Int?=nil) -> Bool {
         guard gifts.count < Self.maximumGifts else { return false }
-        gifts.append(HolidayGift(style:style,unlockAt:Self.unlockDate(now:now,calendar:calendar)))
+        let id=wrap ?? (0..<Self.prizeCount).first { i in !gifts.contains { $0.wrapID==i } } ?? 0
+        guard (0..<Self.prizeCount).contains(id) else { return false }
+        gifts.append(HolidayGift(style:style,wrapID:id,unlockAt:Self.unlockDate(now:now,calendar:calendar)))
         return true
     }
 
     @discardableResult mutating func openGift(at index: Int, now:Date=Date()) -> HolidayOrnament? {
         guard gifts.indices.contains(index),gifts[index].canOpen(at:now) else { return nil }
+        let tier=Self.rarity(gifts[index].wrapID ?? 3)
+        let unseen=(0..<Self.prizeCount).filter { !collection.contains($0) }
+        let id=unseen.filter { Self.rarity($0)==tier }.randomElement() ?? unseen.randomElement() ?? collection.randomElement()
+        if let id { gifts[index].prizeID=id;prizes=(prizes ?? []).union([id]) }
         gifts[index].opened=true
         let reward=gifts[index].reward
         unlocked.insert(reward)
@@ -162,6 +189,10 @@ struct HolidayTreeState: Codable, Equatable {
         guard var model = try? JSONDecoder().decode(Self.self, from:data) else { return Self() }
         model.ornaments = Array(model.ornaments.prefix(maximumOrnaments))
         model.gifts = Array(model.gifts.prefix(maximumGifts))
+        for i in model.gifts.indices {
+            if !(0..<prizeCount).contains(model.gifts[i].wrapID ?? -1) { model.gifts[i].wrapID=(i*9+3)%prizeCount }
+            if !(0..<prizeCount).contains(model.gifts[i].prizeID ?? -1) { model.gifts[i].prizeID=nil }
+        }
         return model
     }
 
@@ -174,5 +205,20 @@ struct HolidayTreeState: Codable, Equatable {
         let height = 0.22 + Double(row)*0.118
         let angle = Double(turn)*Double.pi/3 + Double(row)*0.49 - 0.34
         return (height,angle)
+    }
+}
+
+struct HolidayPlayback: Equatable {
+    private(set) var room: HolidayRoom?
+    private(set) var playing = false
+    enum Change: Equatable { case replace, resume, pause, unchanged }
+    mutating func update(_ next: HolidayRoom, active: Bool) -> Change {
+        guard active else {
+            defer { playing = false }
+            return playing ? .pause : .unchanged
+        }
+        defer { room = next; playing = true }
+        if room != next { return .replace }
+        return playing ? .unchanged : .resume
     }
 }

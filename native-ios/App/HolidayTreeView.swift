@@ -3,14 +3,15 @@ import SceneKit
 import UIKit
 
 private enum HolidayCategory: String, CaseIterable {
-    case trees, rooms, ornaments, lights, gifts
+    case trees, rooms, ornaments, lights, toppers, gifts
     var key: String { "holiday.category." + rawValue }
     var symbol: String {
         switch self {
-        case .trees: return "tree.fill"
+        case .trees: return "HolidayEvergreen"
         case .rooms: return "house.fill"
         case .ornaments: return "sparkles"
         case .lights: return "lightbulb.fill"
+        case .toppers: return "star.fill"
         case .gifts: return "gift.fill"
         }
     }
@@ -20,7 +21,21 @@ private struct HolidayGiftPreview: Identifiable {
     var id:Int
 }
 
+private struct HolidayGlassButton:ButtonStyle {
+    func makeBody(configuration:Configuration)->some View {
+        configuration.label.font(.headline).frame(width:44,height:44)
+            .background(.ultraThinMaterial,in:Circle()).scaleEffect(configuration.isPressed ? 0.92 : 1)
+    }
+}
+
 struct HolidayTreeView: View {
+    @State private var visible=false
+    @State private var panel=false
+    @State private var inspection:HolidayInspection?
+    @State private var revealing:Int?
+    private func reward(_ id:Int,newly:Bool,wrap:Int)->some View {
+        HolidayRewardView(id:id,active:scenePhase == .active,newlyOpened:newly,wrap:wrap,placed:state.displayed.contains(id)) { state.toggleDisplay(id) }
+    }
     @AppStorage(HolidayTreeState.storageKey) private var saved=Data()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -33,25 +48,32 @@ struct HolidayTreeView: View {
     @State private var reset=false
 
     var body: some View {
-        GeometryReader { geometry in
-            VStack(spacing:10) {
-                ZStack(alignment:.topLeading) {
-                    HolidaySceneView(state:state,reduceMotion:reduceMotion,active:scenePhase == .active,openGift:inspectGift)
-                        .frame(height:max(260,min(440,geometry.size.height*0.55)))
-                        .clipShape(RoundedRectangle(cornerRadius:24))
-                    VStack(alignment:.leading,spacing:5) {
-                        Text(LocalizedStringKey(state.room.key)).font(.headline)
-                        Label("\(state.ornaments.count)/\(HolidayTreeState.maximumOrnaments)",systemImage:"sparkles")
-                            .font(.caption.monospacedDigit())
-                    }
-                    .padding(12)
-                    .background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:16))
-                    .padding(12)
-                    .allowsHitTesting(false)
-                    VStack { HStack { Spacer(); Button { soundEnabled.toggle() } label: { Image(systemName:soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill").font(.headline).padding(12).background(.ultraThinMaterial,in:Circle()) }.buttonStyle(.plain).accessibilityLabel(Text("holiday.sound")) }; Spacer() }.padding(12)
-                }
-                Text("holiday.hint").font(.caption2).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+        ZStack {
+            HolidayMovie(room:state.room,active:visible && scenePhase == .active && !reduceMotion)
+                .ignoresSafeArea().allowsHitTesting(false)
+            if reduceMotion,let poster=HolidayAssets.image(state.room.rawValue,"jpg") {
+                GeometryReader { proxy in
+                    Image(uiImage:poster).resizable().scaledToFill()
+                        .frame(width:proxy.size.width,height:proxy.size.height).clipped()
+                }.ignoresSafeArea().allowsHitTesting(false)
+            }
+            HolidaySceneView(state:state,reduceMotion:reduceMotion,active:visible && scenePhase == .active,openGift:inspectGift,
+                             roomTap:{ fire in if soundEnabled { audio.accent(fire:fire) } },
+                             inspect:{ inspection=HolidayInspection(id:$0) })
+                .ignoresSafeArea()
+            VStack {
+                HStack {
+                    Button { soundEnabled.toggle() } label: {
+                        Image(systemName:soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    }.accessibilityLabel(Text("holiday.sound"))
+                    Spacer()
+                    Button { withAnimation(reduceMotion ? nil : .snappy) { panel.toggle() } } label: {
+                        Image(systemName:panel ? "xmark" : "slider.horizontal.3")
+                    }.accessibilityLabel(Text("holiday.custom"))
+                }.buttonStyle(HolidayGlassButton()).padding(.horizontal,16).padding(.top,6)
+                Spacer()
+                if panel {
+                    VStack(spacing:10) {
                 ScrollView(.horizontal,showsIndicators:false) {
                     HStack(spacing:8) {
                         ForEach(HolidayCategory.allCases,id:\.self) { item in
@@ -59,7 +81,10 @@ struct HolidayTreeView: View {
                                 category=item
                                 NativeHaptics.selection()
                             } label: {
-                                Label(LocalizedStringKey(item.key),systemImage:item.symbol)
+                                Label { Text(LocalizedStringKey(item.key)) } icon: {
+                                    if item == .trees { Image("HolidayEvergreen").renderingMode(.template) }
+                                    else { Image(systemName:item.symbol) }
+                                }
                                     .font(.subheadline.weight(.medium))
                                     .padding(.vertical,9).padding(.horizontal,12)
                                     .background(category == item ? Color.accentColor.opacity(0.26) : Color.primary.opacity(0.07),
@@ -71,6 +96,7 @@ struct HolidayTreeView: View {
                         }
                     }
                 }
+                .frame(height:42)
                 ScrollView {
                     VStack(alignment:.leading,spacing:10) {
                         controls
@@ -81,14 +107,19 @@ struct HolidayTreeView: View {
                     .frame(maxWidth:.infinity,alignment:.leading)
                     .padding(.bottom,10)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.hidden).frame(height:212)
             }
-            .padding(.horizontal,14)
-            .padding(.top,6)
+                    .padding(14).background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:26))
+                    .padding(.horizontal,10).padding(.bottom,8)
+                    .transition(.move(edge:.bottom).combined(with:.opacity))
+                }
+            }
         }
-        .background(Color.black.opacity(0.025))
-        .onAppear { state=HolidayTreeState.restored(from:saved); updateAudio() }
-        .onDisappear { audio.stop() }
+        .onAppear { state=HolidayTreeState.restored(from:saved); visible=true;updateAudio() }
+        .onDisappear { visible=false;audio.stop() }
+        .sheet(item:$inspection) { item in
+            reward(item.id,newly:false,wrap:0)
+        }
         .onChange(of:scenePhase) { _,_ in updateAudio() }
         .onChange(of:soundEnabled) { _,_ in updateAudio() }
         .onChange(of:state.room) { _,_ in updateAudio() }
@@ -99,7 +130,7 @@ struct HolidayTreeView: View {
         }
         .onChange(of:state) { _, newValue in saved=newValue.encoded() }
         .confirmationDialog("holiday.reset.confirm",isPresented:$reset,titleVisibility:.visible) {
-            Button("holiday.reset",role:.destructive) { state=HolidayTreeState() }
+            Button("holiday.reset",role:.destructive) { state.resetDesign() }
             Button("settings.cancel",role:.cancel) {}
         }
     }
@@ -110,7 +141,7 @@ struct HolidayTreeView: View {
             heading("holiday.category.trees", count:HolidayFir.allCases.count)
             optionsGrid {
                 ForEach(HolidayFir.allCases,id:\.self) { fir in
-                    option(fir.key,symbol:"tree.fill",tint:Color(uiColor:HolidaySceneFactory.firColor(fir)),selected:state.fir == fir) {
+                    option(fir.key,symbol:"HolidayEvergreen",tint:Color(uiColor:HolidaySceneFactory.firColor(fir)),selected:state.fir == fir) {
                         state.fir=fir
                     }
                 }
@@ -156,6 +187,7 @@ struct HolidayTreeView: View {
                     }
                 }
             }
+        case .toppers:
             heading("holiday.topper",count:HolidayTopper.allCases.count)
             optionsGrid {
                 ForEach(HolidayTopper.allCases,id:\.self) { item in
@@ -164,6 +196,18 @@ struct HolidayTreeView: View {
                 }
             }
         case .gifts:
+            if !state.collection.isEmpty {
+                heading("holiday.collection",count:state.collection.count)
+                ScrollView(.horizontal,showsIndicators:false) {
+                    LazyHStack {
+                        ForEach(state.collection,id:\.self) { id in
+                            Button { inspection=HolidayInspection(id:id) } label: {
+                                HolidayThumbnail(key:"prize"+String(id),symbol:"gift.fill").frame(width:72)
+                            }.accessibilityLabel(Text(LocalizedStringKey("holiday.family."+String(id/5))))
+                        }
+                    }
+                }.frame(height:72)
+            }
             heading("holiday.category.gifts",count:state.gifts.count)
             optionsGrid {
                 ForEach(HolidayGiftStyle.allCases,id:\.self) { item in
@@ -172,12 +216,28 @@ struct HolidayTreeView: View {
                     }.disabled(state.gifts.count >= HolidayTreeState.maximumGifts)
                 }
             }
+            heading("holiday.packages",count:HolidayTreeState.prizeCount)
+            ScrollView(.horizontal,showsIndicators:false) {
+                LazyHStack {
+                    ForEach(0..<HolidayTreeState.prizeCount,id:\.self) { i in
+                        Button {
+                            let styles=HolidayGiftStyle.allCases
+                            _=state.addGift(styles[i%styles.count],wrap:i)
+                        } label: {
+                            VStack {
+                                HolidayThumbnail(key:"wrap"+String(i),symbol:"gift.fill")
+                                Text(LocalizedStringKey("holiday.rarity."+String(HolidayTreeState.rarity(i)))).font(.caption2)
+                            }.frame(width:90)
+                        }.disabled(state.gifts.count>=HolidayTreeState.maximumGifts)
+                    }
+                }
+            }.frame(height:90)
             ForEach(Array(state.gifts.enumerated()),id:\.offset) { entry in
                 let i=entry.offset, gift=entry.element
                 HStack {
                     Label(LocalizedStringKey(gift.style.key),systemImage:gift.opened ? "sparkle" : "gift.fill")
                     Spacer()
-                    if !gift.opened {
+                    if !gift.opened || gift.prizeID != nil {
                         Button("holiday.inspect") { inspectGift(i) }.buttonStyle(.bordered)
                     }
                     Button(role:.destructive) { state.removeGift(at:i) } label: { Image(systemName:"trash") }
@@ -205,7 +265,7 @@ struct HolidayTreeView: View {
             NativeHaptics.selection()
         } label: {
             VStack(spacing:7) {
-                Image(systemName:symbol).font(.system(size:29,weight:.semibold))
+                HolidayThumbnail(key:key,symbol:symbol)
                     .foregroundStyle(tint.gradient)
                 Text(LocalizedStringKey(key))
                     .font(.caption.weight(.medium)).lineLimit(2)
@@ -225,6 +285,7 @@ struct HolidayTreeView: View {
 
     private func inspectGift(_ index:Int) {
         guard state.gifts.indices.contains(index) else { return }
+        revealing=nil
         giftPreview=HolidayGiftPreview(id:index)
         NativeHaptics.selection()
     }
@@ -232,11 +293,15 @@ struct HolidayTreeView: View {
     @ViewBuilder private func giftSheet(_ index:Int)->some View {
         if state.gifts.indices.contains(index) {
             let gift=state.gifts[index]
+            if gift.opened,let id=gift.prizeID { reward(id,newly:revealing==index,wrap:gift.wrapID ?? 0) } else {
             TimelineView(.periodic(from:.now,by:30)) { timeline in
                 VStack(spacing:14) {
+                    if !gift.opened { HolidayThumbnail(key:"wrap"+String(gift.wrapID ?? 0),symbol:"gift.fill");Text(LocalizedStringKey("holiday.rarity."+String(HolidayTreeState.rarity(gift.wrapID ?? 0)))) }
+                    if gift.opened {
                     Image(systemName:gift.opened ? gift.reward.symbol : "gift.fill")
                         .font(.system(size:68,weight:.semibold))
                         .foregroundStyle(Color(uiColor:gift.opened ? HolidaySceneFactory.ornamentColor(gift.reward) : HolidaySceneFactory.giftColor(gift.style)).gradient)
+                    }
                     Text(LocalizedStringKey(gift.opened ? gift.reward.key : gift.style.key)).font(.title2.bold())
                     if gift.opened {
                         Text("holiday.reward").foregroundStyle(.secondary)
@@ -245,7 +310,7 @@ struct HolidayTreeView: View {
                             .foregroundStyle(.secondary)
                         Text("holiday.locked.hint").font(.footnote).foregroundStyle(.secondary)
                         Button("holiday.open") {
-                            if state.openGift(at:index) != nil { NativeHaptics.selection() }
+                            if state.openGift(at:index) != nil { revealing=index;NativeHaptics.selection() }
                         }.buttonStyle(.borderedProminent).disabled(!gift.canOpen(at:timeline.date))
                     }
                 }.padding(24).frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -253,8 +318,9 @@ struct HolidayTreeView: View {
         }
     }
 
+    }
     private func updateAudio() {
-        if soundEnabled && scenePhase == .active { audio.play(room:state.room) }
+        if visible && soundEnabled && scenePhase == .active { audio.play(room:state.room) }
         else { audio.stop() }
     }
 }
@@ -265,14 +331,16 @@ private struct HolidaySceneView: UIViewRepresentable {
     var active: Bool
     var openGift:(Int)->Void
 
+    var roomTap:(Bool)->Void
+    var inspect:(Int)->Void
     func makeCoordinator()->Coordinator { Coordinator(openGift:openGift) }
 
     func makeUIView(context:Context)->SCNView {
         let view=SCNView()
-        view.antialiasingMode = .multisampling4X
-        view.preferredFramesPerSecond=30
+        view.antialiasingMode = .multisampling2X
+        view.preferredFramesPerSecond=60
         view.allowsCameraControl=false
-        view.backgroundColor = .black
+        view.backgroundColor = .clear;view.isOpaque=false
         view.rendersContinuously=false
         let pan=UIPanGestureRecognizer(target:context.coordinator,action:#selector(Coordinator.pan(_:)))
         view.addGestureRecognizer(pan)
@@ -285,14 +353,18 @@ private struct HolidaySceneView: UIViewRepresentable {
     func updateUIView(_ view:SCNView,context:Context) {
         let coordinator=context.coordinator
         coordinator.openGift=openGift
-        if coordinator.previous != state || coordinator.previousMotion != reduceMotion {
+        coordinator.roomTap=roomTap;coordinator.inspect=inspect
+        if let scene=view.scene {
+            if coordinator.previous != state || coordinator.previousMotion != reduceMotion {
+                HolidaySceneFactory.update(scene,state,previous:coordinator.previousMotion == reduceMotion ? coordinator.previous : nil,animate:!reduceMotion)
+            }
+        } else {
             let scene=HolidaySceneFactory.make(state,animate:!reduceMotion)
-            scene.rootNode.childNode(withName:"holiday.fir",recursively:false)?.eulerAngles.y=coordinator.rotation
             view.scene=scene
             view.pointOfView=scene.rootNode.childNode(withName:"holiday.camera",recursively:false)
-            coordinator.previous=state
-            coordinator.previousMotion=reduceMotion
         }
+        coordinator.previous=state;coordinator.previousMotion=reduceMotion
+        view.scene?.isPaused = !active
         view.isPlaying=active && !reduceMotion
     }
 
@@ -303,6 +375,8 @@ private struct HolidaySceneView: UIViewRepresentable {
 
     final class Coordinator:NSObject {
         weak var view: SCNView?
+        var roomTap:((Bool)->Void)?
+        var inspect:((Int)->Void)?
         var previous: HolidayTreeState?
         var previousMotion: Bool?
         var rotation: Float=0
@@ -326,6 +400,7 @@ private struct HolidaySceneView: UIViewRepresentable {
             for hit in hits.prefix(1) {
                 var node: SCNNode?=hit.node
                 while let current=node {
+                    if let name=current.name,name.hasPrefix("prize."),let id=Int(name.dropFirst(6)){inspect?(id);return}
                     if let name=current.name,name.hasPrefix("holiday.gift."),
                        let index=Int(name.dropFirst("holiday.gift.".count)) {
                         openGift(index)
@@ -350,6 +425,14 @@ private struct HolidaySceneView: UIViewRepresentable {
                     node=current.parent
                 }
             }
+            let p=gesture.location(in:view), size=view.bounds.size
+            let factor=max(size.width/1080,size.height/1920)
+            guard factor>0,let room=previous?.room else {return}
+            let x=(p.x-size.width/2)/factor+540,y=(p.y-size.height/2)/factor+960
+            let mirrored=[HolidayRoom.classic,.scandinavian,.library,.observatory].contains(room)
+            let u=mirrored ? 1080-x : x
+            if u<328 && (1090...1380).contains(y) {roomTap?(true);NativeHaptics.selection()}
+            else if u>620 && (465...1030).contains(y) {roomTap?(false);NativeHaptics.selection()}
         }
     }
 }
