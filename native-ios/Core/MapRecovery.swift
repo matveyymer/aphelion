@@ -47,3 +47,12 @@ struct MapTextureRetry {
         failures.removeValue(forKey:key)
     }
 }
+
+enum MapResidency {
+    static func victim(_ keys:[String],protectedID:String)->String? {
+        keys.first { !$0.hasPrefix(protectedID+":") } ?? keys.first
+    }
+    static func canAnimate(visible:Bool,active:Bool,paused:Bool=false)->Bool {
+        visible && active && !paused
+    }
+}

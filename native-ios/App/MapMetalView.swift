@@ -12,6 +12,7 @@ struct MapSurface {
     let input: SurfaceInput
     let color: SIMD3<Float>
     var nebulaView:NebulaMapProjection?=nil
+    var miniature:Float=0
 }
 struct MapMetalView: UIViewRepresentable {
     let frame: MapRenderFrame
@@ -19,6 +20,7 @@ struct MapMetalView: UIViewRepresentable {
     let textureLimit:Int
     let hdrEnabled:Bool
     let presentationMeter: MapFrameMeter?
+    var selectedID=""
     var transparent=false
     var drawTransparentMapGuides=false
     var animate=true
@@ -50,25 +52,28 @@ struct MapMetalView: UIViewRepresentable {
         context.coordinator.drawTransparentMapGuides=drawTransparentMapGuides
         context.coordinator.configure(view)
         view.delegate = context.coordinator
+        context.coordinator.selectedID=selectedID
         context.coordinator.frame=frame
         context.coordinator.textureLimit=textureLimit
         context.coordinator.setPresentationMeter(presentationMeter)
-        view.enableSetNeedsDisplay = !animate;view.isPaused = !animate
+        view.enableSetNeedsDisplay = false;view.isPaused = !animate
         return view
     }
     func updateUIView(_ view: MTKView,context: Context) {
         if view.preferredFramesPerSecond != fps {view.preferredFramesPerSecond=fps}
+        context.coordinator.selectedID=selectedID
         context.coordinator.frame=frame
         context.coordinator.textureLimit=textureLimit
         context.coordinator.setPresentationMeter(presentationMeter)
-        view.enableSetNeedsDisplay = !animate;view.isPaused = !animate
-        if !animate {view.setNeedsDisplay()}
+        view.enableSetNeedsDisplay = false;view.isPaused = !animate
+        if !animate {context.coordinator.releaseCloudTargets()}
     }
     static func dismantleUIView(_ view: MTKView,coordinator: Renderer) {
         view.isPaused = true;view.delegate = nil
         coordinator.setPresentationMeter(nil)
     }
     @MainActor final class Renderer: NSObject, MTKViewDelegate {
+        var selectedID=""
         var frame:MapRenderFrame?
         var textureLimit=2048
         var transparent=false
@@ -78,6 +83,7 @@ struct MapMetalView: UIViewRepresentable {
         private var pipeline: MTLRenderPipelineState?
         private var nebulaPipeline: MTLRenderPipelineState?
         private var cloudCompositePipeline: MTLRenderPipelineState?
+        func releaseCloudTargets() {cloudTextures.removeAll()}
         private var cloudTextures: [String:MTLTexture] = [:]
         private var stellarGlarePipeline: MTLRenderPipelineState?
         private struct StellarGlareUniforms {
@@ -110,7 +116,6 @@ struct MapMetalView: UIViewRepresentable {
         private var frameProbe=GPUFrameProbe()
         private let quality=AdaptiveMetalQuality()
         private let flightLimit=DispatchSemaphore(value:2)
-        private var pendingRedraw=false
         private var presentationMeter: MapFrameMeter?
         private var presentationToken: UInt64 = 0
 
@@ -202,7 +207,7 @@ struct MapMetalView: UIViewRepresentable {
         private func texture(_ id:String,width requested:Int)->MTLTexture? {
             let key="\(id):\(requested)"
             if let t=coarseCache[id],requested==SurfaceTextureLOD.coarseWidth {return t}
-            if let t=cache[key] {order.removeAll{$0==key};order.append(key);return t}
+            if let t=cache[key] {if order.last != key {order.removeAll{$0==key};order.append(key)};return t}
             let now=ProcessInfo.processInfo.systemUptime
             guard !missing.contains(key),!pending.contains(id),textureRetry.permits(key,at:now),let device else {return nil}
             guard let url=TextureStore.url(id:id) else {missing.insert(key);return nil}
@@ -225,14 +230,16 @@ struct MapMetalView: UIViewRepresentable {
                     self.order.append(key)
                     self.cacheBytes+=bytes
                 }
-                if self.canvas?.isPaused==true {self.canvas?.setNeedsDisplay()}
+
             }
             return nil
         }
 
         private func trimRegularCache(adding bytes:Int) {
             while !order.isEmpty && (cacheBytes+bytes+icyBytes>cacheBudget || order.count>=12) {
-                if let old=cache.removeValue(forKey:order.removeFirst()) {cacheBytes-=old.width*old.height*4*4/3}
+                guard let victim=MapResidency.victim(order,protectedID:selectedID) else{break}
+                order.removeAll{$0==victim}
+                if let old=cache.removeValue(forKey:victim) {cacheBytes-=old.width*old.height*4*4/3}
             }
         }
 
@@ -270,7 +277,7 @@ struct MapMetalView: UIViewRepresentable {
                     }
                     self.textureRetry.succeeded(retryKey)
                     self.storeIcyPair(id:id,nativeWidth:nativeWidth,width:requested,pair:pair)
-                    if self.canvas?.isPaused==true {self.canvas?.setNeedsDisplay()}
+
                 }
             }
             return resident?.pair ?? base
@@ -362,21 +369,21 @@ struct MapMetalView: UIViewRepresentable {
 
         func mtkView(_ view: MTKView,drawableSizeWillChange size: CGSize) {}
         func draw(in view: MTKView) {
-            guard view.window != nil,let frame else { return }
+            guard !view.isPaused,view.window != nil,let frame else { return }
             // Match the GPU's throughput instead of blocking gestures on a
             // growing queue of drawables. The latest map frame supersedes a
             // dropped submission; its physics date is not advanced here.
             guard flightLimit.wait(timeout:.now()) == .success else {
-                if view.isPaused {pendingRedraw=true}
                 return
             }
+            let now=ProcessInfo.processInfo.systemUptime
             var submitted=false
             defer {if !submitted {flightLimit.signal()}}
             let size=frame.projection.size
             let closeClouds=frame.surfaces.filter{closeCloud($0,size:size)}
             // Command buffers retain textures until completion. Drop obsolete
             // cloud targets from the cache so ordinary body atlases can recover.
-            if !cloudTextures.isEmpty {
+            if !cloudTextures.isEmpty && (cloudTextures.count != closeClouds.count || closeClouds.contains(where:{cloudTextures[$0.id] == nil})) {
                 let activeIDs=Set(closeClouds.map(\.id))
                 cloudTextures=cloudTextures.filter {activeIDs.contains($0.key)}
             }
@@ -392,7 +399,6 @@ struct MapMetalView: UIViewRepresentable {
             let idle=flightLimit.wait(timeout:.now()) == .success
             if idle {flightLimit.signal()}
             guard let renderScale=quality.prepare(view,adaptive:adaptive,canResize:idle) else {
-                if view.isPaused {pendingRedraw=true}
                 return
             }
             if frame.accretion != nil,!triedAccretion,let device {
@@ -408,7 +414,6 @@ struct MapMetalView: UIViewRepresentable {
             let usesEDR=view.colorPixelFormat == .rgba16Float
             let screenHeadroom=view.window?.windowScene?.screen.currentEDRHeadroom ?? 1
             var headroom=MapEDR.usableHeadroom(Double(screenHeadroom))
-            let now=ProcessInfo.processInfo.systemUptime
             // A cloud's own texture is reused in order on the same Metal
             // command queue. It is cleared each frame, so no cloud pixels
             // survive when the next frame focuses on another object.
@@ -431,6 +436,11 @@ struct MapMetalView: UIViewRepresentable {
             func screen(_ v: Vector) -> SIMD3<Float> {
                 let p=frame.projection.viewCoordinates(v)
                 return SIMD3(Float(p.x),Float(p.y),Float(p.z))
+            }
+            // Queue the selected atlas before background requests without changing painter order.
+            if let focus=frame.surfaces.first(where:{$0.id==selectedID}),focus.input.usesAtlas,
+               coarseCache[selectedID]==nil,TextureStore.pairedAtlasWidths[selectedID]==nil {
+                _=texture(selectedID,width:SurfaceTextureLOD.coarseWidth)
             }
             for s in frame.surfaces {
                 if let cloud=cloudLayers[s.id],let composite=cloudCompositePipeline {
@@ -475,7 +485,7 @@ struct MapMetalView: UIViewRepresentable {
                 guard x1>x0,y1>y0 else { continue }
                 let nativeWidth=TextureStore.pairedAtlasWidths[s.id]
                 // Atlas selection must not drop a tier when GPU timings fluctuate.
-                let atlasRadius=s.radius*view.contentScaleFactor
+                let atlasRadius=s.miniature > 0 && s.radius <= 10 ? CGFloat(12) : s.radius*view.contentScaleFactor
                 let paired=nativeWidth.flatMap { s.input.usesAtlas ? icyTexture(s.id,radius:atlasRadius,nativeWidth:$0,now:now):nil }
                 let tx = nativeWidth != nil ? paired?.albedo : (s.input.usesAtlas ? texture(s.id,radius:atlasRadius):nil)
                 let hasEarthAtlas = s.id == "earth" && tx != nil
@@ -499,7 +509,7 @@ struct MapMetalView: UIViewRepresentable {
                     extraLight0:geometry.extraLight0,extraTint0:geometry.extraTint0,
                     extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
                     planetshine:geometry.planetshine,
-                    display:SIMD4(MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io"),0,0,s.input.nebulaStyle),
+                    display:SIMD4(max(s.miniature*0.48,MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io")),s.id=="earth" ? 1 : (s.id=="jupiter" ? 2:0),0,s.input.nebulaStyle),
                     signature:s.input.signature)
                 if isNebula {
                     // These occluder slots are unused for cloud volumes. Keep
@@ -551,14 +561,7 @@ struct MapMetalView: UIViewRepresentable {
             command.present(drawable)
             quality.track(command,scale:renderScale,fps:view.preferredFramesPerSecond,adaptive:adaptive)
             let semaphore=flightLimit
-            command.addCompletedHandler { [weak self] _ in
-                semaphore.signal()
-                DispatchQueue.main.async {
-                    guard let self,self.pendingRedraw else{return}
-                    self.pendingRedraw=false
-                    if self.canvas?.isPaused==true {self.canvas?.setNeedsDisplay()}
-                }
-            }
+            command.addCompletedHandler { _ in semaphore.signal() }
             frameProbe.sample(command,tag:"map",start:now)
             submitted=true
             command.commit()

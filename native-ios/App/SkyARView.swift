@@ -340,8 +340,8 @@ private actor SkyAREphemeris {
         }
         .onChange(of:phase) { _,state in
             if state == .active {camera.runIfReady()}
+            else {camera.stop()}
             if state == .background {
-                camera.stop()
                 classifier.reset()
                 alignment=nil
                 alignTarget=nil

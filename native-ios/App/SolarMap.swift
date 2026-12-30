@@ -15,6 +15,7 @@ struct SolarMap: View {
     @AppStorage(WallpaperStore.revisionKey) private var wallpaperRevision=""
     @AppStorage(WallpaperStore.mapKey) private var wallpaperMap=false
     private var customMapBackground:Bool { wallpaperEnabled && wallpaperMap && !wallpaperRevision.isEmpty }
+    @AppStorage(MapMarkerStyle.strictKey) private var strictScale=false
     @AppStorage("graphics.labels") private var showLabels=true
     @AppStorage(MapOrbitCamera.preferenceKey) private var perspectiveMap=false
     @AppStorage(FirstLaunchPreferences.frameRateKey) private var mapFPS=30
@@ -150,9 +151,9 @@ struct SolarMap: View {
                     else { Color.black }
                     MapMetalView(frame:scene,fps:mapFPS,textureLimit:textureLimit,hdrEnabled:mapHDR && !customMapBackground,
                                  presentationMeter:showFrameMeter && mapVisible && scenePhase == .active && !hideUI ? frameMeter:nil,
-                                 transparent:customMapBackground,drawTransparentMapGuides:customMapBackground,
-                                 animate:mapVisible && scenePhase == .active)
-                        .id("\(mapHDR)-\(customMapBackground)-\(camera.renderGeneration)")
+                                 selectedID:selectedID,transparent:customMapBackground,drawTransparentMapGuides:customMapBackground,
+                                 animate:MapResidency.canAnimate(visible:mapVisible,active:scenePhase == .active))
+                        .id("\(mapHDR)-\(customMapBackground)")
                         .allowsHitTesting(false)
                     MapGestureSurface(
                         begin:{camera.beginManualInteraction()},
@@ -225,7 +226,7 @@ struct SolarMap: View {
             // A volumetric nebula may still intersect the camera if its centre
             // is clipped. Render it with normalized camera rays in that case.
             guard let apparentScale=projection.localScale(at:p) ?? (nebulaView != nil ? projection.scale:nil) else{return nil}
-            if b.category != "craft", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
+            if b.category != "craft", b.category != "planet", b.category != "dwarf", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
                norm(p-h)*apparentScale < 12 {return nil}
             let projectedPoint=projection.point(p)
             guard nebulaView != nil || (projectedPoint.x.isFinite && projectedPoint.y.isFinite) else{return nil}
@@ -260,7 +261,8 @@ struct SolarMap: View {
                 : b.id == "saturn" ? 2.2 : b.pulsarPeriod != nil ? 7 : shape*(1+max(atmosphereHalo,proceduralHalo))
             let stellarExtent=(b.id=="sun" || b.category=="star") && b.pulsarPeriod==nil
                 ? StellarGlareStyle.extent(radius:radius,shortEdge:min(size.x,size.y),spread:tuning.value(.glowSize)) : 0
-            let extent=max(radius*(nebula == nil ? extentFactor:1.18),stellarExtent)
+            let margin=MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:priority) && !strictScale ? 18.0 : 0.0
+            let extent=max(margin,radius*(nebula == nil ? extentFactor:1.18),stellarExtent)
             guard radius.isFinite,at.x.isFinite,at.y.isFinite,
                   nebulaView != nil || (at.x+extent>=0 && at.y+extent>=0 &&
                   at.x-extent<=size.x && at.y-extent<=size.y) else {return nil}
@@ -362,7 +364,17 @@ struct SolarMap: View {
             let resolvedPlanetLike=["planet","dwarf","exo","moon","comet","asteroid"].contains(b.category)
                 && b.id != "sun"
             let dotMix=resolvedPlanetLike ? MapBodyPresentation.dotOpacity(projectedRadius:angularRadius) : 0
-            if b.mode=="nearby",dot {
+            let modelBody=MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:focused)
+            let visual=modelBody ? MapMarkerStyle.modelRadius(category:b.category,id:b.id,physical:angularRadius,
+                visibility:item.guideOpacity,strict:strictScale) : Double(item.radius)
+            if modelBody {
+                if visual>=0.15 {
+                    let lift=strictScale ? 0 : max(0,min(1,1-angularRadius/12))*(0.65+0.35*min(1,tuning.value(.planetGuide)))
+                    surfaces.append(MapSurface(id:b.id,point:item.point,radius:CGFloat(min(1e8,visual)),depth:item.depth,
+                        input:model.mapSurface(for:b,day:sample.day,positions:positions,detail:angularRadius>=8),
+                        color:color,miniature:Float(lift)))
+                }
+            } else if b.mode=="nearby",dot {
                 priorityMarkers.append(.skyDot(item.point,SIMD4(color,guideOpacity),Float(item.radius)))
             } else if b.category=="star",b.pulsarPeriod==nil,angularRadius<0.9 {
                 // Subpixel stars do not need a separate surface/glare draw.
@@ -398,9 +410,9 @@ struct SolarMap: View {
                     markers.append(.dot(item.point,SIMD4(color,Float(dotMix)*guideOpacity),1.65))
                 }
             }
-            let guide=min(1,MapMarkerStyle.planetGuideOpacity(category:b.category,id:b.id,radius:Double(item.radius))
+            let guide=strictScale ? 0 : min(1,MapMarkerStyle.planetGuideOpacity(category:b.category,id:b.id,radius:Double(item.radius))
                             * tuning.value(.planetGuide))*item.guideOpacity
-            if guide>0 {
+            if guide>0 && !modelBody {
                 let tint=color*0.55+SIMD3<Float>(repeating:0.45)
                 // A UI-only light under the planet, not an atmospheric or ring model.
                 priorityMarkers.append(.glow(item.point,max(3,item.radius),
@@ -415,14 +427,14 @@ struct SolarMap: View {
             let catalogLabel=b.mode=="nearby" && !focused
             if catalogLabel && (guideOpacity<0.26 || catalogCaptions>=14) {continue}
             guard showLabels,guideOpacity>0,tuning.value(.labelOpacity)>0,b.category != "meteor",
-                  let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:guide>0.3 ? max(4.2,Double(item.radius)):Double(item.radius),
+                  let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:visual,
                                                          viewportHeight:projection.size.y,
                                                          priority:b.id==selectedID) else {continue}
             let rank=b.id==selectedID ? 0:(b.id==focusID || b.id=="sun") ? 1:(b.category=="planet" || b.category=="dwarf") ? 2:(catalogLabel ? 4:3)
             if catalogLabel {catalogCaptions+=1}
             let title=b.mode=="nearby" ? b.name:localization.localizedString(forKey:b.name,value:b.name,table:nil)
             captions.append(MapOverlayCaption(text:title,point:CGPoint(x:item.point.x,y:CGFloat(y)),
-                                               rank:rank,radius:item.radius,opacity:guideOpacity,
+                                               rank:rank,radius:CGFloat(visual),opacity:guideOpacity,
                                                bodyY:catalogLabel ? nil:item.point.y))
         }
         let mission=showOrbits ? model.missionPath(for:selectedID,in:sample):[]

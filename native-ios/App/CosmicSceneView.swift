@@ -33,6 +33,8 @@ enum CosmicKind: Hashable {
     }
 }
 struct CosmicSceneView: View {
+    @Environment(\.scenePhase) private var phase
+    @State private var visible=false
     let kind:CosmicKind
     @Binding var showInfo:Bool
     @State private var time=0.0
@@ -58,7 +60,7 @@ struct CosmicSceneView: View {
 
     var body:some View {
         ZStack {
-                CosmicMetalView(kind:kind,time:$time,detail:$detail,paused:paused,speed:speed,reset:reset,scrub:scrub,
+                CosmicMetalView(kind:kind,time:$time,detail:$detail,paused:paused || !visible || phase != .active,speed:speed,reset:reset,scrub:scrub,
                                 yaw:yaw,pitch:pitch,zoom:zoom,fps:graphicsFPS,
                                 allowBangIntro:!reduceMotion && !dimFlashingLights)
                     .id(kind)
@@ -111,7 +113,8 @@ struct CosmicSceneView: View {
                 }
             }
         }
-        .onAppear { honorReduceMotion() }
+        .onAppear { visible=true;honorReduceMotion() }
+        .onDisappear { visible=false }
         .onChange(of:reduceMotion) { _,_ in honorReduceMotion() }
         .sheet(isPresented:$showInfo){
             NavigationStack {

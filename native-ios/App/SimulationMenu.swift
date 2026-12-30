@@ -99,6 +99,8 @@ struct SimulationControls<Extra:View>:View {
 }
 
 struct KerrParametersView: View {
+    @Environment(\.scenePhase) private var phase
+    @State private var visible=false
     @Binding var showInfo:Bool
     @Binding var showParameters:Bool
     @AppStorage(MapFrameMeter.settingKey) private var showFrameMeter=false
@@ -144,7 +146,7 @@ struct KerrParametersView: View {
 
     var body: some View {
         ZStack {
-                BlackHoleMetalView(spin:spin,kerr:kerr,yaw:yaw,pitch:pitch,distance:distance,paused:paused,speed:speed,
+                BlackHoleMetalView(spin:spin,kerr:kerr,yaw:yaw,pitch:pitch,distance:distance,paused:paused || !visible || phase != .active,speed:speed,
                                    meter:showFrameMeter ? meter : nil).id(revision)
                 MapGestureSurface(pan:orbit,pinch:{_,_,factor,_ in
                     zoom(by:Double(factor))
@@ -157,6 +159,8 @@ struct KerrParametersView: View {
             }
             .padding(.bottom,6)
         }
+        .onAppear { visible=true }
+        .onDisappear { visible=false }
         .sheet(isPresented:$showParameters) {
             parameterSheet
                 .presentationDetents([.medium,.large])

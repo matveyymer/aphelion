@@ -1410,3 +1410,4 @@
 "holiday.family.7" = "Satellite";
 "holiday.family.8" = "Elf";
 "holiday.family.9" = "Snowman";
+"graphics.strictPlanetScale" = "True planet scale";

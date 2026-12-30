@@ -79,6 +79,7 @@ private struct GraphicsSettings:View {
     @AppStorage("graphics.orbits") private var orbits=true
     @AppStorage(MapGuideVisibility.preferenceKey) private var orbitBrightness=MapGuideVisibility.defaultBrightness
     @AppStorage("graphics.belts") private var belts=true
+    @AppStorage(MapMarkerStyle.strictKey) private var strictScale=false
     @AppStorage("graphics.labels") private var labels=true
     @AppStorage(MapVisualTuning.key) private var mapTuning=Data()
     @AppStorage(MapEDR.preferenceKey) private var mapHDR=false
@@ -138,7 +139,7 @@ private struct GraphicsSettings:View {
     }
 
     private func resetGraphics() {
-        fps=30;textureLimit=2048;orbits=true;belts=true;labels=true
+        strictScale=false;fps=30;textureLimit=2048;orbits=true;belts=true;labels=true
         orbitBrightness=MapGuideVisibility.defaultBrightness
         mapTuning=Data()
         mapHDR=false
@@ -151,6 +152,7 @@ private struct MapGraphicsSettings: View {
     @AppStorage("graphics.orbits") private var orbits=true
     @AppStorage(MapGuideVisibility.preferenceKey) private var orbitBrightness=MapGuideVisibility.defaultBrightness
     @AppStorage("graphics.belts") private var belts=true
+    @AppStorage(MapMarkerStyle.strictKey) private var strictScale=false
     @AppStorage("graphics.labels") private var labels=true
     @AppStorage(MapVisualTuning.key) private var mapTuning=Data()
 
@@ -188,7 +190,8 @@ private struct MapGraphicsSettings: View {
                         mapSlider(.telescopeLight)
                         mapSlider(.meteorLight)
                         mapSlider(.markerSize)
-                        mapSlider(.planetGuide)
+                        Toggle("graphics.strictPlanetScale",isOn:$strictScale)
+                        mapSlider(.planetGuide).disabled(strictScale)
                         mapSlider(.distanceFade)
                     }
                 case .labels:

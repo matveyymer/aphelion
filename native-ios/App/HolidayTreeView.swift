@@ -50,7 +50,7 @@ struct HolidayTreeView: View {
 
     var body: some View {
         ZStack {
-            HolidayMovie(room:state.room,active:visible && scenePhase == .active && !reduceMotion)
+            HolidayMovie(room:state.room,active:visible && scenePhase == .active && !wallDetail && inspection == nil && !reduceMotion)
                 .ignoresSafeArea().allowsHitTesting(false)
             if reduceMotion,let poster=HolidayAssets.image(state.room.rawValue,"jpg") {
                 GeometryReader { proxy in
@@ -60,7 +60,7 @@ struct HolidayTreeView: View {
             }
             HolidayWall(room:state.room,active:visible && scenePhase == .active)
                 .ignoresSafeArea().allowsHitTesting(false)
-            HolidaySceneView(state:state,reduceMotion:reduceMotion,active:visible && scenePhase == .active,openGift:inspectGift,
+            HolidaySceneView(state:state,reduceMotion:reduceMotion,active:visible && scenePhase == .active && !wallDetail && inspection == nil,openGift:inspectGift,
                              wallTap:{ wallDetail=true },
                              roomTap:{ fire in if soundEnabled { audio.accent(fire:fire) } },
                              inspect:{ inspection=HolidayInspection(id:$0) })

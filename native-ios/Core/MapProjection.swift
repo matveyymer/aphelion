@@ -245,6 +245,31 @@ struct MapCameraViewport {
 }
 
 enum MapMarkerStyle {
+    static let strictKey="graphics.strictPlanetScale"
+    static func hasModel(category:String,id:String,focused:Bool)->Bool {
+        id=="sun" || category=="planet" || category=="dwarf" ||
+        (focused && (category=="exo" || category=="moon" || category=="asteroid")) ||
+        ["moon","io","europa","ganymede","callisto","titan","triton"].contains(id)
+    }
+
+    // Presentation in points only. Blend the lower bound into the physical
+    // projection with matching first derivatives at either end.
+    static func modelRadius(category:String,id:String,physical:Double,visibility:Double,strict:Bool)->Double {
+        guard physical.isFinite,physical>=0 else{return 0}
+        if strict {return physical}
+        let minimum:Double
+        switch id {
+        case "sun": minimum=8
+        case "jupiter": minimum=9
+        case "saturn": minimum=7
+        default: minimum=category=="planet" ? 6 : 4
+        }
+        let r=minimum*max(0,min(1,visibility))
+        if r==0 || physical>=1.5*r {return physical}
+        let t=max(0,physical/r-0.5)
+        return r*(1+0.5*t*t)
+    }
+
     /// UI-only guide for tiny projected planets. The real radius, hit target
     /// position and ephemerides are unchanged.
     static func planetGuideOpacity(category:String,id:String,radius:Double)->Double {

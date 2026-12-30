@@ -925,6 +925,17 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
             surfaceNormal=normalize(mix(measured,surfaceNormal,fill));
         }
     }
+    // The map may briefly have no atlas while the decoder is busy.
+    if(mapMode && !hasAtlas && u.display.y>0.5f) {
+        if(u.display.y<1.5f) {
+            float land=smoothstep(0.05f,0.19f,sin(fixedPos.x*6.0f+fixedPos.z*3.0f)*cos(fixedPos.y*8.0f));
+            albedo=mix(float3(.07f,.28f,.62f),float3(.34f,.49f,.29f),land);
+            albedo=mix(albedo,float3(.92f),smoothstep(.82f,.98f,abs(fixedPos.z)));
+        } else {
+            float belt=sin(latitude*29.0f+0.2f*sin(fixedPos.x*7.0f));
+            albedo=mix(float3(.64f,.39f,.25f),float3(.96f,.84f,.68f),.5f+.45f*belt);
+        }
+    }
     float skyWidth=u.shape.w;
     // Pixel anti-aliasing is bounded and affects only the geometric boundary.
     // It is not night-side light and never replaces a real atmosphere profile.

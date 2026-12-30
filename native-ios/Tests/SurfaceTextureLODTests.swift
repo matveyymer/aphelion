@@ -2,6 +2,36 @@ import XCTest
 @testable import AphelionPhysics
 
 final class SurfaceTextureLODTests: XCTestCase {
+    func testOverviewRestoresModelsAfterTravel() {
+        for id in ["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune","pluto"] {
+            let type=id=="pluto" ? "dwarf":"planet"
+            XCTAssertTrue(MapMarkerStyle.hasModel(category:type,id:id,focused:false))
+            let samples=[0.001,100,1200,100,0.001].map {
+                MapMarkerStyle.modelRadius(category:type,id:id,physical:$0,visibility:1,strict:false)
+            }
+            XCTAssertEqual(samples.first,samples.last)
+            XCTAssertGreaterThanOrEqual(samples[0],4)
+            XCTAssertEqual(samples[2],1200)
+            XCTAssertEqual(MapMarkerStyle.modelRadius(category:type,id:id,physical:0.001,visibility:1,strict:true),0.001)
+        }
+        XCTAssertFalse(MapMarkerStyle.hasModel(category:"nebula",id:"m42",focused:true))
+        XCTAssertTrue(MapMarkerStyle.hasModel(category:"star",id:"sun",focused:true))
+        var previous=6.0
+        for i in 0...1200 {
+            let value=MapMarkerStyle.modelRadius(category:"planet",id:"earth",physical:Double(i)/100,visibility:1,strict:false)
+            XCTAssertGreaterThanOrEqual(value,previous-1e-9)
+            XCTAssertLessThanOrEqual(value-previous,0.010001)
+            previous=value
+        }
+    }
+
+    func testCacheAndTabReturn() {
+        XCTAssertEqual(MapResidency.victim(["earth:2048","venus:512"],protectedID:"earth"),"venus:512")
+        XCTAssertNil(MapResidency.victim([],protectedID:"earth"))
+        XCTAssertEqual([true,false,true].map {MapResidency.canAnimate(visible:$0,active:true)},[true,false,true])
+        XCTAssertFalse(MapResidency.canAnimate(visible:true,active:false))
+    }
+
     func testCloseBodyUsesNativeFrameInEitherOrientation() {
         XCTAssertFalse(SurfaceTextureLOD.needsNativeFrame(radius:20,shortEdge:390))
         XCTAssertTrue(SurfaceTextureLOD.needsNativeFrame(radius:50,shortEdge:390))

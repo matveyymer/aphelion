@@ -22,11 +22,14 @@ struct BlackHoleMetalView: UIViewRepresentable {
         v.autoResizeDrawable = true
         context.coordinator.configure(v)
         context.coordinator.input = self
+        v.enableSetNeedsDisplay=paused;v.isPaused=paused
         v.delegate = context.coordinator
         return v
     }
     func updateUIView(_ v: MTKView,context: Context) {
         context.coordinator.input = self
+        v.enableSetNeedsDisplay=paused;v.isPaused=paused
+        if paused {v.setNeedsDisplay()}
         // Cached geometry makes idle frames cheap, so honour the 60 FPS setting here too.
         v.preferredFramesPerSecond = UserDefaults.standard.integer(forKey:"graphics.fps") >= 60 ? 60 : 30
     }
