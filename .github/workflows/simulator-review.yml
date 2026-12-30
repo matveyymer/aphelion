@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   review:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +17,9 @@ jobs:
       - name: Prepare simulator
         run: |
           mkdir captures
+          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
           brew install xcodegen
           xcrun simctl list devices available
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if "iOS" in k for d in v if d["name"].startswith("iPhone")))')
