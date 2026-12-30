@@ -9,7 +9,7 @@ permissions:
 jobs:
   review:
     runs-on: macos-15-intel
-    timeout-minutes: 38
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +40,32 @@ jobs:
             bash native-ios/prepare-icon.sh
             python3 - <<'PY'
           from pathlib import Path
+          # Both revisions need the same simulator-only compatibility adjustments.
+          # No source changes are pushed, and actual presentation timing is unavailable
+          # on this simulator SDK; do not substitute fake FPS measurements.
+          import re
+          def replace(path, old, new):
+              p=Path(path)
+              source=p.read_text()
+              assert source.count(old)==1, (path,old)
+              p.write_text(source.replace(old,new,1))
+          replace("native-ios/Core/Belts.swift",
+                  "static let population: (seeds:[Seed],oort:[Vector]) = {",
+                  "static let population: (seeds:[Seed],oort:[Vector]) = { () -> (seeds:[Seed],oort:[Vector]) in")
+          replace("native-ios/Core/Belts.swift",
+                  "let r = cbrt(rng.next()*(r2*r2*r2-r1*r1*r1)+r1*r1*r1)",
+                  "let lo: Double = r1*r1*r1\\n            let hi: Double = r2*r2*r2\\n            let r: Double = cbrt(rng.next()*(hi-lo)+lo)".replace("\\n","\n"))
+          replace("native-ios/Core/Belts.swift",
+                  "for (count,a1,a2,zs) in [(1600,2.1,3.3,0.1),(1500,42.0,48.0,0.09),(500,39.0,39.9,0.22),(450,48.0,100.0,0.3)] {",
+                  "let bands: [(Int,Double,Double,Double)] = [(1600,2.1,3.3,0.1),(1500,42.0,48.0,0.09),(500,39.0,39.9,0.22),(450,48.0,100.0,0.3)]\\n        for (count,a1,a2,zs) in bands {".replace("\\n","\n"))
+          replace("native-ios/Core/MapCameraFlight.swift",
+                  "duration=min(1.74,max(0.72,0.78+0.16*abs(a-b)/log(10.0)+0.24*screenExtent))",
+                  "let logDistance: Double = abs(a-b)/log(10.0)\\n            let zoomCost: Double = 0.16*logDistance\\n            let screenCost: Double = 0.24*screenExtent\\n            duration=min(1.74,max(0.72,0.78+zoomCost+screenCost))".replace("\\n","\n"))
+          for path in ["native-ios/App/BlackHoleMetalView.swift","native-ios/App/MapMetalView.swift"]:
+              p=Path(path)
+              source,n=re.subn(r"(?m)^            if let meter = (?:activeMeter|presentationMeter) \{\n                let token = (?:meterSession|presentationToken)\n                drawable\.addPresentedHandler \{[^\n]*\n[^\n]*\n                \}\n            \}\n", "", p.read_text())
+              assert n==1,path
+              p.write_text(source)
           p=Path("native-ios/App/AphelionApp.swift")
           key="        .task(id:scenePhase) {"
           source=p.read_text()
