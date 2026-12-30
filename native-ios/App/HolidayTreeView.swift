@@ -320,7 +320,7 @@ private struct HolidaySceneView: UIViewRepresentable {
             }
         }
 
-        @objc func tap(_ gesture:UITapGestureRecognizer) {
+        @MainActor @objc func tap(_ gesture:UITapGestureRecognizer) {
             guard let view=view else { return }
             let hits=view.hitTest(gesture.location(in:view),options:nil)
             for hit in hits.prefix(1) {
