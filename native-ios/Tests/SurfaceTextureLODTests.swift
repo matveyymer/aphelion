@@ -2,6 +2,13 @@ import XCTest
 @testable import AphelionPhysics
 
 final class SurfaceTextureLODTests: XCTestCase {
+    func testCloseBodyUsesNativeFrameInEitherOrientation() {
+        XCTAssertFalse(SurfaceTextureLOD.needsNativeFrame(radius:20,shortEdge:390))
+        XCTAssertTrue(SurfaceTextureLOD.needsNativeFrame(radius:50,shortEdge:390))
+        XCTAssertTrue(SurfaceTextureLOD.needsNativeFrame(radius:1200,shortEdge:768))
+        XCTAssertFalse(SurfaceTextureLOD.needsNativeFrame(radius:1200,shortEdge:0))
+    }
+
     func testMapKeepsBestLowerAtlasTierIfUpgradeFails() {
         XCTAssertEqual(SurfaceTextureLOD.fallbackWidths(below:4096),[2048,1024,512,128])
         XCTAssertEqual(SurfaceTextureLOD.fallbackWidths(below:1024),[512,128])

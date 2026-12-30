@@ -31,6 +31,7 @@ private struct HolidayGlassButton:ButtonStyle {
 struct HolidayTreeView: View {
     @State private var visible=false
     @State private var panel=false
+    @State private var wallDetail=false
     @State private var inspection:HolidayInspection?
     @State private var revealing:Int?
     private func reward(_ id:Int,newly:Bool,wrap:Int)->some View {
@@ -57,7 +58,10 @@ struct HolidayTreeView: View {
                         .frame(width:proxy.size.width,height:proxy.size.height).clipped()
                 }.ignoresSafeArea().allowsHitTesting(false)
             }
+            HolidayWall(room:state.room,active:visible && scenePhase == .active)
+                .ignoresSafeArea().allowsHitTesting(false)
             HolidaySceneView(state:state,reduceMotion:reduceMotion,active:visible && scenePhase == .active,openGift:inspectGift,
+                             wallTap:{ wallDetail=true },
                              roomTap:{ fire in if soundEnabled { audio.accent(fire:fire) } },
                              inspect:{ inspection=HolidayInspection(id:$0) })
                 .ignoresSafeArea()
@@ -117,6 +121,10 @@ struct HolidayTreeView: View {
         }
         .onAppear { state=HolidayTreeState.restored(from:saved); visible=true;updateAudio() }
         .onDisappear { visible=false;audio.stop() }
+        .sheet(isPresented:$wallDetail) {
+            HolidayWall(room:state.room,active:scenePhase == .active,expanded:true)
+                .padding().presentationDragIndicator(.visible)
+        }
         .sheet(item:$inspection) { item in
             reward(item.id,newly:false,wrap:0)
         }
@@ -331,6 +339,7 @@ private struct HolidaySceneView: UIViewRepresentable {
     var active: Bool
     var openGift:(Int)->Void
 
+    var wallTap:()->Void
     var roomTap:(Bool)->Void
     var inspect:(Int)->Void
     func makeCoordinator()->Coordinator { Coordinator(openGift:openGift) }
@@ -353,7 +362,7 @@ private struct HolidaySceneView: UIViewRepresentable {
     func updateUIView(_ view:SCNView,context:Context) {
         let coordinator=context.coordinator
         coordinator.openGift=openGift
-        coordinator.roomTap=roomTap;coordinator.inspect=inspect
+        coordinator.wallTap=wallTap;coordinator.roomTap=roomTap;coordinator.inspect=inspect
         if let scene=view.scene {
             if coordinator.previous != state || coordinator.previousMotion != reduceMotion {
                 HolidaySceneFactory.update(scene,state,previous:coordinator.previousMotion == reduceMotion ? coordinator.previous : nil,animate:!reduceMotion)
@@ -375,6 +384,7 @@ private struct HolidaySceneView: UIViewRepresentable {
 
     final class Coordinator:NSObject {
         weak var view: SCNView?
+        var wallTap:(()->Void)?
         var roomTap:((Bool)->Void)?
         var inspect:((Int)->Void)?
         var previous: HolidayTreeState?
@@ -431,8 +441,74 @@ private struct HolidaySceneView: UIViewRepresentable {
             let x=(p.x-size.width/2)/factor+540,y=(p.y-size.height/2)/factor+960
             let mirrored=[HolidayRoom.classic,.scandinavian,.library,.observatory].contains(room)
             let u=mirrored ? 1080-x : x
-            if u<328 && (1090...1380).contains(y) {roomTap?(true);NativeHaptics.selection()}
+            if HolidayWall.contains(room,x:u,y:y) {wallTap?();NativeHaptics.selection()}
+            else if u<328 && (1090...1380).contains(y) {roomTap?(true);NativeHaptics.selection()}
             else if u>620 && (465...1030).contains(y) {roomTap?(false);NativeHaptics.selection()}
+        }
+    }
+}
+
+private struct HolidayWall:View {
+    let room:HolidayRoom
+    let active:Bool
+    var expanded=false
+
+    // Utagawa Hiroshige, The Metropolitan Museum of Art, Open Access (CC0).
+    // https://www.metmuseum.org/art/collection/search/{objectID}
+    static func printID(_ room:HolidayRoom)->Int? {
+        switch room {
+        case .modern:return 56689
+        case .scandinavian:return 45302
+        case .library:return 55553
+        case .observatory:return 56915
+        default:return nil
+        }
+    }
+    static func contains(_ room:HolidayRoom,x:CGFloat,y:CGFloat)->Bool {
+        if printID(room) != nil {return abs(x-157)<187 && abs(y-698)<236}
+        return hypot(x-157,y-765)<151
+    }
+    var body:some View {
+        GeometryReader { g in
+            let scale=max(g.size.width/1080,g.size.height/1920)
+            let right=[HolidayRoom.classic,.scandinavian,.library,.observatory].contains(room)
+            let x=g.size.width/2+(expanded ? 0 : (right ? 383 : -383)*scale)
+            let mid=g.size.height/2
+            if let id=Self.printID(room),let art=HolidayAssets.image("met"+String(id),"jpg") {
+                if expanded {
+                    VStack {
+                        Image(uiImage:art).resizable().scaledToFit()
+                        Link("Utagawa Hiroshige · The Met",destination:URL(string:"https://www.metmuseum.org/art/collection/search/"+String(id))!)
+                    }.frame(width:g.size.width,height:g.size.height)
+                } else {
+                    Image(uiImage:art).resizable().scaledToFill()
+                        .frame(width:366*scale,height:462*scale).clipped()
+                        .brightness(room == .library ? -0.23 : -0.08)
+                        .overlay(Rectangle().strokeBorder(.black.opacity(0.35),lineWidth:4*scale))
+                        .position(x:x,y:mid-262*scale)
+                }
+            } else {
+                let d=expanded ? min(g.size.width,g.size.height)*0.92 : 282*scale
+                TimelineView(.everyMinute) { tick in
+                    let date=tick.date
+                    let hour=Calendar.current.component(.hour,from:date)
+                    let minute=Calendar.current.component(.minute,from:date)
+                    ZStack {
+                        Circle().fill(Color(red:0.15,green:0.115,blue:0.10).gradient)
+                        ForEach(0..<12,id:\.self) { i in
+                            Circle().frame(width:d*0.018,height:d*0.018).offset(y:-d*0.45)
+                                .rotationEffect(.degrees(Double(i)*30))
+                        }
+                        Capsule().frame(width:d*0.026,height:d*0.27).offset(y:-d*0.125)
+                            .rotationEffect(.degrees(Double(hour)*30+Double(minute)*0.5))
+                        Capsule().frame(width:d*0.015,height:d*0.39).offset(y:-d*0.19)
+                            .rotationEffect(.degrees(Double(minute)*6))
+                        Circle().frame(width:d*0.05,height:d*0.05)
+                    }.foregroundStyle(Color(red:0.93,green:0.75,blue:0.48))
+                     .accessibilityElement(children:.ignore).accessibilityLabel(Text(date,style:.time))
+                }.frame(width:d,height:d).position(x:x,y:expanded ? mid : mid-195*scale)
+                 .opacity(active ? 1 : 0)
+            }
         }
     }
 }

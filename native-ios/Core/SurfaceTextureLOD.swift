@@ -1,6 +1,10 @@
 /// The map uses the same source atlas at every scale. The tiers control
 /// texture memory and detail, never whether a resolved surface is coloured.
 enum SurfaceTextureLOD {
+    static func needsNativeFrame(radius:Double, shortEdge:Double) -> Bool {
+        shortEdge > 0 && radius >= shortEdge * 0.12
+    }
+
     static let coarseWidth = 128
 
     static func mapWidth(radiusPixels: Double, maxWidth: Int) -> Int {

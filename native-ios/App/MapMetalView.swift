@@ -382,7 +382,13 @@ struct MapMetalView: UIViewRepresentable {
             }
             // Keep the whole map sharp while separately bounding the cost
             // of a diffuse cloud. Serialize drawable pool changes with GPU work.
-            let adaptive = !view.isPaused && !transparent && closeClouds.isEmpty
+            let closeBody=frame.surfaces.contains { body in
+                body.input.nebulaStyle == 0 &&
+                SurfaceTextureLOD.needsNativeFrame(radius:Double(body.radius),shortEdge:min(size.x,size.y)) &&
+                body.point.x + body.radius >= 0 && body.point.y + body.radius >= 0 &&
+                body.point.x - body.radius <= CGFloat(size.x) && body.point.y - body.radius <= CGFloat(size.y)
+            }
+            let adaptive = !view.isPaused && !transparent && closeClouds.isEmpty && !closeBody
             let idle=flightLimit.wait(timeout:.now()) == .success
             if idle {flightLimit.signal()}
             guard let renderScale=quality.prepare(view,adaptive:adaptive,canResize:idle) else {
@@ -468,11 +474,13 @@ struct MapMetalView: UIViewRepresentable {
                 let y1=s.nebulaView != nil ? height:Int(ceil(max(0,min(CGFloat(height),cy+extent))))
                 guard x1>x0,y1>y0 else { continue }
                 let nativeWidth=TextureStore.pairedAtlasWidths[s.id]
-                let paired=nativeWidth.flatMap { s.input.usesAtlas ? icyTexture(s.id,radius:r,nativeWidth:$0,now:now):nil }
-                let tx = nativeWidth != nil ? paired?.albedo : (s.input.usesAtlas ? texture(s.id,radius:r):nil)
+                // Atlas selection must not drop a tier when GPU timings fluctuate.
+                let atlasRadius=s.radius*view.contentScaleFactor
+                let paired=nativeWidth.flatMap { s.input.usesAtlas ? icyTexture(s.id,radius:atlasRadius,nativeWidth:$0,now:now):nil }
+                let tx = nativeWidth != nil ? paired?.albedo : (s.input.usesAtlas ? texture(s.id,radius:atlasRadius):nil)
                 let hasEarthAtlas = s.id == "earth" && tx != nil
-                let clouds = hasEarthAtlas ? texture("clouds",radius:r) : nil
-                let night = hasEarthAtlas ? texture("earthnight",radius:r) : nil
+                let clouds = hasEarthAtlas ? texture("clouds",radius:atlasRadius) : nil
+                let night = hasEarthAtlas ? texture("earthnight",radius:atlasRadius) : nil
                 let relief = paired?.relief
                 var procedural = s.input.procedural
                 if tx != nil { procedural.z = Float((clouds != nil ? 1:0) + (night != nil ? 2:0)) }
