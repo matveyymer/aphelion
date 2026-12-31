@@ -1,0 +1,540 @@
+[
+  {
+    "asset": "box_cube_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/box_cube_a01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_box_cube_a01_01.usd"
+    ],
+    "bytes": 15299861,
+    "id": "box_cube_a01",
+    "category": "gift",
+    "label": "Cardboard cube box",
+    "file": "box_cube_a01.usdz",
+    "thumbnail": "box_cube_a01.png",
+    "byteSize": 1758908,
+    "fileSHA256": "cc3ea8a231e356ee5962c8959ddc977a13c3bed1e744ae23f651937fa468286f",
+    "meshCount": 1,
+    "triangleCount": 7464,
+    "textureCount": 6,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.05285755172371864,
+      -1.1678216951723675e-17,
+      -0.05259394645690918
+    ],
+    "boundsMax": [
+      0.05285754054784775,
+      0.10524954646825792,
+      0.05259401351213457
+    ],
+    "recommendedSceneExtentMeters": 0.28,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "box_cube_white_b04",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/box_cube_white_b04",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_box_cube_white_b04_01.usd"
+    ],
+    "bytes": 37878617,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "box_cube_white_b04",
+    "category": "gift",
+    "label": "White cardboard cube",
+    "file": "box_cube_white_b04.usdz",
+    "thumbnail": "box_cube_white_b04.png",
+    "byteSize": 1996486,
+    "fileSHA256": "90eacf08b2035d97bb143dcba5988eeb8d12f42d51bcef049b000cd15ce41789",
+    "meshCount": 1,
+    "triangleCount": 13770,
+    "textureCount": 6,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.12977351248264313,
+      0.0008613532409071633,
+      -0.12978553771972656
+    ],
+    "boundsMax": [
+      0.12933140993118286,
+      0.26224848628044134,
+      0.13018602132797247
+    ],
+    "recommendedSceneExtentMeters": 0.28,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "consumable_lightBulb_c5w_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/consumable_lightBulb_c5w_a01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_consumable_lightBulb_c5w_a01_01.usd"
+    ],
+    "bytes": 74392848,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "consumable_lightBulb_c5w_a01",
+    "category": "light",
+    "label": "Miniature bulb and socket",
+    "file": "consumable_lightBulb_c5w_a01.usdz",
+    "thumbnail": "consumable_lightBulb_c5w_a01.png",
+    "byteSize": 1855590,
+    "fileSHA256": "547c0301fd01f28dad63a69a3f9e441a646a7b6fe1f1626352d1beb348d02c5c",
+    "meshCount": 2,
+    "triangleCount": 38956,
+    "textureCount": 4,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.017182795330882072,
+      2.6863998885431834e-06,
+      -0.003893201472237706
+    ],
+    "boundsMax": [
+      0.017182793468236923,
+      0.008484015241187363,
+      0.004402081947773697
+    ],
+    "recommendedSceneExtentMeters": 0.035,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "decor_candle_b01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_b01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_decor_candle_b01_01.usd"
+    ],
+    "bytes": 2291241,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "decor_candle_b01",
+    "category": "decor",
+    "label": "Decorative candle B",
+    "file": "decor_candle_b01.usdz",
+    "thumbnail": "decor_candle_b01.png",
+    "byteSize": 1041387,
+    "fileSHA256": "86f8e94f1db327f2cc16d9e00c1a36abaa744dde6d4b668ab3b4cdf7dafe9fef",
+    "meshCount": 1,
+    "triangleCount": 9194,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.05276055261492729,
+      9.91289743977904e-06,
+      -0.05061506852507591
+    ],
+    "boundsMax": [
+      0.03945894166827202,
+      0.1266222596168518,
+      0.04917461425065997
+    ],
+    "recommendedSceneExtentMeters": 0.23,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "decor_candle_c01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_c01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_decor_candle_c01_01.usd"
+    ],
+    "bytes": 2504146,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "decor_candle_c01",
+    "category": "decor",
+    "label": "Decorative candle C",
+    "file": "decor_candle_c01.usdz",
+    "thumbnail": "decor_candle_c01.png",
+    "byteSize": 1334525,
+    "fileSHA256": "9ab56d7e6a16dcb174d0d25a0f23c8357a7ac39a469126041c7aecf3d80901e2",
+    "meshCount": 2,
+    "triangleCount": 12328,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.047798335552215576,
+      0.000235685627558258,
+      -0.04778384044766426
+    ],
+    "boundsMax": [
+      0.04779865965247154,
+      0.25312782079088825,
+      0.04778365790843969
+    ],
+    "recommendedSceneExtentMeters": 0.23,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "decor_candle_j01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_j01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_decor_candle_j01_01.usd"
+    ],
+    "bytes": 6281568,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "decor_candle_j01",
+    "category": "decor",
+    "label": "Decorative candle J",
+    "file": "decor_candle_j01.usdz",
+    "thumbnail": "decor_candle_j01.png",
+    "byteSize": 1342046,
+    "fileSHA256": "7e1bcf48ed1a792538d0376347210ca920f83d563282d08f6268938521de6896",
+    "meshCount": 2,
+    "triangleCount": 15764,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.08154202252626419,
+      -1.810596452227111e-17,
+      -0.08154202997684479
+    ],
+    "boundsMax": [
+      0.08154202252626419,
+      0.31197685005354003,
+      0.08154201507568366
+    ],
+    "recommendedSceneExtentMeters": 0.23,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "decor_figure_lionBronze_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_figure_lionBronze_a01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_decor_figure_lionBronze_a01_01.usda"
+    ],
+    "bytes": 120869228,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "decor_figure_lionBronze_a01",
+    "category": "surprise",
+    "label": "Bronze lion figurine",
+    "file": "decor_figure_lionBronze_a01.usdz",
+    "thumbnail": "decor_figure_lionBronze_a01.png",
+    "byteSize": 3220565,
+    "fileSHA256": "6df4330761e8236f838e276b50fc67a2765a3e2fe342c475a95129f24e0071d5",
+    "meshCount": 1,
+    "triangleCount": 35666,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.1273990422487259,
+      5.9999169934223984e-06,
+      -0.13174013793468475
+    ],
+    "boundsMax": [
+      0.12092319130897522,
+      0.3919816911220551,
+      0.16898146271705636
+    ],
+    "recommendedSceneExtentMeters": 0.2,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "decor_persimmon_ornamentGlass_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_persimmon_ornamentGlass_a01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_decor_persimmon_ornamentGlass_a01_01.usda"
+    ],
+    "bytes": 18057509,
+    "id": "decor_persimmon_ornamentGlass_a01",
+    "category": "surprise",
+    "label": "Decorative glass persimmons on tray",
+    "file": "decor_persimmon_ornamentGlass_a01.usdz",
+    "thumbnail": "decor_persimmon_ornamentGlass_a01.png",
+    "byteSize": 1533830,
+    "fileSHA256": "57abe10445b3aea8a378b13c9cfcc44b4c0a4d3b4c218ac175542fd7f93af031",
+    "meshCount": 2,
+    "triangleCount": 18287,
+    "textureCount": 5,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.05901918464787704,
+      -2.387903710066956e-17,
+      -0.10754162258854168
+    ],
+    "boundsMax": [
+      0.05901918464787704,
+      0.08208351582288745,
+      0.10754162258854169
+    ],
+    "recommendedSceneExtentMeters": 0.18,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "misc_toy_pongPaddle_bat_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/misc_toy_pongPaddle_bat_a01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_misc_toy_pongPaddle_bat_a01_01.usd"
+    ],
+    "bytes": 165400250,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "misc_toy_pongPaddle_bat_a01",
+    "category": "surprise",
+    "label": "Table tennis paddle",
+    "file": "misc_toy_pongPaddle_bat_a01.usdz",
+    "thumbnail": "misc_toy_pongPaddle_bat_a01.png",
+    "byteSize": 1905978,
+    "fileSHA256": "90ebeb2e438b7ce9f6b2c3a68495396fcbbac1a798877428337822dc0aa3b46e",
+    "meshCount": 1,
+    "triangleCount": 4182,
+    "textureCount": 4,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.1530243158340454,
+      1.870732944419142e-12,
+      -0.07620704174041748
+    ],
+    "boundsMax": [
+      0.10875782370567322,
+      0.031127642840147036,
+      0.07620704174041748
+    ],
+    "recommendedSceneExtentMeters": 0.22,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "toy_marble_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/toy_marble_a01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_toy_marble_a01_01.usd"
+    ],
+    "bytes": 34912944,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "toy_marble_a01",
+    "category": "ornament",
+    "label": "Glass marble 1",
+    "file": "toy_marble_a01.usdz",
+    "thumbnail": "toy_marble_a01.png",
+    "byteSize": 487050,
+    "fileSHA256": "8787bd6c822f11dceac0b168439b4d760f44e68529469cd45bc55dab83cbcfd8",
+    "meshCount": 1,
+    "triangleCount": 2000,
+    "textureCount": 1,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.017999999225139618,
+      6.39688235879102e-05,
+      -0.017999999225139618
+    ],
+    "boundsMax": [
+      0.017999999225139618,
+      0.0359897632164121,
+      0.017999999225139625
+    ],
+    "recommendedSceneExtentMeters": 0.085,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "toy_marble_a02",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/toy_marble_a02",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_toy_marble_a02_01.usd"
+    ],
+    "bytes": 34424347,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "toy_marble_a02",
+    "category": "ornament",
+    "label": "Glass marble 2",
+    "file": "toy_marble_a02.usdz",
+    "thumbnail": "toy_marble_a02.png",
+    "byteSize": 358688,
+    "fileSHA256": "04058ee1ccc6c286070700d19890346de6e280de960ad4243ce970d2cdf4ff67",
+    "meshCount": 1,
+    "triangleCount": 2000,
+    "textureCount": 1,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.017999999225139618,
+      6.39688235879102e-05,
+      -0.017999999225139618
+    ],
+    "boundsMax": [
+      0.017999999225139618,
+      0.0359897632164121,
+      0.017999999225139625
+    ],
+    "recommendedSceneExtentMeters": 0.085,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "toy_marble_a04",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/toy_marble_a04",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_toy_marble_a04_01.usd"
+    ],
+    "bytes": 34545481,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "toy_marble_a04",
+    "category": "ornament",
+    "label": "Glass marble 4",
+    "file": "toy_marble_a04.usdz",
+    "thumbnail": "toy_marble_a04.png",
+    "byteSize": 347725,
+    "fileSHA256": "adf4cf83aa5d1e84fb45c779b0f59ab8986e08634da47aabe239fcadcee2bd39",
+    "meshCount": 1,
+    "triangleCount": 2000,
+    "textureCount": 1,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.017999999225139618,
+      6.39688235879102e-05,
+      -0.017999999225139618
+    ],
+    "boundsMax": [
+      0.017999999225139618,
+      0.0359897632164121,
+      0.017999999225139625
+    ],
+    "recommendedSceneExtentMeters": 0.085,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "toy_marble_a08",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/toy_marble_a08",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_toy_marble_a08_01.usd"
+    ],
+    "bytes": 34653721,
+    "selective": true,
+    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
+    "id": "toy_marble_a08",
+    "category": "ornament",
+    "label": "Glass marble 8",
+    "file": "toy_marble_a08.usdz",
+    "thumbnail": "toy_marble_a08.png",
+    "byteSize": 423130,
+    "fileSHA256": "9f7c289c44fc6e72757e358378fc910f0a700db8530151eaebda32eac84571f0",
+    "meshCount": 1,
+    "triangleCount": 2000,
+    "textureCount": 1,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.017999999225139618,
+      6.39688235879102e-05,
+      -0.017999999225139618
+    ],
+    "boundsMax": [
+      0.017999999225139618,
+      0.0359897632164121,
+      0.017999999225139625
+    ],
+    "recommendedSceneExtentMeters": 0.085,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "toys_rubiksCube_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/toys_rubiksCube_a01",
+    "credit": "NVIDIA SimReady Assets",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "roots": [
+      "simready_usd/sm_toys_rubiksCube_a01_01.usda"
+    ],
+    "bytes": 17127865,
+    "id": "toys_rubiksCube_a01",
+    "category": "surprise",
+    "label": "Rubik-style puzzle cube",
+    "file": "toys_rubiksCube_a01.usdz",
+    "thumbnail": "toys_rubiksCube_a01.png",
+    "byteSize": 1062476,
+    "fileSHA256": "bf2feba4cc5e631dd41c37aa45b77afe9e2975930389a8d861e07c16fb2c0c10",
+    "meshCount": 27,
+    "triangleCount": 9396,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.03593812137842178,
+      0.0004668757309976141,
+      -0.03597270697352863
+    ],
+    "boundsMax": [
+      0.03593812137842178,
+      0.07234310358668002,
+      0.03590352833273435
+    ],
+    "recommendedSceneExtentMeters": 0.16,
+    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
+  },
+  {
+    "asset": "decor_candle_a01",
+    "file": "simready-candle.usdz",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_a01",
+    "license": "CC BY 4.0",
+    "credit": "NVIDIA SimReady Assets",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "byteSize": 850914,
+    "fileSHA256": "7a35089238b16911b5cdeddf569b4550675b608223c7827094b80a151d236c4e",
+    "category": "decor",
+    "conversion": "Render-only OpenUSD converted to USDZ; simulation variants and MDL removed; Y-up."
+  }
+]

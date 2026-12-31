@@ -22,6 +22,8 @@ jobs:
         run: swift test --package-path native-ios -c release
       - name: Test selective SimReady asset importer
         run: python3 -B -m unittest discover -s tools -p test_simready.py
+      - name: Validate holiday media and SimReady resources
+        run: python3 native-ios/Tools/check_holiday.py
       - name: Validate native texture atlas
         run: python3 native-ios/tools/validate_texture_atlas.py
       - name: Prepare Icon Composer artwork
@@ -60,8 +62,7 @@ jobs:
           test "$VERSION" = "${APHELION_RELEASE_VERSION}.0.0"
           echo "Verified installed Aphelion version: $APHELION_RELEASE_VERSION (bundle $VERSION; CI build $GITHUB_RUN_NUMBER)"
           cmp native-ios/Resources/body-evidence.json "$APP/body-evidence.json"
-          cmp native-ios/Resources/Holiday/simready-candle.usdz "$APP/Holiday/simready-candle.usdz"
-          cmp native-ios/Resources/Holiday/SimReady-LICENSE.txt "$APP/Holiday/SimReady-LICENSE.txt"
+          python3 native-ios/Tools/check_holiday.py --bundle "$APP"
           cmp native-ios/Resources/V3101Accretion.mp4 "$APP/V3101Accretion.mp4"
           cmp native-ios/Resources/V3101Accretion.jpg "$APP/V3101Accretion.jpg"
           cmp native-ios/Resources/nearby-stars.json "$APP/nearby-stars.json"

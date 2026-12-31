@@ -26,7 +26,7 @@ final class HolidayTreeTests: XCTestCase {
         XCTAssertFalse(state.add(.mars)); XCTAssertFalse(state.addGift(.gold))
         state.removeOrnament(at:-1); state.removeGift(at:100); _ = state.openGift(at:-1)
         state.removeLastOrnament(); state.removeGift(at:0)
-        XCTAssertEqual(state.ornaments.count,35); XCTAssertEqual(state.gifts.count,4)
+        XCTAssertEqual(state.ornaments.count,HolidayTreeState.maximumOrnaments-1); XCTAssertEqual(state.gifts.count,HolidayTreeState.maximumGifts-1)
         state.clearOrnaments()
         XCTAssertTrue(state.ornaments.isEmpty)
     }
@@ -37,6 +37,10 @@ final class HolidayTreeTests: XCTestCase {
         let now=cal.date(from:DateComponents(year:2026,month:12,day:29))!
         let unlock=cal.date(from:DateComponents(year:2026,month:12,day:31))!
         XCTAssertEqual(HolidayTreeState.unlockDate(now:now,calendar:cal),unlock)
+        let january=cal.date(from:DateComponents(year:2027,month:1,day:1))!
+        XCTAssertEqual(HolidayTreeState.unlockDate(now:january,calendar:cal),unlock)
+        let february=cal.date(from:DateComponents(year:2027,month:2,day:1))!
+        XCTAssertEqual(HolidayTreeState.unlockDate(now:february,calendar:cal),cal.date(from:DateComponents(year:2027,month:12,day:31))!)
         var state=HolidayTreeState()
         XCTAssertFalse(state.add(.galaxy))
         XCTAssertTrue(state.addGift(.violet,now:now,calendar:cal))
@@ -80,7 +84,7 @@ extension HolidayTreeTests {
         XCTAssertNil(s.gifts.first?.prizeID)
         s.toggleDisplay(4)
         XCTAssertTrue(s.displayed.isEmpty)
-        for i in 0..<50 {
+        for i in 0..<HolidayTreeState.prizeCount {
             XCTAssertTrue(s.addGift(.snow,wrap:i))
             XCTAssertNil(s.openGift(at:2,now:.distantPast))
             XCTAssertNotNil(s.openGift(at:2,now:.distantFuture))
@@ -92,6 +96,17 @@ extension HolidayTreeTests {
         }
         XCTAssertEqual(s.displayed.count,3)
         s.resetDesign()
-        XCTAssertEqual(s.collection.count,50)
+        XCTAssertEqual(s.collection.count,HolidayTreeState.prizeCount)
+    }
+}
+
+
+extension HolidayTreeTests {
+    func testImportedPrizesDoNotReassignLegacyIDs() {
+        XCTAssertNil(HolidayTreeState.importedPrize(49))
+        XCTAssertNotNil(HolidayTreeState.importedPrize(50))
+        XCTAssertNil(HolidayTreeState.importedPrize(-1))
+        XCTAssertNil(HolidayTreeState.importedPrize(HolidayTreeState.prizeCount))
+        XCTAssertEqual(Set(HolidayImportedPrize.allCases.map(\.rawValue)).count,HolidayImportedPrize.allCases.count)
     }
 }

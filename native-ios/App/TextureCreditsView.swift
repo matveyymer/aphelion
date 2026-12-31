@@ -138,9 +138,13 @@ struct AppSourceCreditsView:View {
                 }
             }
             Section("credits.simready.title") {
-                Link("NVIDIA SimReady Assets · decor_candle_a01",destination:URL(string:"https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_a01")!)
+                Link("NVIDIA SimReady Assets",destination:URL(string:"https://huggingface.co/datasets/nvidia/simready-assets")!)
+                ForEach(SimReadyCreditCatalog.entries) { entry in
+                    Link(entry.asset,destination:entry.source)
+                }
                 Link("CC BY 4.0",destination:URL(string:"https://creativecommons.org/licenses/by/4.0/")!)
                 Text("credits.simready.changes").font(.caption).foregroundStyle(.secondary)
+                Text("credits.holiday.backgrounds").font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Link("NASA/JPL · DE440 — Park et al. (2021)",destination:URL(string:"https://ssd.jpl.nasa.gov/doc/de440_de441.html")!)
@@ -165,4 +169,19 @@ struct AppSourceCreditsView:View {
             Text(role).font(.subheadline).foregroundStyle(.secondary)
         }
     }
+}
+
+
+private enum SimReadyCreditCatalog {
+    struct Entry:Decodable,Identifiable {
+        let asset:String
+        let source:URL
+        var id:String { asset }
+    }
+    static let entries:[Entry] = {
+        guard let url=Bundle.main.url(forResource:"simready-decor-credits",withExtension:"json",subdirectory:"Holiday"),
+              let data=try? Data(contentsOf:url),
+              let entries=try? JSONDecoder().decode([Entry].self,from:data) else { return [] }
+        return entries
+    }()
 }

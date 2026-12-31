@@ -1386,4 +1386,25 @@
 "graphics.strictPlanetScale" = "Реальный масштаб планет";
 
 "credits.simready.title" = "Декоративные 3D-модели";
-"credits.simready.changes" = "NVIDIA SimReady Assets. Свеча: преобразование в USDZ, удаление компонентов физической симуляции; декоративная модель, не научные данные.";
+"credits.simready.changes" = "NVIDIA SimReady Assets: преобразование в USDZ, оптимизация текстур, масштабирование и декоративные материалы. Не научные данные.";
+
+"holiday.simready.real" = "Реальная 3D-модель NVIDIA";
+"credits.holiday.backgrounds" = "Интерьеры: оригинальные сгенерированные изображения, анимированные в видеозацикливаниях без Blender.";
+
+"holiday.ornament.realMarble1" = "Стеклянный шар I";
+"holiday.ornament.realMarble2" = "Стеклянный шар II";
+"holiday.ornament.realMarble4" = "Стеклянный шар III";
+"holiday.ornament.realMarble8" = "Стеклянный шар IV";
+"holiday.topper.glassSphere" = "Стеклянный шар";
+"holiday.imported.decor_persimmon_ornamentGlass_a01" = "Стеклянный плод";
+"holiday.imported.toy_marble_a01" = "Стеклянный шар I";
+"holiday.imported.toy_marble_a02" = "Стеклянный шар II";
+"holiday.imported.toy_marble_a04" = "Стеклянный шар III";
+"holiday.imported.toy_marble_a08" = "Стеклянный шар IV";
+"holiday.imported.toys_rubiksCube_a01" = "Кубик Рубика";
+"holiday.imported.simready-candle" = "Белая свеча";
+"holiday.imported.decor_candle_b01" = "Лавандовая свеча";
+"holiday.imported.decor_candle_c01" = "Зелёная свеча";
+"holiday.imported.decor_candle_j01" = "Тёмная свеча";
+"holiday.imported.decor_figure_lionBronze_a01" = "Бронзовый лев";
+"holiday.imported.misc_toy_pongPaddle_bat_a01" = "Ракетка для пинг-понга";

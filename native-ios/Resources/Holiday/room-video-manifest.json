@@ -1,0 +1,98 @@
+[
+  {
+    "room": "fireplace",
+    "videoSHA256": "2206bdbce67337918d4d31456d20edae5270465c2a5c1475f3265c45c95427f3",
+    "posterSHA256": "6bd128b92a37143d240f5a6ef7c67d5355f18a22eb57d2861df32fee29b725b3",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  },
+  {
+    "room": "classic",
+    "videoSHA256": "a6b03126c32a8067521131a7daaad133f2ceaf35a884b1d8eb2a901a5eb7834b",
+    "posterSHA256": "9d15b2552a0f8f310823a22013da019bdc1170f3258c2a31c3803d89c51a493b",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  },
+  {
+    "room": "modern",
+    "videoSHA256": "81408666f78ab3af3b8a3605d6d419f14d9dd1076371da2c2b3e75883e32ca8a",
+    "posterSHA256": "66c71d178012f526c0742b94555d15caabfbdf6153d8692a7a18f172a2925b82",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  },
+  {
+    "room": "scandinavian",
+    "videoSHA256": "580548bc2d52f053867357f82de822095b0d2748936448087164ea1df07365a8",
+    "posterSHA256": "953fd2db098cc922f8bb72e15d7874038c4023cf889f8fac17ca6181cea6bdc5",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  },
+  {
+    "room": "loft",
+    "videoSHA256": "8a2ff92ac847f98ba7c37f301df1f7327934b2ba05b047b37c624795de4bac03",
+    "posterSHA256": "7d4e45ff366bd172aa940d2e71040ac6ae7c47d7a7eab3852f71a25c32bcd84a",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  },
+  {
+    "room": "library",
+    "videoSHA256": "4de343d4456df341a46c6f036233f0aab39792a692c01d9b6612bf7664b205ce",
+    "posterSHA256": "8fe9b27b6d93165613850964a4d8ca8a7f601e39984d0469aecbfd43e47c15a5",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  },
+  {
+    "room": "pastel",
+    "videoSHA256": "5ed910652d565c8a1bebfae5cfb396016dc639b03097ef68ea0163f8d1438467",
+    "posterSHA256": "9ae9d14e251c9fe7e1765d546965148624f3b9972709af246bd0693a2e4ea98e",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  },
+  {
+    "room": "observatory",
+    "videoSHA256": "11db850b0bb481236181723b6c32e9687a641d52cb542d079054af8db9de58ce",
+    "posterSHA256": "f9cb19c3f7378a4fb45f32b950228d9330aae8923c9b71bf0150f04c68ceac9e",
+    "fps": 24,
+    "frames": 192,
+    "width": 720,
+    "height": 1280,
+    "seconds": 8,
+    "silent": true,
+    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+  }
+]

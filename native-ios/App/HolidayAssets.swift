@@ -7,18 +7,46 @@ enum HolidayAssets {
         Bundle.main.url(forResource:key,withExtension:ext,subdirectory:"Holiday")
     }
 
+    private static let art:NSCache<NSString,UIImage> = {
+        let cache=NSCache<NSString,UIImage>();cache.countLimit=12;cache.totalCostLimit=16*1024*1024;return cache
+    }()
     static func image(_ key:String, _ ext:String) -> UIImage? {
-        guard let path=url(key,ext)?.path else { return nil }
-        return UIImage(contentsOfFile:path)
+        let id=(key+"."+ext) as NSString
+        if let image=art.object(forKey:id) { return image }
+        guard let path=url(key,ext)?.path,let image=UIImage(contentsOfFile:path) else { return nil }
+        art.setObject(image,forKey:id,cost:(image.cgImage?.bytesPerRow ?? Int(image.size.width)*4)*(image.cgImage?.height ?? Int(image.size.height)))
+        return image
     }
 
-    // Converted CC BY 4.0 SimReady prop. No network requests or simulation SDK.
-    static func decorativeModel(_ key:String) -> SCNNode? {
-        guard let url=url(key,"usdz"),
-              let scene=try? SCNScene(url:url,options:nil) else { return nil }
-        let node=SCNNode()
-        for child in scene.rootNode.childNodes { node.addChildNode(child.clone()) }
-        return node.childNodes.isEmpty ? nil : node
+    // Cache only a bounded number of decoded prop templates. Clones share the
+    // immutable geometry/materials unless a wrapper explicitly recolors them.
+    private static let props:NSCache<NSString,SCNNode> = {
+        let cache=NSCache<NSString,SCNNode>();cache.countLimit=16;return cache
+    }()
+
+    static func decorativeModel(_ key:String,extent:Float?=nil,centered:Bool=false) -> SCNNode? {
+        let template:SCNNode
+        if let cached=props.object(forKey:key as NSString) { template=cached }
+        else {
+            guard let assetURL=url(key,"usdz"),
+                  let scene=try? SCNScene(url:assetURL,options:nil) else { return nil }
+            template=SCNNode()
+            for child in scene.rootNode.childNodes { template.addChildNode(child.clone()) }
+            guard !template.childNodes.isEmpty else { return nil }
+            props.setObject(template,forKey:key as NSString)
+        }
+        let model=template.clone()
+        guard let extent else { return model }
+        let bounds=model.boundingBox
+        let min=bounds.min,max=bounds.max
+        let largest=Swift.max(max.x-min.x,Swift.max(max.y-min.y,max.z-min.z))
+        guard largest.isFinite,largest>0.00001,extent.isFinite,extent>0 else { return nil }
+        model.position=SCNVector3(-(min.x+max.x)/2,centered ? -(min.y+max.y)/2 : -min.y,-(min.z+max.z)/2)
+        let normalized=SCNNode();normalized.addChildNode(model)
+        let scale=extent/largest
+        normalized.scale=SCNVector3(scale,scale,scale)
+        let result=SCNNode();result.addChildNode(normalized)
+        return result
     }
 
     // Blender writes little-endian XYZ, signed unit normals and a palette index.

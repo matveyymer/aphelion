@@ -28,6 +28,7 @@ enum HolidayFir: String, Codable, CaseIterable {
 
 enum HolidayOrnament: String, Codable, CaseIterable {
     case glass0, glass1, glass2, glass3, glass4, glass5, glass6, glass7, glass8, glass9, glass10, glass11, glass12, glass13, glass14, glass15, glass16, glass17, glass18, glass19, glass20, glass21, glass22, glass23, glass24, glass25, glass26, glass27, glass28, glass29
+    case realMarble1, realMarble2, realMarble4, realMarble8
     case red, gold, silver, blue, pink, violet, emerald, snowflake, star, bell, candy, bow, heart, moon
     case mercury, venus, earth, mars, jupiter, saturn, uranus, neptune, sun
     case comet, galaxy, crystal, silverRocket, constellation, goldenOrbit, meteor, magicStar
@@ -53,6 +54,15 @@ enum HolidayOrnament: String, Codable, CaseIterable {
         default: return "circle.fill"
         }
     }
+    var simReadyModel:String? {
+        switch self {
+        case .realMarble1: return "toy_marble_a01"
+        case .realMarble2: return "toy_marble_a02"
+        case .realMarble4: return "toy_marble_a04"
+        case .realMarble8: return "toy_marble_a08"
+        default: return nil
+        }
+    }
     var exclusive: Bool {
         [.comet,.galaxy,.crystal,.silverRocket,.constellation,.goldenOrbit,.meteor,.magicStar].contains(self)
     }
@@ -70,13 +80,31 @@ enum HolidayLights: String, Codable, CaseIterable {
 }
 
 enum HolidayTopper: String, Codable, CaseIterable {
-    case none, goldStar, silverStar, moon, sun, bow
+    case none, goldStar, silverStar, moon, sun, bow, glassSphere
     var key: String { "holiday.topper." + rawValue }
 }
 
 enum HolidayGiftStyle: String, Codable, CaseIterable {
     case scarlet, snow, gold, mint, violet, cosmic, wood, pink
     var key: String { "holiday.gift." + rawValue }
+}
+
+/// Stable new IDs are appended after the original fifty collectible IDs.
+/// Adding another real asset must not change a previously assigned model ID.
+enum HolidayImportedPrize:String,CaseIterable {
+    case glassPersimmon="decor_persimmon_ornamentGlass_a01"
+    case marble1="toy_marble_a01"
+    case marble2="toy_marble_a02"
+    case marble4="toy_marble_a04"
+    case marble8="toy_marble_a08"
+    case puzzleCube="toys_rubiksCube_a01"
+    case candle="simready-candle"
+    case lavenderCandle="decor_candle_b01"
+    case greenCandle="decor_candle_c01"
+    case blackCandle="decor_candle_j01"
+    case lion="decor_figure_lionBronze_a01"
+    case paddle="misc_toy_pongPaddle_bat_a01"
+    var key:String { "holiday.imported."+rawValue }
 }
 
 struct HolidayGift: Codable, Equatable {
@@ -105,10 +133,20 @@ struct HolidayGift: Codable, Equatable {
 struct HolidayTreeState: Codable, Equatable {
     static let storageKey = "holiday.tree.configuration.v1"
     static let enabledKey = "holiday.tree.enabled"
-    static let maximumOrnaments = 36
-    static let maximumGifts = 5
+    static let maximumOrnaments = 48
+    static let maximumGifts = 8
 
-    static let prizeCount=50
+    static let legacyPrizeCount=50
+    static let prizeCount=legacyPrizeCount+HolidayImportedPrize.allCases.count
+    static func giftBoxModel(_ id:Int)->String { id%2 == 0 ? "box_cube_a01" : "box_cube_white_b04" }
+    static func importedPrize(_ id:Int)->HolidayImportedPrize? {
+        guard id>=legacyPrizeCount,id<prizeCount else { return nil }
+        let index=id-legacyPrizeCount
+        return HolidayImportedPrize.allCases.indices.contains(index) ? HolidayImportedPrize.allCases[index] : nil
+    }
+    static func prizeKey(_ id:Int)->String {
+        importedPrize(id)?.key ?? "holiday.family."+String(max(0,min(legacyPrizeCount-1,id))/5)
+    }
     private var prizes: Set<Int>?
     private var placements: [Int]?
     var collection:[Int] { (prizes ?? []).filter { (0..<Self.prizeCount).contains($0) }.sorted() }
@@ -130,7 +168,7 @@ struct HolidayTreeState: Codable, Equatable {
     var fir: HolidayFir = .spruce
     var lights: HolidayLights = .warm
     var topper: HolidayTopper = .goldStar
-    private(set) var ornaments: [HolidayOrnament] = [.red, .gold, .silver, .earth, .saturn, .star]
+    private(set) var ornaments: [HolidayOrnament] = [.realMarble1, .realMarble2, .realMarble4, .realMarble8, .earth, .saturn, .star]
     private(set) var unlocked: Set<HolidayOrnament> = []
     private(set) var gifts: [HolidayGift] = [HolidayGift(style:.scarlet,wrapID:3), HolidayGift(style:.gold,wrapID:12)]
 
@@ -164,7 +202,9 @@ struct HolidayTreeState: Codable, Equatable {
         guard gifts.indices.contains(index),gifts[index].canOpen(at:now) else { return nil }
         let tier=Self.rarity(gifts[index].wrapID ?? 3)
         let unseen=(0..<Self.prizeCount).filter { !collection.contains($0) }
-        let id=unseen.filter { Self.rarity($0)==tier }.randomElement() ?? unseen.randomElement() ?? collection.randomElement()
+        let tierMatches=unseen.filter { Self.rarity($0)==tier }
+        let realMatches=tierMatches.filter { Self.importedPrize($0) != nil }
+        let id=realMatches.randomElement() ?? tierMatches.randomElement() ?? unseen.randomElement() ?? collection.randomElement()
         if let id { gifts[index].prizeID=id;prizes=(prizes ?? []).union([id]) }
         gifts[index].opened=true
         let reward=gifts[index].reward
@@ -173,8 +213,10 @@ struct HolidayTreeState: Codable, Equatable {
     }
 
     static func unlockDate(now:Date=Date(),calendar:Calendar = .current) -> Date {
-        let year=calendar.component(.year,from:now)
-        return calendar.date(from:DateComponents(year:year,month:12,day:31)) ?? now
+        let parts=calendar.dateComponents([.year,.month,.day],from:now)
+        let year=parts.year ?? calendar.component(.year,from:now)
+        let seasonYear=(parts.month == 1 && (parts.day ?? 32) <= 7) ? year-1 : year
+        return calendar.date(from:DateComponents(year:seasonYear,month:12,day:31)) ?? now
     }
 
     mutating func removeGift(at index: Int) {
@@ -202,8 +244,9 @@ struct HolidayTreeState: Codable, Equatable {
         let slot = max(0,min(maximumOrnaments-1,index))
         let row = slot % 6
         let turn = slot / 6
-        let height = 0.22 + Double(row)*0.118
-        let angle = Double(turn)*Double.pi/3 + Double(row)*0.49 - 0.34
+        let extra = slot >= 36
+        let height = 0.22 + Double(row)*0.118 + (extra ? 0.043 : 0)
+        let angle = Double(turn%6)*Double.pi/3 + Double(row)*0.49 - 0.34 + (extra ? Double.pi/6 : 0)
         return (height,angle)
     }
 }

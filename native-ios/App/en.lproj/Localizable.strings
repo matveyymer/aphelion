@@ -1413,4 +1413,25 @@
 "graphics.strictPlanetScale" = "True planet scale";
 
 "credits.simready.title" = "Decorative 3D models";
-"credits.simready.changes" = "NVIDIA SimReady Assets. Candle: converted to USDZ and simulation components removed; decorative model, not scientific data.";
+"credits.simready.changes" = "NVIDIA SimReady Assets: converted to USDZ, optimized textures, scaled and adapted for decor. Not scientific data.";
+
+"holiday.simready.real" = "Real NVIDIA 3D model";
+"credits.holiday.backgrounds" = "Interiors: original generated images animated into seamless video loops, without Blender.";
+
+"holiday.ornament.realMarble1" = "Glass marble I";
+"holiday.ornament.realMarble2" = "Glass marble II";
+"holiday.ornament.realMarble4" = "Glass marble III";
+"holiday.ornament.realMarble8" = "Glass marble IV";
+"holiday.topper.glassSphere" = "Glass sphere";
+"holiday.imported.decor_persimmon_ornamentGlass_a01" = "Glass fruit";
+"holiday.imported.toy_marble_a01" = "Glass marble I";
+"holiday.imported.toy_marble_a02" = "Glass marble II";
+"holiday.imported.toy_marble_a04" = "Glass marble III";
+"holiday.imported.toy_marble_a08" = "Glass marble IV";
+"holiday.imported.toys_rubiksCube_a01" = "Puzzle cube";
+"holiday.imported.simready-candle" = "White candle";
+"holiday.imported.decor_candle_b01" = "Lavender candle";
+"holiday.imported.decor_candle_c01" = "Green candle";
+"holiday.imported.decor_candle_j01" = "Dark candle";
+"holiday.imported.decor_figure_lionBronze_a01" = "Bronze lion";
+"holiday.imported.misc_toy_pongPaddle_bat_a01" = "Table tennis paddle";
