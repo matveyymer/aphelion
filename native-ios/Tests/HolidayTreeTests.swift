@@ -102,11 +102,48 @@ extension HolidayTreeTests {
 
 
 extension HolidayTreeTests {
-    func testImportedPrizesDoNotReassignLegacyIDs() {
+    func testOnlyNewSourcePrizesAndMigration() {
         XCTAssertNil(HolidayTreeState.importedPrize(49))
-        XCTAssertNotNil(HolidayTreeState.importedPrize(50))
+        XCTAssertNil(HolidayTreeState.importedPrize(50))
+        XCTAssertEqual(HolidayTreeState.importedPrize(100),.puzzleCube)
         XCTAssertNil(HolidayTreeState.importedPrize(-1))
-        XCTAssertNil(HolidayTreeState.importedPrize(HolidayTreeState.prizeCount))
+        XCTAssertNil(HolidayTreeState.importedPrize(HolidayTreeState.prizeBase+HolidayTreeState.prizeCount))
         XCTAssertEqual(Set(HolidayImportedPrize.allCases.map(\.rawValue)).count,HolidayImportedPrize.allCases.count)
+        XCTAssertEqual(HolidayTreeState.migratePrize(55),HolidayTreeState.prizeBase)
+        XCTAssertEqual(HolidayTreeState.migratePrize(61),HolidayTreeState.prizeBase+1)
+        for id in 0..<62 {
+            let replacement=HolidayTreeState.migratePrize(id)
+            XCTAssertNotNil(replacement.flatMap(HolidayTreeState.importedPrize))
+        }
+        let initial=HolidayTreeState()
+        var json=(try! JSONSerialization.jsonObject(with:initial.encoded())) as! [String:Any]
+        json["prizes"]=[5,55,60,61];json["placements"]=[55,61];json["ornaments"]=["glass0","glass8","earth"]
+        var gifts=json["gifts"] as! [[String:Any]]
+        gifts[0]["opened"]=true;gifts[0]["prizeID"]=55;json["gifts"]=gifts
+        let restored=HolidayTreeState.restored(from:try! JSONSerialization.data(withJSONObject:json))
+        XCTAssertTrue(restored.gifts[0].opened)
+        XCTAssertEqual(restored.gifts[0].prizeID,HolidayTreeState.prizeBase)
+        XCTAssertTrue(restored.ornaments.allSatisfy{ !$0.legacyBlender })
+        XCTAssertTrue(restored.collection.allSatisfy{ HolidayTreeState.importedPrize($0) != nil })
+        XCTAssertEqual(restored.displayed,[HolidayTreeState.prizeBase,HolidayTreeState.prizeBase+1])
+    }
+
+    func testRotationIsFiniteAndPersists() {
+        XCTAssertEqual(HolidayTreeState.normalizedRotation(.infinity),0)
+        XCTAssertEqual(HolidayTreeState.normalizedRotation(8*Double.pi+0.72),0.72,accuracy:0.000001)
+        XCTAssertEqual(HolidayTreeState.normalizedRotation(-8*Double.pi-0.5),-0.5,accuracy:0.000001)
+    }
+
+    func testGroundSlotsClearFullRotatingCanopy() {
+        for fir in HolidayFir.allCases {
+            let gifts=(0..<HolidayTreeState.maximumGifts).map { HolidayTreeLayout.gift($0,canopyRadius:fir.width) }
+            for g in gifts { XCTAssertGreaterThan(g.radius-g.extent*0.71,fir.width+0.05) }
+            for i in gifts.indices { for j in gifts.indices where j>i {
+                let a=gifts[i],b=gifts[j]
+                XCTAssertGreaterThan(hypot(a.x-b.x,a.z-b.z),(a.extent+b.extent)*0.5)
+            } }
+            let loot=(0..<3).map { HolidayTreeLayout.prize($0,canopyRadius:fir.width) }
+            for p in loot { XCTAssertGreaterThan(p.radius-p.extent*0.71,fir.width+0.05) }
+        }
     }
 }

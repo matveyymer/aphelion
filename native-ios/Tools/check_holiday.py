@@ -11,21 +11,18 @@ parser.add_argument('ffmpeg', nargs='?', help='optional FFmpeg path for decoded 
 parser.add_argument('--bundle', type=Path, help='also verify byte-identical app bundle resources')
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]/'Resources'/'Holiday'
-for name in 'spruce silver snowy slim alpine golden midnight pink'.split():
-    for level in (0,1):
-        assert (root/f'{name}{level}.fir').is_file()
-    assert (root/f'{name}0.fir').stat().st_size>(root/f'{name}1.fir').stat().st_size
-for name,count in [('prize',50),('wrap',50),('glass',30)]:
-    for i in range(count):
-        assert (root/f'{name}{i}.fir').is_file()
-        if name!='glass': assert (root/f'{name}{i}.png').is_file()
-for path in root.glob('*.fir'):
-    data=path.read_bytes()
-    assert 0<len(data)<=3000000 and len(data)%30==0,path
-    assert max(data[9::10])<=(2 if path.stem.startswith('glass') else 4)
+assert not list(root.glob('*.fir')), 'Retired Blender mesh bundled'
+assert not list(root.glob('prize*.png')) and not list(root.glob('wrap*.png')), 'Retired Blender thumbnails bundled'
 for path in root.glob('*.png'):
     assert path.read_bytes()[-8:]==b'IEND\xaeB`\x82',path
-print('Validated legacy meshes and PNGs',flush=True)
+fir=json.loads((root/'fir-source.json').read_text())
+assert fir['license']=='CC0-1.0' and fir['source']=='https://tevy.dev/models/christmas-tree'
+assert fir['axis']=='Y' and fir['triangles']<20000
+assert hashlib.sha256((root/'holiday-fir.usdz').read_bytes()).hexdigest()==fir['sha256']
+assert (root/'holiday-fir.png').is_file()
+with zipfile.ZipFile(root/'holiday-fir.usdz') as z:
+    assert z.testzip() is None and any(n.endswith('.png') for n in z.namelist())
+print('Validated CC0 Tevy tree; no retired Blender models in package',flush=True)
 
 credits=json.loads((root/'simready-decor-credits.json').read_text())
 assert credits and len({entry['asset'] for entry in credits})==len(credits)
@@ -44,7 +41,7 @@ for entry in credits:
         assert any(name.lower().endswith(('.png','.jpeg','.jpg')) for name in names),path
     if entry.get('thumbnail'): assert (root/entry['thumbnail']).is_file()
 assert (root/'SimReady-LICENSE.txt').is_file()
-assert sum(e['byteSize'] for e in credits)<=20*1024*1024
+assert sum(e['byteSize'] for e in credits)<=28*1024*1024
 print(f'Validated {len(credits)} source-attributed SimReady USDZs',flush=True)
 
 videos=json.loads((root/'room-video-manifest.json').read_text())
@@ -64,7 +61,8 @@ for entry in videos:
         print(name,'seam',round(diffs[0],4),'p99',round(np.percentile(diffs,99),4),flush=True)
 if args.bundle:
     bundled=args.bundle/'Holiday'
-    names=['SimReady-LICENSE.txt','simready-decor-credits.json','room-video-manifest.json']+[e['file'] for e in credits]+[e['thumbnail'] for e in credits if e.get('thumbnail')]+[entry['room']+ext for entry in videos for ext in ('.mp4','.jpg')]
+    names=['SimReady-LICENSE.txt','simready-decor-credits.json','room-video-manifest.json','holiday-fir.usdz','holiday-fir.png','fir-source.json']+[e['file'] for e in credits]+[e['thumbnail'] for e in credits if e.get('thumbnail')]+[entry['room']+ext for entry in videos for ext in ('.mp4','.jpg')]
     for name in names:
         assert (root/name).read_bytes()==(bundled/name).read_bytes(),name
+    assert not list(bundled.glob('*.fir')) and not list(bundled.glob('prize*.png')) and not list(bundled.glob('wrap*.png'))
     print('Verified holiday assets in iOS app bundle',flush=True)

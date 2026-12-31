@@ -1423,15 +1423,16 @@
 "holiday.ornament.realMarble4" = "Glass marble III";
 "holiday.ornament.realMarble8" = "Glass marble IV";
 "holiday.topper.glassSphere" = "Glass sphere";
-"holiday.imported.decor_persimmon_ornamentGlass_a01" = "Glass fruit";
-"holiday.imported.toy_marble_a01" = "Glass marble I";
-"holiday.imported.toy_marble_a02" = "Glass marble II";
-"holiday.imported.toy_marble_a04" = "Glass marble III";
-"holiday.imported.toy_marble_a08" = "Glass marble IV";
+
+"holiday.imported.misc_headphones_a01" = "Headphones";
+"holiday.imported.computer_desktop_tower_a01" = "Desktop computer";
+"holiday.imported.computer_keyboard_a01" = "Keyboard";
+"holiday.imported.computer_monitor_office_a01" = "Monitor";
+"holiday.imported.computer_mouse_office_b01" = "Mouse";
+"holiday.imported.misc_cassette_audioCased_a01" = "Audio cassette";
+"holiday.imported.vehicle_bicycle_green_a01" = "Bicycle";
+"holiday.imported.misc_ball_baseball_a01" = "Baseball";
+"holiday.imported.personal_clutchBag_chainStrap_a01" = "Chain-strap bag";
 "holiday.imported.toys_rubiksCube_a01" = "Puzzle cube";
-"holiday.imported.simready-candle" = "White candle";
-"holiday.imported.decor_candle_b01" = "Lavender candle";
-"holiday.imported.decor_candle_c01" = "Green candle";
-"holiday.imported.decor_candle_j01" = "Dark candle";
-"holiday.imported.decor_figure_lionBronze_a01" = "Bronze lion";
 "holiday.imported.misc_toy_pongPaddle_bat_a01" = "Table tennis paddle";
+"credits.holiday.fir" = "Tevy fir model (CC0 1.0), original decorations removed and adapted for Aphelion.";

@@ -145,6 +145,8 @@ struct AppSourceCreditsView:View {
                 Link("CC BY 4.0",destination:URL(string:"https://creativecommons.org/licenses/by/4.0/")!)
                 Text("credits.simready.changes").font(.caption).foregroundStyle(.secondary)
                 Text("credits.holiday.backgrounds").font(.caption).foregroundStyle(.secondary)
+                Link("Tevy · Christmas tree · CC0 1.0",destination:URL(string:"https://tevy.dev/models/christmas-tree")!)
+                Text("credits.holiday.fir").font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Link("NASA/JPL · DE440 — Park et al. (2021)",destination:URL(string:"https://ssd.jpl.nasa.gov/doc/de440_de441.html")!)

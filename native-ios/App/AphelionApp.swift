@@ -50,6 +50,8 @@ struct RootView: View {
     @State private var pendingSetupRoute: SystemSurfaceRoute?
     @AppStorage(FirstLaunchPreferences.completedKey) private var setupComplete=false
     @State private var page: MainPage = .space
+    @State private var holidayVisited=false
+    @StateObject private var holidayScene=HolidaySceneSession()
     @State private var hideUI=false
     @AppStorage(FirstLaunchPreferences.frameRateKey) private var mapFPS=30
     private let timer=Timer.publish(every:MapPlayback.wallInterval,on:.main,in:.common).autoconnect()
@@ -73,6 +75,7 @@ struct RootView: View {
     private var tabSelection:Binding<MainPage> {
         Binding(get:{page},set:{ next in
             guard next != page else {return}
+            if next == .holiday { holidayVisited=true }
             page=next
             NativeHaptics.control()
         })
@@ -101,7 +104,7 @@ struct RootView: View {
             }
             if holidayEnabled {
                 Tab("holiday.title",image:"HolidayEvergreen",value:MainPage.holiday) {
-                    if page == .holiday { HolidayTreeView() }
+                    if holidayVisited || page == .holiday { HolidayTreeView(selected:page == .holiday,sceneSession:holidayScene) }
                     else { Color.clear }
                 }
             }
@@ -109,6 +112,7 @@ struct RootView: View {
                 PhysicsSettings(model:model,liveActivities:liveActivities,openEvent:openEvent,openSkyAR:openSkyAR)
             }
         }
+        .onChange(of:page) { _,next in if next == .holiday { holidayVisited=true } }
         .overlay {
             DockSnowOverlay(session:dockSnow,active:dockSnowEnabled && !reduceMotion &&
                             scenePhase == .active && mapSheet == nil &&

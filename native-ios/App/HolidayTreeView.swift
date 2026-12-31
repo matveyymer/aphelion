@@ -29,7 +29,15 @@ private struct HolidayGlassButton:ButtonStyle {
 }
 
 struct HolidayTreeView: View {
+    let selected:Bool
+    let sceneSession:HolidaySceneSession
+    init(selected:Bool,sceneSession:HolidaySceneSession) {
+        self.selected=selected;self.sceneSession=sceneSession
+        _state=State(initialValue:HolidayTreeState.restored(from:UserDefaults.standard.data(forKey:HolidayTreeState.storageKey) ?? Data()))
+    }
     @State private var visible=false
+    @State private var restored=false
+    @AppStorage(HolidayTreeState.rotationKey) private var savedRotation=0.0
     @State private var panel=false
     @State private var inspection:HolidayInspection?
     @State private var revealing:Int?
@@ -58,9 +66,9 @@ struct HolidayTreeView: View {
                         .frame(width:proxy.size.width,height:proxy.size.height).clipped()
                 }.ignoresSafeArea().allowsHitTesting(false)
             }
-            HolidayMovie(room:state.room,active:visible && scenePhase == .active && inspection == nil && giftPreview == nil && !reduceMotion)
+            HolidayMovie(room:state.room,active:selected && visible && scenePhase == .active && inspection == nil && giftPreview == nil && !reduceMotion)
                 .opacity(reduceMotion ? 0 : 1).ignoresSafeArea().allowsHitTesting(false)
-            HolidaySceneView(state:state,reduceMotion:reduceMotion,active:visible && scenePhase == .active && inspection == nil && giftPreview == nil,openGift:inspectGift,
+            HolidaySceneView(state:state,reduceMotion:reduceMotion,active:selected && visible && scenePhase == .active && inspection == nil && giftPreview == nil,rotation:savedRotation,session:sceneSession,rotationChanged:{ savedRotation=HolidayTreeState.normalizedRotation($0) },openGift:inspectGift,
                              inspect:{ inspection=HolidayInspection(id:$0) })
                 .ignoresSafeArea()
             VStack(spacing:10) {
@@ -122,7 +130,7 @@ struct HolidayTreeView: View {
                     .frame(maxWidth:.infinity,alignment:.leading)
                     .padding(.bottom,10)
                 }
-                .scrollIndicators(.hidden).frame(maxHeight:260)
+                .id(category).scrollIndicators(.hidden).frame(maxHeight:250)
             }
                     .padding(14)
                     .background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:26))
@@ -132,22 +140,29 @@ struct HolidayTreeView: View {
                 }
             }
         }
-        .onAppear { state=HolidayTreeState.restored(from:saved); visible=true;updateAudio() }
+        .onAppear {
+            if !restored { restored=true; saved=state.encoded() }
+            visible=true;updateAudio()
+        }
+        .onChange(of:selected) { _,isSelected in
+            if !isSelected { panel=false; inspection=nil; giftPreview=nil }
+            updateAudio()
+        }
         .onDisappear { visible=false;audio.stop() }
         .sheet(item:$inspection) { item in
-            reward(item.id,newly:false,wrap:0)
+            reward(item.id,newly:false,wrap:0).presentationDetents([.medium,.large])
         }
         .onChange(of:scenePhase) { _,_ in updateAudio() }
         .onChange(of:soundEnabled) { _,_ in updateAudio() }
         .onChange(of:state.room) { _,_ in updateAudio() }
         .sheet(item:$giftPreview) { item in
             giftSheet(item.id)
-                .presentationDetents([.medium])
+                .presentationDetents([.medium,.large])
                 .presentationDragIndicator(.visible)
         }
-        .onChange(of:state) { _, newValue in saved=newValue.encoded() }
+        .onChange(of:state) { _, newValue in if restored { saved=newValue.encoded() } }
         .confirmationDialog("holiday.reset.confirm",isPresented:$reset,titleVisibility:.visible) {
-            Button("holiday.reset",role:.destructive) { state.resetDesign() }
+            Button("holiday.reset",role:.destructive) { state.resetDesign();savedRotation=0 }
             Button("settings.cancel",role:.cancel) {}
         }
     }
@@ -202,7 +217,7 @@ struct HolidayTreeView: View {
                     .accessibilityLabel(Text("holiday.undo"))
             }
             optionsGrid {
-                ForEach(HolidayOrnament.allCases.filter { $0.cosmic == cosmicOnly && (!$0.exclusive || state.unlocked.contains($0)) }.sorted { lhs,rhs in
+                ForEach(HolidayOrnament.allCases.filter { !$0.legacyBlender && $0.cosmic == cosmicOnly && (!$0.exclusive || state.unlocked.contains($0)) }.sorted { lhs,rhs in
                     (lhs.simReadyModel != nil ? 0 : 1) < (rhs.simReadyModel != nil ? 0 : 1)
                 },id:\.self) { item in
                     option(item.key,symbol:item.symbol,tint:Color(uiColor:HolidaySceneFactory.ornamentColor(item)),selected:false) {
@@ -356,30 +371,42 @@ struct HolidayTreeView: View {
 
     }
     private func updateAudio() {
-        if visible && soundEnabled && scenePhase == .active { audio.play(room:state.room) }
+        if selected && visible && soundEnabled && scenePhase == .active { audio.play(room:state.room) }
         else { audio.stop() }
     }
 }
 
-private struct HolidaySceneView: UIViewRepresentable {
-    var state: HolidayTreeState
-    var reduceMotion: Bool
-    var active: Bool
-    var openGift:(Int)->Void
+/// Session is owned by the root tab, not the transient SCNView. Returning to
+/// the tab reattaches the already-built scene, with geometry and camera intact.
+final class HolidaySceneSession:ObservableObject {
+    var scene:SCNScene?
+    var previous:HolidayTreeState?
+    var previousMotion:Bool?
+}
 
+private struct HolidaySceneView: UIViewRepresentable {
+    var state:HolidayTreeState
+    var reduceMotion:Bool
+    var active:Bool
+    var rotation:Double
+    let session:HolidaySceneSession
+    var rotationChanged:(Double)->Void
+    var openGift:(Int)->Void
     var inspect:(Int)->Void
-    func makeCoordinator()->Coordinator { Coordinator(openGift:openGift) }
+    func makeCoordinator()->Coordinator { Coordinator(openGift:openGift,rotation:rotation) }
 
     func makeUIView(context:Context)->SCNView {
         let view=SCNView()
         view.antialiasingMode = .multisampling2X
         view.preferredFramesPerSecond=ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60
         view.allowsCameraControl=false
+        view.autoenablesDefaultLighting=false
         view.backgroundColor = .clear;view.isOpaque=false
         view.rendersContinuously=false
         let pan=UIPanGestureRecognizer(target:context.coordinator,action:#selector(Coordinator.pan(_:)))
         view.addGestureRecognizer(pan)
         let tap=UITapGestureRecognizer(target:context.coordinator,action:#selector(Coordinator.tap(_:)))
+        tap.require(toFail:pan)
         view.addGestureRecognizer(tap)
         context.coordinator.view=view
         return view
@@ -387,45 +414,66 @@ private struct HolidaySceneView: UIViewRepresentable {
 
     func updateUIView(_ view:SCNView,context:Context) {
         let coordinator=context.coordinator
-        coordinator.openGift=openGift
-        coordinator.inspect=inspect
-        if let scene=view.scene {
-            if coordinator.previous != state || coordinator.previousMotion != reduceMotion {
-                HolidaySceneFactory.update(scene,state,previous:coordinator.previousMotion == reduceMotion ? coordinator.previous : nil,animate:!reduceMotion)
+        coordinator.openGift=openGift;coordinator.inspect=inspect;coordinator.rotationChanged=rotationChanged
+        let scene:SCNScene
+        if let existing=session.scene {
+            scene=existing
+            if session.previous != state || session.previousMotion != reduceMotion {
+                HolidaySceneFactory.update(scene,state,previous:session.previousMotion == reduceMotion ? session.previous : nil,animate:!reduceMotion)
             }
         } else {
-            let scene=HolidaySceneFactory.make(state,animate:!reduceMotion)
+            scene=HolidaySceneFactory.make(state,animate:!reduceMotion)
+            session.scene=scene
+        }
+        session.previous=state;session.previousMotion=reduceMotion
+        if view.scene !== scene {
             view.scene=scene
             view.pointOfView=scene.rootNode.childNode(withName:"holiday.camera",recursively:false)
+            view.prepare([scene],completionHandler:nil)
         }
-        coordinator.previous=state;coordinator.previousMotion=reduceMotion
+        coordinator.previousMotion=reduceMotion
+        if !coordinator.dragging {
+            coordinator.rotation=Float(HolidayTreeState.normalizedRotation(rotation))
+            scene.rootNode.childNode(withName:"holiday.fir",recursively:false)?.eulerAngles.y=coordinator.rotation
+        }
         view.scene?.isPaused = !active
         view.preferredFramesPerSecond=ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60
-        view.isPlaying=active && !reduceMotion
+        view.isPlaying=active
+        view.rendersContinuously=active && !reduceMotion
+        if active { view.setNeedsDisplay() }
     }
 
     static func dismantleUIView(_ view:SCNView,coordinator:Coordinator) {
-        view.isPlaying=false
+        view.rendersContinuously=false;view.isPlaying=false
+        view.scene?.isPaused=true
+        // The shared scene session keeps the scene; detaching only stops GPU work.
         view.scene=nil
     }
 
     final class Coordinator:NSObject {
-        weak var view: SCNView?
+        weak var view:SCNView?
         var inspect:((Int)->Void)?
-        var previous: HolidayTreeState?
-        var previousMotion: Bool?
-        var rotation: Float=0
+        var rotationChanged:((Double)->Void)?
+        var previousMotion:Bool?
+        var rotation:Float
+        var dragging=false
         var openGift:(Int)->Void
-        init(openGift:@escaping (Int)->Void) { self.openGift=openGift }
+        init(openGift:@escaping (Int)->Void,rotation:Double) { self.openGift=openGift;self.rotation=Float(HolidayTreeState.normalizedRotation(rotation)) }
 
         @objc func pan(_ gesture:UIPanGestureRecognizer) {
-            guard let view=view,
-                  let fir=view.scene?.rootNode.childNode(withName:"holiday.fir",recursively:false) else { return }
-            if gesture.state == .changed {
+            guard let view=view,let fir=view.scene?.rootNode.childNode(withName:"holiday.fir",recursively:false) else { return }
+            switch gesture.state {
+            case .began:
+                dragging=true;fir.removeAction(forKey:"holiday.sway");fir.eulerAngles.z=0
+            case .changed:
                 rotation += Float(gesture.translation(in:view).x)*0.009
                 rotation.formTruncatingRemainder(dividingBy:2*Float.pi)
                 fir.eulerAngles.y=rotation
                 gesture.setTranslation(.zero,in:view)
+                view.setNeedsDisplay()
+            case .ended,.cancelled,.failed:
+                dragging=false;rotationChanged?(Double(rotation))
+            default:break
             }
         }
 

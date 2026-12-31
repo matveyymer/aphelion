@@ -1396,15 +1396,16 @@
 "holiday.ornament.realMarble4" = "Стеклянный шар III";
 "holiday.ornament.realMarble8" = "Стеклянный шар IV";
 "holiday.topper.glassSphere" = "Стеклянный шар";
-"holiday.imported.decor_persimmon_ornamentGlass_a01" = "Стеклянный плод";
-"holiday.imported.toy_marble_a01" = "Стеклянный шар I";
-"holiday.imported.toy_marble_a02" = "Стеклянный шар II";
-"holiday.imported.toy_marble_a04" = "Стеклянный шар III";
-"holiday.imported.toy_marble_a08" = "Стеклянный шар IV";
+
+"holiday.imported.misc_headphones_a01" = "Наушники";
+"holiday.imported.computer_desktop_tower_a01" = "Игровой компьютер";
+"holiday.imported.computer_keyboard_a01" = "Клавиатура";
+"holiday.imported.computer_monitor_office_a01" = "Монитор";
+"holiday.imported.computer_mouse_office_b01" = "Мышь";
+"holiday.imported.misc_cassette_audioCased_a01" = "Аудиокассета";
+"holiday.imported.vehicle_bicycle_green_a01" = "Велосипед";
+"holiday.imported.misc_ball_baseball_a01" = "Бейсбольный мяч";
+"holiday.imported.personal_clutchBag_chainStrap_a01" = "Сумка на цепочке";
 "holiday.imported.toys_rubiksCube_a01" = "Кубик Рубика";
-"holiday.imported.simready-candle" = "Белая свеча";
-"holiday.imported.decor_candle_b01" = "Лавандовая свеча";
-"holiday.imported.decor_candle_c01" = "Зелёная свеча";
-"holiday.imported.decor_candle_j01" = "Тёмная свеча";
-"holiday.imported.decor_figure_lionBronze_a01" = "Бронзовый лев";
 "holiday.imported.misc_toy_pongPaddle_bat_a01" = "Ракетка для пинг-понга";
+"credits.holiday.fir" = "Модель ели Tevy (CC0 1.0), без исходных украшений, адаптирована для Aphelion.";

@@ -11,70 +11,87 @@ struct HolidayMovie:UIViewRepresentable {
 
 struct HolidayInspection:Identifiable { let id:Int }
 
+/// Fits the camera only after UIKit supplies the actual sheet dimensions.
+/// The fit uses rendered geometry, not imported empty-node bounding spheres.
+private final class HolidayPrizeSCNView:SCNView {
+    var modelCenter=SCNVector3Zero
+    var radius:Float=0.5
+    private var fitted=false
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard !fitted,bounds.width>1,bounds.height>1,let camera=pointOfView else { return }
+        fitted=true
+        let aspect=Float(bounds.width/bounds.height)
+        let vertical=Float.pi/10 // 36 degree vertical field of view
+        let horizontal=2*atan(tan(vertical/2)*max(0.2,aspect))
+        let distance=max(0.2,radius)/sin(min(vertical,horizontal)/2)*1.16
+        let direction=SIMD3<Float>(0.32,0.24,1)
+        let norm=sqrt(direction.x*direction.x+direction.y*direction.y+direction.z*direction.z)
+        camera.position=SCNVector3(modelCenter.x+direction.x/norm*distance,modelCenter.y+direction.y/norm*distance,modelCenter.z+direction.z/norm*distance)
+        camera.look(at:modelCenter)
+        defaultCameraController.target=modelCenter
+        setNeedsDisplay()
+    }
+}
+
 struct HolidayModelViewer:UIViewRepresentable {
     let id:Int
     let active:Bool
     func makeUIView(context:Context)->SCNView {
-        let view=SCNView()
+        let view=HolidayPrizeSCNView()
         let scene=SCNScene()
+        scene.background.contents=UIColor.clear
+        scene.lightingEnvironment.contents=HolidayAssets.studioEnvironment
+        scene.lightingEnvironment.intensity=0.22
         let model=HolidaySceneFactory.collectible(id)
         scene.rootNode.addChildNode(model)
-        let camera=SCNNode()
-        camera.camera=SCNCamera()
-        let (center,boundRadius)=model.boundingSphere
-        let radius=max(0.18,boundRadius)
-        camera.position=SCNVector3(center.x+radius*0.8,center.y+radius*0.65,center.z+radius*3.6)
-        camera.look(at:center)
-        scene.rootNode.addChildNode(camera)
-        view.scene=scene;view.pointOfView=camera
-        view.backgroundColor = .clear
-        view.autoenablesDefaultLighting=true
-        view.allowsCameraControl=true
-        view.defaultCameraController.target=center
-        view.preferredFramesPerSecond=60
+        if let b=HolidayAssets.visualBounds(model) {
+            view.modelCenter=SCNVector3((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2)
+            let x=b.max.x-b.min.x,y=b.max.y-b.min.y,z=b.max.z-b.min.z
+            view.radius=max(0.06,sqrt(x*x+y*y+z*z)/2)
+        }
+        let camera=SCNNode();camera.camera=SCNCamera();camera.camera?.fieldOfView=36
+        camera.camera?.wantsHDR=false
+        camera.position=SCNVector3(view.modelCenter.x,view.modelCenter.y,view.modelCenter.z+view.radius*4)
+        camera.look(at:view.modelCenter);scene.rootNode.addChildNode(camera)
+        let ambient=SCNNode();ambient.light=SCNLight();ambient.light?.type = .ambient;ambient.light?.intensity=210;scene.rootNode.addChildNode(ambient)
+        let light=SCNNode();light.light=SCNLight();light.light?.type = .directional;light.light?.intensity=460
+        light.position=SCNVector3(1,2,2);light.look(at:view.modelCenter);scene.rootNode.addChildNode(light)
+        let fill=SCNNode();fill.light=SCNLight();fill.light?.type = .directional;fill.light?.intensity=150
+        fill.position=SCNVector3(-2,1,1);fill.look(at:view.modelCenter);scene.rootNode.addChildNode(fill)
+        view.scene=scene;view.pointOfView=camera;view.backgroundColor = .clear;view.isOpaque=false
+        view.autoenablesDefaultLighting=false;view.allowsCameraControl=true
+        view.defaultCameraController.target=view.modelCenter
+        view.preferredFramesPerSecond=30;view.rendersContinuously=false
         return view
     }
-    func updateUIView(_ view:SCNView,context:Context) { view.isPlaying=active }
+    func updateUIView(_ view:SCNView,context:Context) { view.isPlaying=active;if active { view.setNeedsDisplay() } }
 }
 
+/// Actual source thumbnails or visible SwiftUI symbols. Offscreen SceneKit
+/// snapshots were blank on device and blocked the main thread while scrolling.
 struct HolidayThumbnail:View {
     let key:String
     let symbol:String
-    @State private var image:UIImage?
-    @MainActor private static let cache:NSCache<NSString,UIImage> = {
-        let cache=NSCache<NSString,UIImage>();cache.countLimit=72;cache.totalCostLimit=8*1024*1024;return cache
-    }()
+    private var sourceImage:UIImage? {
+        let asset=String(key.split(separator:".").last ?? "")
+        if key.hasPrefix("holiday.room.") { return HolidayAssets.image(asset,"jpg") }
+        if key.hasPrefix("holiday.fir.") { return HolidayAssets.image("holiday-fir","png") }
+        if key.hasPrefix("prize"),let id=Int(key.dropFirst(5)),let imported=HolidayTreeState.importedPrize(id) { return HolidayAssets.image(imported.rawValue,"png") }
+        if let ornament=HolidayOrnament.allCases.first(where:{$0.key==key}),let model=ornament.simReadyModel { return HolidayAssets.image(model,"png") }
+        if key==HolidayTopper.glassSphere.key { return HolidayAssets.image("toy_marble_a02","png") }
+        return nil
+    }
     var body:some View {
         Group {
-            if let image { Image(uiImage:image).resizable().scaledToFit() }
-            else if symbol=="HolidayEvergreen" { Image("HolidayEvergreen").resizable().scaledToFit() }
-            else { Image(systemName:symbol).font(.title) }
-        }
-        .frame(height:56)
-        .task(id:key) {
-            let cacheKey:String
-            if key.hasPrefix("wrap"),let id=Int(key.dropFirst(4)) {
-                cacheKey="wrap-style-"+String(id%HolidayGiftStyle.allCases.count)
-            } else { cacheKey=key }
-            if let cached=Self.cache.object(forKey:cacheKey as NSString) { image=cached;return }
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            let asset=String(key.split(separator:".").last ?? "")
-            if key.hasPrefix("holiday.room.") { image=HolidayAssets.image(asset,"jpg") }
-            else if key.hasPrefix("holiday.fir.") { image=HolidayAssets.image(asset,"png") }
-            else if key.hasPrefix("prize"),let id=Int(key.dropFirst(5)) {
-                if let imported=HolidayTreeState.importedPrize(id) {
-                    image=HolidayAssets.image(imported.rawValue,"png") ?? HolidaySceneFactory.previewPrize(id)
-                } else { image=HolidayAssets.image(asset,"png") }
-            } else if key.hasPrefix("wrap"),let id=Int(key.dropFirst(4)) {
-                image=HolidaySceneFactory.previewWrap(id) ?? HolidayAssets.image(asset,"png")
-            } else if let ornament=HolidayOrnament.allCases.first(where:{$0.key==key}),let model=ornament.simReadyModel {
-                image=HolidayAssets.image(model,"png") ?? HolidaySceneFactory.preview(key)
-            } else if key==HolidayTopper.glassSphere.key {
-                image=HolidayAssets.image("toy_marble_a02","png") ?? HolidaySceneFactory.preview(key)
-            } else { image=HolidaySceneFactory.preview(key) }
-            if let image { Self.cache.setObject(image,forKey:cacheKey as NSString,cost:Int(image.size.width*image.size.height)*4) }
-        }
+            if let image=sourceImage { Image(uiImage:image).resizable().scaledToFit() }
+            else if key.hasPrefix("wrap"),let id=Int(key.dropFirst(4)) {
+                Image(systemName:"gift.fill").font(.system(size:32,weight:.medium))
+                    .foregroundStyle(Color(uiColor:HolidaySceneFactory.giftColor(HolidayGiftStyle.allCases[id%HolidayGiftStyle.allCases.count])).gradient)
+            } else if symbol=="HolidayEvergreen" { Image("HolidayEvergreen").resizable().scaledToFit() }
+            else { Image(systemName:symbol).font(.system(size:30,weight:.medium)) }
+        }.frame(height:56)
+        .accessibilityHidden(true)
     }
 }
 

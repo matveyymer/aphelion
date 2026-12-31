@@ -80,7 +80,7 @@ enum HolidaySceneFactory {
         m.roughness.contents=rough
         if glow>0 {
             m.emission.contents=color
-            m.emission.intensity=CGFloat(glow)
+            m.emission.intensity=CGFloat(min(0.40,glow))
         }
         return m
     }
@@ -134,26 +134,28 @@ enum HolidaySceneFactory {
         let fir=SCNNode();fir.name="holiday.fir";root.addChildNode(fir)
         let camera=SCNNode();camera.name="holiday.camera"
         camera.camera=SCNCamera()
-        camera.camera?.fieldOfView=39
+        camera.camera?.fieldOfView=43
         camera.camera?.zNear=0.05;camera.camera?.zFar=45
-        camera.position=SCNVector3(0,2.04,6.8)
-        camera.look(at:SCNVector3(0,1.62,-0.25));root.addChildNode(camera)
+        // Match the SDR video behind this transparent SceneKit layer.
+        camera.camera?.wantsHDR=false
+        camera.position=SCNVector3(0,2.15,7.85)
+        camera.look(at:SCNVector3(0,1.36,0.15));root.addChildNode(camera)
         let ambient=SCNNode()
         ambient.light=SCNLight();ambient.light?.type = .ambient
-        ambient.light?.color=rgb(0xffe5cf);ambient.light?.intensity=490
+        ambient.light?.color=rgb(0xffe5cf);ambient.light?.intensity=140
         root.addChildNode(ambient)
         let key=SCNNode()
-        key.light=SCNLight();key.light?.type = .spot
+        key.light=SCNLight();key.light?.type = .directional
         key.light?.color=state.room == .observatory ? rgb(0xaad8ff) : rgb(0xffe0b8)
-        key.light?.intensity=1200
+        key.light?.intensity=425
         key.light?.spotInnerAngle=52;key.light?.spotOuterAngle=83
         key.light?.castsShadow=true;key.light?.shadowMapSize=CGSize(width:1024,height:1024)
         key.light?.shadowRadius=3;key.light?.shadowSampleCount=8
         key.position=SCNVector3(-2.5,5.2,3.4);key.look(at:SCNVector3(0,0.8,0));root.addChildNode(key)
         let fill=SCNNode()
-        fill.light=SCNLight();fill.light?.type = .omni
-        fill.light?.color=rgb(0xb1ccff);fill.light?.intensity=330
-        fill.position=SCNVector3(2.4,2.9,1.8);root.addChildNode(fill)
+        fill.light=SCNLight();fill.light?.type = .directional
+        fill.light?.color=rgb(0xb1ccff);fill.light?.intensity=125
+        fill.position=SCNVector3(2.4,2.9,1.8);fill.look(at:SCNVector3(0,1,0));root.addChildNode(fill)
         ambient.name="ambient"; key.name="key"; fill.name="fill"
         key.light?.castsShadow=false
         update(scene,state,previous:nil,animate:animate)
@@ -171,44 +173,27 @@ enum HolidaySceneFactory {
             let cool=[HolidayRoom.scandinavian,.modern,.observatory].contains(state.room)
             let dim=[HolidayRoom.library,.loft,.fireplace].contains(state.room)
             let light=root.childNode(withName:"key",recursively:false)?.light
-            light?.color=rgb(cool ? 0xd7eaff : 0xffdaa9)
-            light?.intensity=dim ? 810 : 1190
-            root.childNode(withName:"ambient",recursively:false)?.light?.intensity=dim ? 350 : 520
-            scene.lightingEnvironment.contents=HolidayAssets.image(state.room.rawValue,"jpg")
-            scene.lightingEnvironment.intensity=dim ? 0.38 : 0.57
-            let decor=replace("holiday.simready-decor",under:root)
-            if state.room == .fireplace || state.room == .classic,
-               let candle=HolidayAssets.decorativeModel("simready-candle") {
-                candle.position=SCNVector3(-1.05,0.005,0.79)
-                candle.scale=SCNVector3(2.4,2.4,2.4)
-                decor.addChildNode(candle)
-                let small=candle.clone()
-                small.position=SCNVector3(-1.18,0.005,0.57)
-                small.scale=SCNVector3(1.6,1.6,1.6)
-                decor.addChildNode(small)
-            }
+            light?.color=rgb(cool ? 0xe2ecff : 0xffe5cb)
+            light?.intensity=dim ? 300 : 425
+            root.childNode(withName:"ambient",recursively:false)?.light?.intensity=dim ? 105 : 150
+            root.childNode(withName:"fill",recursively:false)?.light?.intensity=dim ? 100 : 125
+            scene.lightingEnvironment.contents=HolidayAssets.studioEnvironment
+            scene.lightingEnvironment.intensity=dim ? 0.13 : 0.19
         }
         let changed=previous?.fir != state.fir
         if changed {
             let foliage=replace("needles",under:fir)
-            let base=firColor(state.fir)
-            let palette=[rgb(0x593420),base.blended(with:.black,fraction:0.28),base,base.blended(with:.white,fraction:0.16),rgb(0xe6f2fc)]
-            let low=HolidayAssets.mesh(state.fir.rawValue+"1",palette:palette)
-            if ProcessInfo.processInfo.isLowPowerModeEnabled { foliage.geometry=low }
-            else {
-                foliage.geometry=HolidayAssets.mesh(state.fir.rawValue+"0",palette:palette)
-                if let low { foliage.geometry?.levelsOfDetail=[SCNLevelOfDetail(geometry:low,screenSpaceRadius:280)] }
-            }
-            if foliage.geometry == nil { buildFir(state.fir,root:foliage) }
+            if let real=HolidayAssets.firModel(state.fir) { foliage.addChildNode(real) }
+            else { buildFir(state.fir,root:foliage) } // Emergency fallback only; no retired meshes.
         }
         if changed || previous?.ornaments != state.ornaments {
             let ornaments=replace("holiday.ornaments",under:fir)
         for (index,ornament) in state.ornaments.enumerated() {
             let placement=HolidayTreeState.placement(index)
             let h=placement.height, theta=placement.angle
-            let radius=state.fir.width*(1-h)*0.80+0.084
+            let radius=HolidayTreeLayout.radius(h,width:state.fir.width)+0.015
             let holder=SCNNode()
-            holder.position=SCNVector3(Float(sin(theta)*radius),Float(h*state.fir.height+0.15),Float(cos(theta)*radius))
+            holder.position=SCNVector3(Float(sin(theta)*radius),Float(h*state.fir.height-0.085),Float(cos(theta)*radius))
             holder.eulerAngles.y=Float(theta)
             ornaments.addChildNode(holder)
             drawOrnament(ornament,on:holder)
@@ -218,16 +203,16 @@ enum HolidaySceneFactory {
             buildLights(state.lights,fir:state.fir,root:replace("cord",under:fir),animate:animate)
         }
         if changed || previous?.topper != state.topper {
-            drawTopper(state.topper,height:state.fir.height+0.13,on:replace("top",under:fir))
+            drawTopper(state.topper,height:state.fir.height-0.045,on:replace("top",under:fir))
         }
-        if previous?.gifts != state.gifts || previous?.displayed != state.displayed {
+        if changed || previous?.gifts != state.gifts || previous?.displayed != state.displayed {
             let floor=replace("presents",under:root)
-            let shadow=SCNPlane(width:2.5,height:1.8)
+            let shadow=SCNPlane(width:CGFloat(state.fir.width*2.25),height:CGFloat(state.fir.width*2.25))
             let shade=SCNMaterial()
             shade.lightingModel = .constant
             shade.diffuse.contents=UIGraphicsImageRenderer(size:CGSize(width:128,height:128)).image { renderer in
                 let cg=renderer.cgContext
-                let colors=[UIColor.black.withAlphaComponent(0.46).cgColor,UIColor.clear.cgColor] as CFArray
+                let colors=[UIColor.black.withAlphaComponent(0.27).cgColor,UIColor.clear.cgColor] as CFArray
                 if let gradient=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors,locations:nil) {
                     cg.drawRadialGradient(gradient,startCenter:CGPoint(x:64,y:64),startRadius:0,endCenter:CGPoint(x:64,y:64),endRadius:64,options:[])
                 }
@@ -235,65 +220,27 @@ enum HolidaySceneFactory {
             shade.writesToDepthBuffer=false
             shadow.firstMaterial=shade
             let contact=SCNNode(geometry:shadow);contact.eulerAngles.x = -.pi/2
-            contact.position=SCNVector3(0,0,0.12)
+            contact.position=SCNVector3(0,-0.005,0)
             floor.addChildNode(contact)
-            for (i,gift) in state.gifts.enumerated() { drawGift(gift,index:i,on:floor) }
+            for (i,gift) in state.gifts.enumerated() { drawGift(gift,index:i,canopyRadius:state.fir.width,on:floor) }
             for (i,id) in state.displayed.enumerated() {
                 let model=collectible(id)
-                model.position=SCNVector3(Float(i-1)*0.32,0,0.91)
-                model.scale=SCNVector3(0.27,0.27,0.27)
+                let slot=HolidayTreeLayout.prize(i,canopyRadius:state.fir.width)
+                model.position=SCNVector3(Float(slot.x),0.002,Float(slot.z))
+                model.scale=SCNVector3(Float(slot.extent),Float(slot.extent),Float(slot.extent))
                 model.name="prize."+String(id)
                 floor.addChildNode(model)
             }
         }
     }
 
-    static func collectible(_ id:Int,wrap:Bool=false)->SCNNode {
-        if !wrap,let imported=HolidayTreeState.importedPrize(id),
-           let model=HolidayAssets.decorativeModel(imported.rawValue,extent:1) {
-            return model
-        }
-        let hue=(Double(id)*0.618+0.96).truncatingRemainder(dividingBy:1)
-        let palette=[UIColor(hue:CGFloat(hue),saturation:0.76,brightness:0.83,alpha:1),rgb(0x1f2538),rgb(0xffb852),rgb(0x59ebff),rgb(0xeff5ff)]
-        let legacy=id % HolidayTreeState.legacyPrizeCount
-        return SCNNode(geometry:HolidayAssets.mesh((wrap ? "wrap":"prize")+String(legacy),palette:palette))
-    }
-
-    static func previewPrize(_ id:Int)->UIImage? {
-        snapshot(collectible(id))
-    }
-
-    static func previewWrap(_ id:Int)->UIImage? {
-        let holder=SCNNode()
-        let styles=HolidayGiftStyle.allCases
-        drawGift(HolidayGift(style:styles[id%styles.count],wrapID:id),index:0,on:holder)
-        return snapshot(holder)
-    }
-
-    private static func snapshot(_ holder:SCNNode)->UIImage? {
-        let scene=SCNScene()
-        scene.rootNode.addChildNode(holder)
-        let (center,r)=holder.boundingSphere
-        guard r.isFinite,r>0.001 else { return nil }
-        let cam=SCNNode();cam.camera=SCNCamera();cam.camera?.usesOrthographicProjection=true
-        cam.camera?.orthographicScale=Double(r)*2.25
-        cam.position=SCNVector3(center.x+r*0.8,center.y+r*0.6,center.z+r*3+0.2)
-        cam.look(at:center)
-        scene.rootNode.addChildNode(cam)
-        let renderer=SCNRenderer(device:nil,options:nil)
-        renderer.scene=scene;renderer.pointOfView=cam;renderer.autoenablesDefaultLighting=true
-        return renderer.snapshot(atTime:0,with:CGSize(width:144,height:144),antialiasingMode:.multisampling2X)
-    }
-
-    static func preview(_ key:String)->UIImage? {
-        let holder=SCNNode()
-        if let item=HolidayOrnament.allCases.first(where:{$0.key==key}) { drawOrnament(item,on:holder) }
-        else if let t=HolidayTopper.allCases.first(where:{$0.key==key}),t != .none {drawTopper(t,height:0,on:holder)}
-        else if let l=HolidayLights.allCases.first(where:{$0.key==key}),l != .none {
-            for j in 0..<5 { sphere(holder,0.023,Double(j-2)*0.055,Double(j%2)*0.035,0,material(lightColor(l,index:j),glow:0.7)) }
-        } else if let g=HolidayGiftStyle.allCases.first(where:{$0.key==key}) {drawGift(HolidayGift(style:g),index:0,on:holder)}
-        else { return nil }
-        return snapshot(holder)
+    static func collectible(_ id:Int)->SCNNode {
+        if let imported=HolidayTreeState.importedPrize(id),
+           let model=HolidayAssets.decorativeModel(imported.rawValue,extent:1) { return model }
+        // Missing media must not restore any of the retired Blender models.
+        let root=SCNNode()
+        box(root,0.70,0.70,0.70,0,0.35,0,material(rgb(0x4b6575),rough:0.75),round:0.04)
+        return root
     }
 
     private static func buildFir(_ style:HolidayFir,root:SCNNode) {
@@ -350,24 +297,18 @@ enum HolidaySceneFactory {
         root.addChildNode(foliage.flattenedClone())
     }
 
-    private static func drawOrnament(_ item:HolidayOrnament,on root:SCNNode) {
-        let r=0.083
+    private static func drawOrnament(_ raw:HolidayOrnament,on root:SCNNode,suspended:Bool=true) {
+        let item=raw.replacement
+        let r=0.068
         let color=ornamentColor(item)
         let shiny=material(color,metal:item.cosmic ? 0.16 : 0.62,rough:0.26)
         let gold=material(rgb(0xf2c47f),metal:0.75,rough:0.3)
-        if let key=item.simReadyModel,
-           let imported=HolidayAssets.decorativeModel(key,extent:0.15,centered:true) {
+        if let key=item.simReadyModel,let imported=HolidayAssets.decorativeModel(key,extent:0.135,centered:true) {
             root.addChildNode(imported)
-            cylinder(root,0.005,0.075,0,0.145,0,gold)
-            cylinder(root,0.019,0.024,0,0.104,0,gold)
+            if suspended { cylinder(root,0.005,0.025,0,0.079,0,gold);cylinder(root,0.013,0.014,0,0.068,0,gold) }
             return
         }
-        cylinder(root,0.008,0.062,0,0.24,0,gold)
-        cylinder(root,0.025,0.026,0,0.115,0,gold)
-        if item.rawValue.hasPrefix("glass") {
-            let shape=HolidayAssets.mesh(item.rawValue,palette:[rgb(0xffd371),color,color],glass:true)
-            root.addChildNode(SCNNode(geometry:shape));return
-        }
+        if suspended { cylinder(root,0.004,0.028,0,0.09,0,gold);cylinder(root,0.015,0.016,0,0.071,0,gold) }
         switch item {
         case .star,.magicStar,.constellation:
             _=star(root,0.12,0,0,0,shiny)
@@ -403,7 +344,7 @@ enum HolidaySceneFactory {
             }
         case .saturn,.goldenOrbit:
             _=sphere(root,r,0,0,0,shiny)
-            let orbit=ring(root,0.125,0.022,0,0,0,material(rgb(0xd9c7a2),metal:0.2,rough:0.5))
+            let orbit=ring(root,0.105,0.012,0,0,0,material(rgb(0xd9c7a2),metal:0.2,rough:0.5))
             orbit.eulerAngles=SCNVector3(0.35,0,0.36)
             planetTexture(item,on:root,radius:r)
         case .silverRocket:
@@ -467,22 +408,15 @@ enum HolidaySceneFactory {
         guard style != .none else { return }
         let bulbs=SCNNode();root.addChildNode(bulbs)
         var prior:SIMD3<Float>?
-        let cord=material(rgb(0x304236))
-        let detailIndices=ProcessInfo.processInfo.isLowPowerModeEnabled ? [32] : [8,32,56]
+        let cord=material(rgb(0x20332b),rough:0.9)
         for i in 0..<77 {
             let t=0.17+Double(i)/76*0.71,a=Double(i)/76*Double.pi*11
-            let r=fir.width*(1-t)*0.83+0.052
-            let p=SIMD3<Float>(Float(sin(a)*r),Float(t*fir.height+0.16),Float(cos(a)*r))
-            if let q=prior { taper(bulbs,0.005,0.005,q,p,cord) }
+            let r=HolidayTreeLayout.radius(t,width:fir.width)+0.012
+            let p=SIMD3<Float>(Float(sin(a)*r),Float(t*fir.height),Float(cos(a)*r))
+            if let q=prior { taper(bulbs,0.0025,0.0025,q,p,cord) }
             prior=p
             let color=lightColor(style,index:i)
-            // A few real glass bulb meshes provide close-up detail; the rest are
-            // lightweight emissive bulbs to keep interactive rendering inexpensive.
-            if detailIndices.contains(i),let detail=HolidayAssets.decorativeModel("consumable_lightBulb_c5w_a01",extent:0.075,centered:true) {
-                detail.position=SCNVector3(p.x,p.y,p.z);detail.eulerAngles.z = .pi/2
-                bulbs.addChildNode(detail)
-            }
-            let n=sphere(bulbs,0.021,Double(p.x),Double(p.y),Double(p.z),material(color,rough:0.24,glow:2.0))
+            let n=sphere(bulbs,0.013,Double(p.x),Double(p.y),Double(p.z),material(color,rough:0.34,glow:0.30))
             if animate && i%4==0 {
                 let start=Double(i%7)*0.1
                 n.runAction(.sequence([.wait(duration:start),.repeatForever(.sequence([.fadeOpacity(to:0.40,duration:0.75),.fadeOpacity(to:1,duration:0.9)]))]))
@@ -496,78 +430,69 @@ enum HolidaySceneFactory {
         switch topper {
         case .glassSphere:
             if let glass=HolidayAssets.decorativeModel("toy_marble_a02",extent:0.30,centered:true) {
-                glass.position=SCNVector3(0,Float(height+0.14),0);root.addChildNode(glass)
-            } else { _=star(root,0.2,0,height+0.07,0,mat) }
+                glass.position=SCNVector3(0,Float(height+0.035),0);root.addChildNode(glass)
+            } else { _=star(root,0.2,0,height+0.015,0,mat) }
         case .moon:
-            let n=sphere(root,0.14,0,height+0.08,0,mat);n.scale=SCNVector3(0.65,1,0.65)
+            let n=sphere(root,0.14,0,height+0.015,0,mat);n.scale=SCNVector3(0.65,1,0.65)
         case .sun:
-            _=sphere(root,0.12,0,height+0.08,0,mat)
-            _=star(root,0.20,0,height+0.08,0,mat,points:12,inner:0.70)
+            _=sphere(root,0.12,0,height+0.015,0,mat)
+            _=star(root,0.20,0,height+0.015,0,mat,points:12,inner:0.70)
         case .bow:
-            let holder=SCNNode();holder.position=SCNVector3(0,Float(height+0.08),0);holder.scale=SCNVector3(1.7,1.7,1.7);root.addChildNode(holder)
-            drawOrnament(.bow,on:holder)
+            let holder=SCNNode();holder.position=SCNVector3(0,Float(height+0.015),0);holder.scale=SCNVector3(1.7,1.7,1.7);root.addChildNode(holder)
+            drawOrnament(.bow,on:holder,suspended:false)
         default:
-            _=star(root,0.22,0,height+0.07,0,mat)
+            _=star(root,0.22,0,height+0.015,0,mat)
         }
     }
 
-    private static func drawGift(_ gift:HolidayGift,index:Int,on root:SCNNode) {
-        let positions:[(Double,Double,Double)]=[(-0.74,0.45,0.43),(0.72,0.41,0.49),(-0.48,0.20,0.31),(0.42,0.14,0.33),(0.03,0.44,0.32),(-0.70,0.92,0.28),(0.67,0.92,0.28),(0.03,0.87,0.24)]
-        let p=positions[index%positions.count],w=p.2,h=w*0.78
-        let holder=SCNNode()
-        holder.name="holiday.gift."+String(index)
-        holder.position=SCNVector3(Float(p.0),0,Float(p.1));holder.eulerAngles.y=Float(index)*0.22-0.22
+    private static func drawGift(_ gift:HolidayGift,index:Int,canopyRadius:Double,on root:SCNNode) {
+        let p=HolidayTreeLayout.gift(index,canopyRadius:canopyRadius),w=p.extent,h=w*0.78
+        let holder=SCNNode();holder.name="holiday.gift."+String(index)
+        holder.position=SCNVector3(Float(p.x),0,Float(p.z));holder.eulerAngles.y=Float(index%3)*0.16-0.16
         root.addChildNode(holder)
-        let paper=material(giftColor(gift.style),rough:0.55)
-        let ribbon=material(gift.style == .snow || gift.style == .gold ? rgb(0x9e334f) : rgb(0xf3d6a3),metal:0.3,rough:0.35)
-        if !gift.opened,
-           let imported=HolidayAssets.decorativeModel(HolidayTreeState.giftBoxModel(gift.wrapID ?? index),extent:Float(w)) {
-            // Recolor only this clone, preserving the original cached mesh and texture.
+        let paper=material(giftColor(gift.style),rough:0.76)
+        let ribbon=material(gift.style == .snow || gift.style == .gold ? rgb(0x9e334f) : rgb(0xd9c3a5),metal:0.18,rough:0.48)
+        if !gift.opened,let imported=HolidayAssets.decorativeModel(HolidayTreeState.giftBoxModel(gift.wrapID ?? index),extent:Float(w)) {
             imported.enumerateChildNodes { child,_ in
                 guard let geometry=child.geometry?.copy() as? SCNGeometry else { return }
-                geometry.materials=geometry.materials.map { original in
-                    let copy=original.copy() as? SCNMaterial ?? SCNMaterial()
-                    copy.multiply.contents=giftColor(gift.style)
-                    return copy
-                }
+                // Solid wrapping paper covers moving-box lettering, graphics and tape.
+                geometry.materials=geometry.materials.map { _ in paper }
                 child.geometry=geometry
             }
-            // Different proportions of the same real box create distinct gift silhouettes.
-            let variants:[SCNVector3]=[SCNVector3(1,1,1),SCNVector3(1.13,0.73,1),SCNVector3(0.78,1.15,0.78),SCNVector3(1.05,0.92,0.82)]
-            imported.scale=variants[(gift.wrapID ?? index)%variants.count]
+            let variants:[SCNVector3]=[SCNVector3(1,1,1),SCNVector3(1.02,0.73,0.90),SCNVector3(0.78,1.02,0.78),SCNVector3(1,0.92,0.82)]
+            imported.scale=variants[max(0,gift.wrapID ?? index)%variants.count]
             let prop=SCNNode();prop.addChildNode(imported);holder.addChildNode(prop)
-            let b=prop.boundingBox
-            let bw=Double(b.max.x-b.min.x),bh=Double(b.max.y-b.min.y),bd=Double(b.max.z-b.min.z)
-            box(holder,bw*0.16,bh+0.005,bd+0.008,0,bh/2,0,ribbon,round:0.001)
-            box(holder,bw+0.008,bh+0.005,bd*0.16,0,bh/2,0,ribbon,round:0.001)
-            for sign in [-1.0,1.0] {
-                let bow=ring(holder,w*0.12,w*0.025,sign*w*0.1,bh+0.033,0,ribbon)
-                bow.eulerAngles.x=Float.pi/2;bow.eulerAngles.z=Float(sign*0.32)
+            if let b=HolidayAssets.visualBounds(prop) {
+                let bw=Double(b.max.x-b.min.x),bh=Double(b.max.y-b.min.y),bd=Double(b.max.z-b.min.z)
+                // Narrow ribbons on the outside, rather than two solid bars cutting through the entire box.
+                let band=bw*0.15,thin=0.004
+                box(holder,band,thin,bd+0.004,0,bh+thin/2,0,ribbon,round:0.001)
+                box(holder,bw+0.004,thin,band,0,bh+thin/2,0,ribbon,round:0.001)
+                for sign in [-1.0,1.0] {
+                    box(holder,band,bh,thin,0,bh/2,sign*(bd/2+thin/2),ribbon,round:0.001)
+                    box(holder,thin,bh,band,sign*(bw/2+thin/2),bh/2,0,ribbon,round:0.001)
+                    let bow=ring(holder,w*0.095,w*0.017,sign*w*0.09,bh+0.025,0,ribbon)
+                    bow.eulerAngles.x=Float.pi/2;bow.eulerAngles.z=Float(sign*0.32)
+                }
             }
             return
         }
-        if let id=gift.wrapID,!gift.opened {
-            let wrapped=collectible(id,wrap:true)
-            wrapped.scale=SCNVector3(Float(w),Float(w),Float(w))
-            holder.addChildNode(wrapped);return
-        }
         if gift.opened {
-            box(holder,w,h,w,0,h/2,0,paper)
-            let lid=box(holder,w*1.04,0.07,w*1.04,0.09,h+0.13,-w*0.30,paper)
-            lid.eulerAngles.x = -0.8
-            _=star(holder,0.13,0,h+0.18,0,material(ornamentColor(gift.reward),glow:0.65))
+            // Open folded paper box is built natively. The actual prize remains inspectable.
+            let t=0.009
+            box(holder,w,t,w,0,t/2,0,paper,round:0)
+            for sign in [-1.0,1.0] {
+                box(holder,w,h,t,0,h/2,sign*(w/2-t),paper,round:0.002)
+                box(holder,t,h,w,sign*(w/2-t),h/2,0,paper,round:0.002)
+            }
+            let lid=box(holder,w,0.022,w,0,h+0.02,-w*0.36,paper,round:0.004)
+            lid.eulerAngles.x = -0.75
         } else {
             box(holder,w,h,w,0,h/2,0,paper)
-            box(holder,w*1.04,0.055,w*1.04,0,h,0,paper)
-            box(holder,w*0.17,h+0.065,w*1.05,0,h/2,0,ribbon,round:0.002)
-            box(holder,w*1.05,h+0.067,w*0.17,0,h/2,0,ribbon,round:0.002)
-            for s in [-1.0,1.0] {
-                let n=ring(holder,w*0.12,w*0.027,s*w*0.1,h+0.10,0,ribbon)
-                n.eulerAngles.x=Float.pi/2;n.eulerAngles.z=Float(s*0.35)
-            }
+            box(holder,w*0.15,h+0.006,w+0.006,0,h/2,0,ribbon,round:0.002)
+            box(holder,w+0.006,h+0.006,w*0.15,0,h/2,0,ribbon,round:0.002)
         }
     }
-
 
 }
 

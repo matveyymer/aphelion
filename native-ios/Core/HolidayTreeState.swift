@@ -10,20 +10,22 @@ enum HolidayFir: String, Codable, CaseIterable {
     var key: String { "holiday.fir." + rawValue }
     var height: Double {
         switch self {
-        case .slim: return 3.22
-        case .alpine: return 2.65
-        case .spruce: return 3
-        default: return 2.92
+        case .slim: return 2.9
+        case .alpine: return 2.42
+        case .spruce: return 2.72
+        default: return 2.66
         }
     }
+    /// Physical radius, not half the camera's old approximate silhouette.
     var width: Double {
         switch self {
-        case .slim: return 0.82
-        case .alpine: return 1.37
-        case .spruce: return 1.23
-        default: return 1.13
+        case .slim: return 0.74
+        case .alpine: return 1.02
+        case .spruce: return 0.94
+        default: return 0.91
         }
     }
+
 }
 
 enum HolidayOrnament: String, Codable, CaseIterable {
@@ -53,6 +55,12 @@ enum HolidayOrnament: String, Codable, CaseIterable {
         case .goldenOrbit: return "globe"
         default: return "circle.fill"
         }
+    }
+    var legacyBlender:Bool { rawValue.hasPrefix("glass") }
+    var replacement:HolidayOrnament {
+        guard legacyBlender else { return self }
+        let options:[HolidayOrnament]=[.realMarble1,.realMarble2,.realMarble4,.realMarble8]
+        return options[(Int(rawValue.dropFirst(5)) ?? 0)%options.count]
     }
     var simReadyModel:String? {
         switch self {
@@ -89,21 +97,20 @@ enum HolidayGiftStyle: String, Codable, CaseIterable {
     var key: String { "holiday.gift." + rawValue }
 }
 
-/// Stable new IDs are appended after the original fifty collectible IDs.
-/// Adding another real asset must not change a previously assigned model ID.
+/// Only source-authentic NVIDIA gifts. IDs from the former Blender set and
+/// unneeded decor are migrated, not kept as selectable duplicate prizes.
 enum HolidayImportedPrize:String,CaseIterable {
-    case glassPersimmon="decor_persimmon_ornamentGlass_a01"
-    case marble1="toy_marble_a01"
-    case marble2="toy_marble_a02"
-    case marble4="toy_marble_a04"
-    case marble8="toy_marble_a08"
     case puzzleCube="toys_rubiksCube_a01"
-    case candle="simready-candle"
-    case lavenderCandle="decor_candle_b01"
-    case greenCandle="decor_candle_c01"
-    case blackCandle="decor_candle_j01"
-    case lion="decor_figure_lionBronze_a01"
     case paddle="misc_toy_pongPaddle_bat_a01"
+    case headphones="misc_headphones_a01"
+    case tower="computer_desktop_tower_a01"
+    case keyboard="computer_keyboard_a01"
+    case monitor="computer_monitor_office_a01"
+    case mouse="computer_mouse_office_b01"
+    case cassette="misc_cassette_audioCased_a01"
+    case bicycle="vehicle_bicycle_green_a01"
+    case baseball="misc_ball_baseball_a01"
+    case clutch="personal_clutchBag_chainStrap_a01"
     var key:String { "holiday.imported."+rawValue }
 }
 
@@ -136,20 +143,30 @@ struct HolidayTreeState: Codable, Equatable {
     static let maximumOrnaments = 48
     static let maximumGifts = 8
 
-    static let legacyPrizeCount=50
-    static let prizeCount=legacyPrizeCount+HolidayImportedPrize.allCases.count
+    static let rotationKey="holiday.tree.rotation.v2"
+    static let prizeBase=100
+    static let prizeCount=HolidayImportedPrize.allCases.count
+    static var availablePrizeIDs:[Int] { (0..<prizeCount).map { prizeBase+$0 } }
     static func giftBoxModel(_ id:Int)->String { id%2 == 0 ? "box_cube_a01" : "box_cube_white_b04" }
     static func importedPrize(_ id:Int)->HolidayImportedPrize? {
-        guard id>=legacyPrizeCount,id<prizeCount else { return nil }
-        let index=id-legacyPrizeCount
-        return HolidayImportedPrize.allCases.indices.contains(index) ? HolidayImportedPrize.allCases[index] : nil
+        guard id>=prizeBase,id<prizeBase+prizeCount else { return nil }
+        return HolidayImportedPrize.allCases[id-prizeBase]
     }
-    static func prizeKey(_ id:Int)->String {
-        importedPrize(id)?.key ?? "holiday.family."+String(max(0,min(legacyPrizeCount-1,id))/5)
+    static func prizeKey(_ id:Int)->String { importedPrize(id)?.key ?? "holiday.reward" }
+    static func migratePrize(_ id:Int)->Int? {
+        if importedPrize(id) != nil { return id }
+        guard (0..<62).contains(id),prizeCount>0 else { return nil }
+        if id==55 { return prizeBase }
+        if id==61 { return prizeBase+1 }
+        return prizeBase+id%prizeCount
+    }
+    static func normalizedRotation(_ angle:Double)->Double {
+        guard angle.isFinite else { return 0 }
+        return angle.truncatingRemainder(dividingBy:2*Double.pi)
     }
     private var prizes: Set<Int>?
     private var placements: [Int]?
-    var collection:[Int] { (prizes ?? []).filter { (0..<Self.prizeCount).contains($0) }.sorted() }
+    var collection:[Int] { (prizes ?? []).filter { Self.importedPrize($0) != nil }.sorted() }
     var displayed:[Int] { Array((placements ?? []).filter { prizes?.contains($0) == true }.prefix(3)) }
     mutating func resetDesign() {
         let keep=prizes, rewards=unlocked
@@ -163,18 +180,18 @@ struct HolidayTreeState: Codable, Equatable {
         else { if ids.count>=3 { ids.removeFirst() }; ids.append(id) }
         placements=ids
     }
-    static func rarity(_ id:Int)->Int { [3,2,1,0,0][id%5] }
+    static func rarity(_ id:Int)->Int { [3,2,1,0,0][max(0,id)%5] }
     var room: HolidayRoom = .fireplace
     var fir: HolidayFir = .spruce
     var lights: HolidayLights = .warm
     var topper: HolidayTopper = .goldStar
     private(set) var ornaments: [HolidayOrnament] = [.realMarble1, .realMarble2, .realMarble4, .realMarble8, .earth, .saturn, .star]
     private(set) var unlocked: Set<HolidayOrnament> = []
-    private(set) var gifts: [HolidayGift] = [HolidayGift(style:.scarlet,wrapID:3), HolidayGift(style:.gold,wrapID:12)]
+    private(set) var gifts: [HolidayGift] = [HolidayGift(style:.scarlet,wrapID:3), HolidayGift(style:.gold,wrapID:5)]
 
     mutating func add(_ ornament: HolidayOrnament) -> Bool {
         guard ornaments.count < Self.maximumOrnaments && (!ornament.exclusive || unlocked.contains(ornament)) else { return false }
-        ornaments.append(ornament)
+        ornaments.append(ornament.replacement)
         return true
     }
 
@@ -201,10 +218,9 @@ struct HolidayTreeState: Codable, Equatable {
     @discardableResult mutating func openGift(at index: Int, now:Date=Date()) -> HolidayOrnament? {
         guard gifts.indices.contains(index),gifts[index].canOpen(at:now) else { return nil }
         let tier=Self.rarity(gifts[index].wrapID ?? 3)
-        let unseen=(0..<Self.prizeCount).filter { !collection.contains($0) }
+        let unseen=Self.availablePrizeIDs.filter { !collection.contains($0) }
         let tierMatches=unseen.filter { Self.rarity($0)==tier }
-        let realMatches=tierMatches.filter { Self.importedPrize($0) != nil }
-        let id=realMatches.randomElement() ?? tierMatches.randomElement() ?? unseen.randomElement() ?? collection.randomElement()
+        let id=tierMatches.randomElement() ?? unseen.randomElement() ?? collection.randomElement()
         if let id { gifts[index].prizeID=id;prizes=(prizes ?? []).union([id]) }
         gifts[index].opened=true
         let reward=gifts[index].reward
@@ -229,11 +245,19 @@ struct HolidayTreeState: Codable, Equatable {
     init() {}
     static func restored(from data: Data) -> Self {
         guard var model = try? JSONDecoder().decode(Self.self, from:data) else { return Self() }
-        model.ornaments = Array(model.ornaments.prefix(maximumOrnaments))
+        model.ornaments = Array(model.ornaments.prefix(maximumOrnaments)).map(\.replacement)
         model.gifts = Array(model.gifts.prefix(maximumGifts))
+        if let saved=model.prizes { model.prizes=Set(saved.compactMap(migratePrize)) }
+        if let saved=model.placements {
+            var visited=Set<Int>()
+            model.placements=Array(saved.compactMap(migratePrize).filter { visited.insert($0).inserted }.prefix(3))
+        }
         for i in model.gifts.indices {
             if !(0..<prizeCount).contains(model.gifts[i].wrapID ?? -1) { model.gifts[i].wrapID=(i*9+3)%prizeCount }
-            if !(0..<prizeCount).contains(model.gifts[i].prizeID ?? -1) { model.gifts[i].prizeID=nil }
+            if let old=model.gifts[i].prizeID {
+                model.gifts[i].prizeID=migratePrize(old)
+                if let id=model.gifts[i].prizeID { model.prizes=(model.prizes ?? []).union([id]) }
+            }
         }
         return model
     }
@@ -263,5 +287,37 @@ struct HolidayPlayback: Equatable {
         defer { room = next; playing = true }
         if room != next { return .replace }
         return playing ? .unchanged : .resume
+    }
+}
+
+/// Stable clearance around the rotating tree. Gifts and displayed prizes are
+/// placed in front of its full radial envelope, rather than under the branches.
+enum HolidayTreeLayout {
+    struct GroundSlot:Equatable {
+        let x:Double
+        let z:Double
+        let extent:Double
+        var radius:Double { hypot(x,z) }
+    }
+    static func gift(_ index:Int,canopyRadius:Double)->GroundSlot {
+        let i=max(0,min(HolidayTreeState.maximumGifts-1,index))
+        let angles=[-0.84,0.84,-0.42,0.42,0.0,-0.64,0.64,0.0]
+        let extent=i<5 ? 0.29 : 0.23
+        let radial=max(0.72,canopyRadius)+0.28+(i>=5 ? 0.34 : 0)
+        return GroundSlot(x:sin(angles[i])*radial,z:cos(angles[i])*radial,extent:extent)
+    }
+    static func prize(_ index:Int,canopyRadius:Double)->GroundSlot {
+        let i=max(0,min(2,index)),r=max(0.72,canopyRadius)+0.92
+        let angle=Double(i-1)*0.22
+        return GroundSlot(x:sin(angle)*r,z:cos(angle)*r,extent:0.18)
+    }
+    // Alpha-aware measured branch envelope of the CC0 Tevy mesh, normalized
+    // against the maximum visible radius. Sample between tiers to avoid hangers in mid-air.
+    static let sourceRadiusRatio:Double=0.321
+    static let profile:[Double]=[0,0,0.72,0.85,0.75,0.59,0.50,0.41,0.31,0.30,0.11]
+    static func radius(_ heightFraction:Double,width:Double)->Double {
+        let p=max(0,min(1,heightFraction))*Double(profile.count-1)
+        let lo=Int(p),hi=min(profile.count-1,lo+1),t=p-Double(lo)
+        return max(0.025,(profile[lo]*(1-t)+profile[hi]*t)*width)
     }
 }

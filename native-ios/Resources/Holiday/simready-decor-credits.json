@@ -74,232 +74,6 @@
     "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
   },
   {
-    "asset": "consumable_lightBulb_c5w_a01",
-    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
-    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/consumable_lightBulb_c5w_a01",
-    "credit": "NVIDIA SimReady Assets",
-    "license": "CC BY 4.0",
-    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "roots": [
-      "simready_usd/sm_consumable_lightBulb_c5w_a01_01.usd"
-    ],
-    "bytes": 74392848,
-    "selective": true,
-    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
-    "id": "consumable_lightBulb_c5w_a01",
-    "category": "light",
-    "label": "Miniature bulb and socket",
-    "file": "consumable_lightBulb_c5w_a01.usdz",
-    "thumbnail": "consumable_lightBulb_c5w_a01.png",
-    "byteSize": 1855590,
-    "fileSHA256": "547c0301fd01f28dad63a69a3f9e441a646a7b6fe1f1626352d1beb348d02c5c",
-    "meshCount": 2,
-    "triangleCount": 38956,
-    "textureCount": 4,
-    "upAxis": "Y",
-    "metersPerUnit": 1.0,
-    "boundsMin": [
-      -0.017182795330882072,
-      2.6863998885431834e-06,
-      -0.003893201472237706
-    ],
-    "boundsMax": [
-      0.017182793468236923,
-      0.008484015241187363,
-      0.004402081947773697
-    ],
-    "recommendedSceneExtentMeters": 0.035,
-    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
-  },
-  {
-    "asset": "decor_candle_b01",
-    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
-    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_b01",
-    "credit": "NVIDIA SimReady Assets",
-    "license": "CC BY 4.0",
-    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "roots": [
-      "simready_usd/sm_decor_candle_b01_01.usd"
-    ],
-    "bytes": 2291241,
-    "selective": true,
-    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
-    "id": "decor_candle_b01",
-    "category": "decor",
-    "label": "Decorative candle B",
-    "file": "decor_candle_b01.usdz",
-    "thumbnail": "decor_candle_b01.png",
-    "byteSize": 1041387,
-    "fileSHA256": "86f8e94f1db327f2cc16d9e00c1a36abaa744dde6d4b668ab3b4cdf7dafe9fef",
-    "meshCount": 1,
-    "triangleCount": 9194,
-    "textureCount": 3,
-    "upAxis": "Y",
-    "metersPerUnit": 1.0,
-    "boundsMin": [
-      -0.05276055261492729,
-      9.91289743977904e-06,
-      -0.05061506852507591
-    ],
-    "boundsMax": [
-      0.03945894166827202,
-      0.1266222596168518,
-      0.04917461425065997
-    ],
-    "recommendedSceneExtentMeters": 0.23,
-    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
-  },
-  {
-    "asset": "decor_candle_c01",
-    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
-    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_c01",
-    "credit": "NVIDIA SimReady Assets",
-    "license": "CC BY 4.0",
-    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "roots": [
-      "simready_usd/sm_decor_candle_c01_01.usd"
-    ],
-    "bytes": 2504146,
-    "selective": true,
-    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
-    "id": "decor_candle_c01",
-    "category": "decor",
-    "label": "Decorative candle C",
-    "file": "decor_candle_c01.usdz",
-    "thumbnail": "decor_candle_c01.png",
-    "byteSize": 1334525,
-    "fileSHA256": "9ab56d7e6a16dcb174d0d25a0f23c8357a7ac39a469126041c7aecf3d80901e2",
-    "meshCount": 2,
-    "triangleCount": 12328,
-    "textureCount": 3,
-    "upAxis": "Y",
-    "metersPerUnit": 1.0,
-    "boundsMin": [
-      -0.047798335552215576,
-      0.000235685627558258,
-      -0.04778384044766426
-    ],
-    "boundsMax": [
-      0.04779865965247154,
-      0.25312782079088825,
-      0.04778365790843969
-    ],
-    "recommendedSceneExtentMeters": 0.23,
-    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
-  },
-  {
-    "asset": "decor_candle_j01",
-    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
-    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_j01",
-    "credit": "NVIDIA SimReady Assets",
-    "license": "CC BY 4.0",
-    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "roots": [
-      "simready_usd/sm_decor_candle_j01_01.usd"
-    ],
-    "bytes": 6281568,
-    "selective": true,
-    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
-    "id": "decor_candle_j01",
-    "category": "decor",
-    "label": "Decorative candle J",
-    "file": "decor_candle_j01.usdz",
-    "thumbnail": "decor_candle_j01.png",
-    "byteSize": 1342046,
-    "fileSHA256": "7e1bcf48ed1a792538d0376347210ca920f83d563282d08f6268938521de6896",
-    "meshCount": 2,
-    "triangleCount": 15764,
-    "textureCount": 3,
-    "upAxis": "Y",
-    "metersPerUnit": 1.0,
-    "boundsMin": [
-      -0.08154202252626419,
-      -1.810596452227111e-17,
-      -0.08154202997684479
-    ],
-    "boundsMax": [
-      0.08154202252626419,
-      0.31197685005354003,
-      0.08154201507568366
-    ],
-    "recommendedSceneExtentMeters": 0.23,
-    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
-  },
-  {
-    "asset": "decor_figure_lionBronze_a01",
-    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
-    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_figure_lionBronze_a01",
-    "credit": "NVIDIA SimReady Assets",
-    "license": "CC BY 4.0",
-    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "roots": [
-      "simready_usd/sm_decor_figure_lionBronze_a01_01.usda"
-    ],
-    "bytes": 120869228,
-    "selective": true,
-    "omitted": "Unnecessary preview thumbnails and validator reports; render dependencies and selected thumbnail individually verified against BOM.",
-    "id": "decor_figure_lionBronze_a01",
-    "category": "surprise",
-    "label": "Bronze lion figurine",
-    "file": "decor_figure_lionBronze_a01.usdz",
-    "thumbnail": "decor_figure_lionBronze_a01.png",
-    "byteSize": 3220565,
-    "fileSHA256": "6df4330761e8236f838e276b50fc67a2765a3e2fe342c475a95129f24e0071d5",
-    "meshCount": 1,
-    "triangleCount": 35666,
-    "textureCount": 3,
-    "upAxis": "Y",
-    "metersPerUnit": 1.0,
-    "boundsMin": [
-      -0.1273990422487259,
-      5.9999169934223984e-06,
-      -0.13174013793468475
-    ],
-    "boundsMax": [
-      0.12092319130897522,
-      0.3919816911220551,
-      0.16898146271705636
-    ],
-    "recommendedSceneExtentMeters": 0.2,
-    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
-  },
-  {
-    "asset": "decor_persimmon_ornamentGlass_a01",
-    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
-    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_persimmon_ornamentGlass_a01",
-    "credit": "NVIDIA SimReady Assets",
-    "license": "CC BY 4.0",
-    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "roots": [
-      "simready_usd/sm_decor_persimmon_ornamentGlass_a01_01.usda"
-    ],
-    "bytes": 18057509,
-    "id": "decor_persimmon_ornamentGlass_a01",
-    "category": "surprise",
-    "label": "Decorative glass persimmons on tray",
-    "file": "decor_persimmon_ornamentGlass_a01.usdz",
-    "thumbnail": "decor_persimmon_ornamentGlass_a01.png",
-    "byteSize": 1533830,
-    "fileSHA256": "57abe10445b3aea8a378b13c9cfcc44b4c0a4d3b4c218ac175542fd7f93af031",
-    "meshCount": 2,
-    "triangleCount": 18287,
-    "textureCount": 5,
-    "upAxis": "Y",
-    "metersPerUnit": 1.0,
-    "boundsMin": [
-      -0.05901918464787704,
-      -2.387903710066956e-17,
-      -0.10754162258854168
-    ],
-    "boundsMax": [
-      0.05901918464787704,
-      0.08208351582288745,
-      0.10754162258854169
-    ],
-    "recommendedSceneExtentMeters": 0.18,
-    "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
-  },
-  {
     "asset": "misc_toy_pongPaddle_bat_a01",
     "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
     "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/misc_toy_pongPaddle_bat_a01",
@@ -526,15 +300,372 @@
     "conversion": "Render-only flattening, removal of simulator geometry and MDL material nodes, textures resized to at most 512px, USDZ packaging. Source geometry retained."
   },
   {
-    "asset": "decor_candle_a01",
-    "file": "simready-candle.usdz",
-    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_a01",
+    "asset": "computer_desktop_tower_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/computer_desktop_tower_a01",
     "license": "CC BY 4.0",
-    "credit": "NVIDIA SimReady Assets",
     "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
-    "byteSize": 850914,
-    "fileSHA256": "7a35089238b16911b5cdeddf569b4550675b608223c7827094b80a151d236c4e",
-    "category": "decor",
-    "conversion": "Render-only OpenUSD converted to USDZ; simulation variants and MDL removed; Y-up."
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_computer_desktop_tower_a01_01.usd"
+    ],
+    "bytes": 105558646,
+    "uniqueDownloadBytes": 57181133,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 256,
+    "fileSHA256": "5dcd0f6a2f62b795ebafa0de4ad3dfd1cd0d227977541fc5a6e017e58eb16ed4",
+    "file": "computer_desktop_tower_a01.usdz",
+    "fileBytes": 1949677,
+    "id": "computer_desktop_tower_a01",
+    "category": "surprise",
+    "label": "Desktop computer",
+    "thumbnail": "computer_desktop_tower_a01.png",
+    "byteSize": 1949677,
+    "meshCount": 1,
+    "triangleCount": 17999,
+    "textureCount": 32,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.0984029620885849,
+      -3.182138471016619e-06,
+      -0.3119933307170868
+    ],
+    "boundsMax": [
+      0.09840021282434464,
+      0.4895032644271851,
+      0.311765879392624
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Mobile topology decimation preserving original shape, UV coordinates and material subsets."
+  },
+  {
+    "asset": "computer_keyboard_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/computer_keyboard_a01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_computer_keyboard_a01_01.usd"
+    ],
+    "bytes": 14932347,
+    "uniqueDownloadBytes": 8494773,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "c0ec44018d748db4fc7ba4791acd0c5d329e567fcd062a4ee2fc854b07209c9b",
+    "file": "computer_keyboard_a01.usdz",
+    "fileBytes": 1656314,
+    "id": "computer_keyboard_a01",
+    "category": "surprise",
+    "label": "Keyboard",
+    "thumbnail": "computer_keyboard_a01.png",
+    "byteSize": 1656314,
+    "meshCount": 1,
+    "triangleCount": 27378,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.22100000083446503,
+      -1.5616408958837614e-17,
+      -0.07166995853185654
+    ],
+    "boundsMax": [
+      0.22100000083446503,
+      0.020229429006576555,
+      0.07033005356788635
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed."
+  },
+  {
+    "asset": "computer_monitor_office_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/computer_monitor_office_a01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_computer_monitor_office_a01_01.usd"
+    ],
+    "bytes": 18893177,
+    "uniqueDownloadBytes": 10011580,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "7822160193891dce05d836f4e55c36e07b4f88ff29787c6e4a7f256cfc5d4366",
+    "file": "computer_monitor_office_a01.usdz",
+    "fileBytes": 1698850,
+    "id": "computer_monitor_office_a01",
+    "category": "surprise",
+    "label": "Monitor",
+    "thumbnail": "computer_monitor_office_a01.png",
+    "byteSize": 1698850,
+    "meshCount": 1,
+    "triangleCount": 10867,
+    "textureCount": 14,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.2709999978542328,
+      -1.9120350996695914e-17,
+      -0.086110420525074
+    ],
+    "boundsMax": [
+      0.2709999978542328,
+      0.3941999673843384,
+      0.0861104056239129
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed."
+  },
+  {
+    "asset": "computer_mouse_office_b01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/computer_mouse_office_b01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_computer_mouse_office_b01_01.usd"
+    ],
+    "bytes": 13132942,
+    "uniqueDownloadBytes": 7555912,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "ed5fb90be127e79c1a5aba2f8897728be26d08fc63cd91f725640810a611bd27",
+    "file": "computer_mouse_office_b01.usdz",
+    "fileBytes": 2137795,
+    "id": "computer_mouse_office_b01",
+    "category": "surprise",
+    "label": "Mouse",
+    "thumbnail": "computer_mouse_office_b01.png",
+    "byteSize": 2137795,
+    "meshCount": 7,
+    "triangleCount": 25858,
+    "textureCount": 8,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.12700007855892181,
+      -2.1155532940931583e-17,
+      -0.09527614712715149
+    ],
+    "boundsMax": [
+      0.12700007855892181,
+      0.04076317325234416,
+      0.09527605026960374
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed."
+  },
+  {
+    "asset": "misc_ball_baseball_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/misc_ball_baseball_a01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_misc_ball_baseball_a01_01.usda"
+    ],
+    "bytes": 105476809,
+    "uniqueDownloadBytes": 53817131,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "9d8b349de5c928aa799119babce1240a25a87c3ef798249156619d6efd5a7ece",
+    "file": "misc_ball_baseball_a01.usdz",
+    "fileBytes": 1808371,
+    "id": "misc_ball_baseball_a01",
+    "category": "surprise",
+    "label": "Baseball",
+    "thumbnail": "misc_ball_baseball_a01.png",
+    "byteSize": 1808371,
+    "meshCount": 1,
+    "triangleCount": 11892,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.0378635972738266,
+      0.00021840259432791823,
+      -0.03804298862814903
+    ],
+    "boundsMax": [
+      0.03785940632224083,
+      0.07612219452857973,
+      0.037790615111589446
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed."
+  },
+  {
+    "asset": "misc_cassette_audioCased_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/misc_cassette_audioCased_a01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_misc_cassette_audioCased_a01_01.usda"
+    ],
+    "bytes": 32035583,
+    "uniqueDownloadBytes": 18057525,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "18651955e4572f6515b05a79515324db63bcbc9f79ee51ae477ec7a363b98cbd",
+    "file": "misc_cassette_audioCased_a01.usdz",
+    "fileBytes": 1224285,
+    "id": "misc_cassette_audioCased_a01",
+    "category": "surprise",
+    "label": "Audio cassette",
+    "thumbnail": "misc_cassette_audioCased_a01.png",
+    "byteSize": 1224285,
+    "meshCount": 2,
+    "triangleCount": 18014,
+    "textureCount": 4,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.007571124471724033,
+      5.567448510993347e-07,
+      -0.0520816408097744
+    ],
+    "boundsMax": [
+      0.004019918851554394,
+      0.06368970870971681,
+      0.04859423264861108
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Mobile topology decimation preserving original shape, UV coordinates and material subsets."
+  },
+  {
+    "asset": "misc_headphones_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/misc_headphones_a01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_misc_headphones_a01_01.usda"
+    ],
+    "bytes": 126421429,
+    "uniqueDownloadBytes": 73701365,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "0e879dc6ac5986c94110e16dc8dbfa6306361159398547322647c684020a3d24",
+    "file": "misc_headphones_a01.usdz",
+    "fileBytes": 1148143,
+    "id": "misc_headphones_a01",
+    "category": "surprise",
+    "label": "Headphones",
+    "thumbnail": "misc_headphones_a01.png",
+    "byteSize": 1148143,
+    "meshCount": 1,
+    "triangleCount": 17999,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.09851107001304626,
+      2.4389984901041924e-05,
+      -0.09558280557394028
+    ],
+    "boundsMax": [
+      0.093504898250103,
+      0.08212591707706454,
+      0.09556616097688676
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Mobile topology decimation preserving original shape, UV coordinates and material subsets."
+  },
+  {
+    "asset": "personal_clutchBag_chainStrap_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/personal_clutchBag_chainStrap_a01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_personal_clutchBag_chainStrap_a01_01.usda"
+    ],
+    "bytes": 28861743,
+    "uniqueDownloadBytes": 15474120,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "2fd7c4c4f4e40a412cdd64c5d3d463645fb20f98ba3acf33e3329e098a380868",
+    "file": "personal_clutchBag_chainStrap_a01.usdz",
+    "fileBytes": 2450003,
+    "id": "personal_clutchBag_chainStrap_a01",
+    "category": "surprise",
+    "label": "Chain strap clutch",
+    "thumbnail": "personal_clutchBag_chainStrap_a01.png",
+    "byteSize": 2450003,
+    "meshCount": 1,
+    "triangleCount": 44596,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.027517639100551605,
+      0.0002673268318175975,
+      -0.1326807588338852
+    ],
+    "boundsMax": [
+      0.03241272643208504,
+      0.7779703736305237,
+      0.13253813982009904
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed."
+  },
+  {
+    "asset": "vehicle_bicycle_green_a01",
+    "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+    "source": "https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/vehicle_bicycle_green_a01",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "NVIDIA SimReady Assets",
+    "roots": [
+      "simready_usd/sm_vehicle_bicycle_green_a01_01.usda"
+    ],
+    "bytes": 149324458,
+    "uniqueDownloadBytes": 84382194,
+    "selective": true,
+    "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
+    "textureMaxPixels": 384,
+    "fileSHA256": "3844294aabcec943acf7b9246d3cb6d902fbbeaadeceacc3246301b175aadc0f",
+    "file": "vehicle_bicycle_green_a01.usdz",
+    "fileBytes": 1445242,
+    "id": "vehicle_bicycle_green_a01",
+    "category": "surprise",
+    "label": "Green bicycle",
+    "thumbnail": "vehicle_bicycle_green_a01.png",
+    "byteSize": 1445242,
+    "meshCount": 1,
+    "triangleCount": 17999,
+    "textureCount": 3,
+    "upAxis": "Y",
+    "metersPerUnit": 1.0,
+    "boundsMin": [
+      -0.8435469269752502,
+      0.0012372850906103106,
+      -0.2794717252254486
+    ],
+    "boundsMax": [
+      0.8283442258834839,
+      0.9427473545074464,
+      0.33513602614402793
+    ],
+    "recommendedSceneExtentMeters": 0.25,
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Mobile topology decimation preserving original shape, UV coordinates and material subsets."
   }
 ]

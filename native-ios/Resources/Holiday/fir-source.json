@@ -1,0 +1,148 @@
+{
+  "asset": "Tevy Christmas Tree v1 LOD0, undecorated adaptation",
+  "source": "https://tevy.dev/models/christmas-tree",
+  "download": "https://tevy.dev/models/christmas-tree/v1/lod0.glb",
+  "license": "CC0-1.0",
+  "changes": "Removed baubles, ornaments, and light meshes; transcoded source colors and foliage alpha; matte PBR, normalized to 3m height. Stand included.",
+  "axis": "Y",
+  "height": 3.0,
+  "boundsMin": [
+    -0.9149476437390256,
+    0.0,
+    -0.9538544277718068
+  ],
+  "boundsMax": [
+    0.9149476437390256,
+    3.0,
+    0.9538544277718068
+  ],
+  "width": 1.8298952874780512,
+  "depth": 1.9077088555436137,
+  "triangles": 14722,
+  "profile": [
+    {
+      "h": 0.0,
+      "radiusP90": 0,
+      "radiusMax": 0
+    },
+    {
+      "h": 0.1,
+      "radiusP90": 0,
+      "radiusMax": 0
+    },
+    {
+      "h": 0.2,
+      "radiusP90": 0.6272407011659314,
+      "radiusMax": 0.9792729427183864
+    },
+    {
+      "h": 0.3,
+      "radiusP90": 0.6055599943381806,
+      "radiusMax": 1.0284780063655286
+    },
+    {
+      "h": 0.4,
+      "radiusP90": 0.4930321231594192,
+      "radiusMax": 0.8947297311100667
+    },
+    {
+      "h": 0.5,
+      "radiusP90": 0.42966603593917346,
+      "radiusMax": 0.7209946491863203
+    },
+    {
+      "h": 0.6,
+      "radiusP90": 0.3937309966513467,
+      "radiusMax": 0.6423643200793571
+    },
+    {
+      "h": 0.7,
+      "radiusP90": 0.36726304279157096,
+      "radiusMax": 0.4966441106309288
+    },
+    {
+      "h": 0.8,
+      "radiusP90": 0.33214833737583876,
+      "radiusMax": 0.4190604770503415
+    },
+    {
+      "h": 0.9,
+      "radiusP90": 0.2910359559440927,
+      "radiusMax": 0.4168172382634339
+    },
+    {
+      "h": 1.0,
+      "radiusP90": 0.2753277076910467,
+      "radiusMax": 0.2781218921423448
+    }
+  ],
+  "bytes": 1880090,
+  "sha256": "27ec752461a9d779c41719bea88149aa63cb3f3f0b65d4217ed222b5ff849f69",
+  "visibleFoliageBoundsMin": [
+    -0.8258105355423435,
+    0.5101840230774166,
+    -0.9359805388618184
+  ],
+  "visibleFoliageBoundsMax": [
+    0.8710159117256355,
+    2.9644612897395852,
+    0.8595877924490933
+  ],
+  "visibleFoliageProfile": [
+    {
+      "h": 0.0,
+      "radiusP90": 0,
+      "radiusMax": 0
+    },
+    {
+      "h": 0.1,
+      "radiusP90": 0,
+      "radiusMax": 0
+    },
+    {
+      "h": 0.2,
+      "radiusP90": 0.48,
+      "radiusMax": 0.819
+    },
+    {
+      "h": 0.3,
+      "radiusP90": 0.499,
+      "radiusMax": 0.963
+    },
+    {
+      "h": 0.4,
+      "radiusP90": 0.379,
+      "radiusMax": 0.845
+    },
+    {
+      "h": 0.5,
+      "radiusP90": 0.323,
+      "radiusMax": 0.671
+    },
+    {
+      "h": 0.6,
+      "radiusP90": 0.289,
+      "radiusMax": 0.567
+    },
+    {
+      "h": 0.7,
+      "radiusP90": 0.249,
+      "radiusMax": 0.463
+    },
+    {
+      "h": 0.8,
+      "radiusP90": 0.219,
+      "radiusMax": 0.355
+    },
+    {
+      "h": 0.9,
+      "radiusP90": 0.203,
+      "radiusMax": 0.341
+    },
+    {
+      "h": 1.0,
+      "radiusP90": 0.12,
+      "radiusMax": 0.127
+    }
+  ]
+}
