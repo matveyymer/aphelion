@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/simulator-review.yml']
+    paths: ['.github/workflows/simulator-review.yml', 'native-ios/App/HolidayAssets.swift']
 permissions:
   contents: read
 jobs:

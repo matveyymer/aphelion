@@ -1,5 +1,6 @@
 import UIKit
 import SceneKit
+import SceneKit.ModelIO
 import ModelIO
 import AVFoundation
 import Compression
