@@ -1384,3 +1384,6 @@
 "holiday.family.8" = "Эльф";
 "holiday.family.9" = "Снеговик";
 "graphics.strictPlanetScale" = "Реальный масштаб планет";
+
+"credits.simready.title" = "Декоративные 3D-модели";
+"credits.simready.changes" = "NVIDIA SimReady Assets. Свеча: преобразование в USDZ, удаление компонентов физической симуляции; декоративная модель, не научные данные.";

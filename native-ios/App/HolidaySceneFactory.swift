@@ -176,6 +176,17 @@ enum HolidaySceneFactory {
             root.childNode(withName:"ambient",recursively:false)?.light?.intensity=dim ? 350 : 520
             scene.lightingEnvironment.contents=HolidayAssets.image(state.room.rawValue,"jpg")
             scene.lightingEnvironment.intensity=dim ? 0.38 : 0.57
+            let decor=replace("holiday.simready-decor",under:root)
+            if state.room == .fireplace || state.room == .classic,
+               let candle=HolidayAssets.decorativeModel("simready-candle") {
+                candle.position=SCNVector3(-1.05,0.005,0.79)
+                candle.scale=SCNVector3(2.4,2.4,2.4)
+                decor.addChildNode(candle)
+                let small=candle.clone()
+                small.position=SCNVector3(-1.18,0.005,0.57)
+                small.scale=SCNVector3(1.6,1.6,1.6)
+                decor.addChildNode(small)
+            }
         }
         let changed=previous?.fir != state.fir
         if changed {

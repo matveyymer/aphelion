@@ -137,6 +137,11 @@ struct AppSourceCreditsView:View {
                     Label("Источники карт",systemImage:"globe")
                 }
             }
+            Section("credits.simready.title") {
+                Link("NVIDIA SimReady Assets · decor_candle_a01",destination:URL(string:"https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/decor_candle_a01")!)
+                Link("CC BY 4.0",destination:URL(string:"https://creativecommons.org/licenses/by/4.0/")!)
+                Text("credits.simready.changes").font(.caption).foregroundStyle(.secondary)
+            }
             Section {
                 Link("NASA/JPL · DE440 — Park et al. (2021)",destination:URL(string:"https://ssd.jpl.nasa.gov/doc/de440_de441.html")!)
                 Link("NASA/JPL · Horizons",destination:URL(string:"https://ssd.jpl.nasa.gov/horizons/")!)

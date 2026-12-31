@@ -12,6 +12,15 @@ enum HolidayAssets {
         return UIImage(contentsOfFile:path)
     }
 
+    // Converted CC BY 4.0 SimReady prop. No network requests or simulation SDK.
+    static func decorativeModel(_ key:String) -> SCNNode? {
+        guard let url=url(key,"usdz"),
+              let scene=try? SCNScene(url:url,options:nil) else { return nil }
+        let node=SCNNode()
+        for child in scene.rootNode.childNodes { node.addChildNode(child.clone()) }
+        return node.childNodes.isEmpty ? nil : node
+    }
+
     // Blender writes little-endian XYZ, signed unit normals and a palette index.
     static func mesh(_ name:String, palette:[UIColor], glass:Bool=false) -> SCNGeometry? {
         guard let path=url(name,"fir"), let data=try? Data(contentsOf:path,options:.mappedIfSafe),

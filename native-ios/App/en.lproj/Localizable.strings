@@ -1411,3 +1411,6 @@
 "holiday.family.8" = "Elf";
 "holiday.family.9" = "Snowman";
 "graphics.strictPlanetScale" = "True planet scale";
+
+"credits.simready.title" = "Decorative 3D models";
+"credits.simready.changes" = "NVIDIA SimReady Assets. Candle: converted to USDZ and simulation components removed; decorative model, not scientific data.";
