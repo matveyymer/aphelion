@@ -67,7 +67,7 @@ jobs:
           p.write_text(source.replace(key,'''        .task {
                       let dir=URL.documentsDirectory
                       tabSelection.wrappedValue = .holiday
-                      for _ in 0..<600 {
+                      for _ in 0..<1800 {
                           if FileManager.default.fileExists(atPath:dir.appending(path:"holiday-finished.ready").path) {break}
                           try? await Task.sleep(for:.seconds(1))
                       }
@@ -98,6 +98,13 @@ jobs:
           replace("native-ios/App/HolidayCollection.swift",
                   "        let view=HolidayPrizeSCNView()",
                   "        let view=HolidayPrizeSCNView()\n        view.reviewPrizeID=id")
+          # Await actual SwiftUI sheet dismissal, not a fixed delay on a slow runner.
+          replace("native-ios/App/HolidayTreeView.swift",
+                  ".sheet(item:$inspection) { item in",
+                  '.sheet(item:$inspection,onDismiss: { try? "dismissed".write(to:URL.documentsDirectory.appending(path:"inspection.dismissed"),atomically:true,encoding:.utf8) }) { item in')
+          replace("native-ios/App/HolidayTreeView.swift",
+                  ".sheet(item:$giftPreview) { item in",
+                  '.sheet(item:$giftPreview,onDismiss: { try? "dismissed".write(to:URL.documentsDirectory.appending(path:"gift.dismissed"),atomically:true,encoding:.utf8) }) { item in')
           p=Path("native-ios/App/HolidayTreeView.swift")
           key="        .onChange(of:selected) { _,isSelected in"
           source=p.read_text()
@@ -108,7 +115,7 @@ jobs:
                       guard !FileManager.default.fileExists(atPath:finished.path) else {return}
                       func awaitFile(_ name:String) async {
                           let file=dir.appending(path:name)
-                          for _ in 0..<300 {
+                          for _ in 0..<900 {
                               if FileManager.default.fileExists(atPath:file.path) { return }
                               try? await Task.sleep(for:.milliseconds(200))
                           }
@@ -172,16 +179,18 @@ jobs:
                       giftPreview=HolidayGiftPreview(id:0) // gift index, not prize ID
                       await awaitFile("viewer-\(giftID).ready")
                       await mark("gift")
+                      try? FileManager.default.removeItem(at:dir.appending(path:"gift.dismissed"))
                       giftPreview=nil
-                      try? await Task.sleep(for:.seconds(2))
+                      await awaitFile("gift.dismissed")
                       for id in HolidayTreeState.availablePrizeIDs {
                           verifyPrize(id)
                           try? FileManager.default.removeItem(at:dir.appending(path:"viewer-\(id).ready"))
                           inspection=HolidayInspection(id:id)
                           await awaitFile("viewer-\(id).ready")
                           await mark("prize-\(id)")
+                          try? FileManager.default.removeItem(at:dir.appending(path:"inspection.dismissed"))
                           inspection=nil
-                          try? await Task.sleep(for:.milliseconds(800))
+                          await awaitFile("inspection.dismissed")
                       }
                       try? "done".write(to:finished,atomically:true,encoding:.utf8)
                   }
@@ -192,14 +201,14 @@ jobs:
           BUNDLE=app.aphelion.sim.native
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/HolidayBuild/Build/Products/Release-iphonesimulator/AphelionNative.app"
           DIR=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE" data)/Documents
-          xcrun simctl launch --stdout="$PWD/captures/app.log" "$DEVICE" "$BUNDLE" -onboarding.completed.v1 YES -AppleLanguages '(ru)'
+          xcrun simctl launch --stdout="$PWD/captures/app.log" --stderr="$PWD/captures/app-stderr.log" "$DEVICE" "$BUNDLE" -onboarding.completed.v1 YES -AppleLanguages '(ru)'
           PRIZES=$(python3 -c 'import pathlib,re; s=pathlib.Path("native-ios/Core/HolidayTreeState.swift").read_text(); n=len(re.findall(r"case \w+=\"[^\"]+\"",s.split("enum HolidayImportedPrize")[1].split("var key:")[0])); base=int(re.search(r"static let prizeBase=(\d+)",s).group(1)); print(" ".join("prize-"+str(i) for i in range(base,base+n)))')
           for name in tree ornaments lights toppers gift $PRIZES return; do
-            for i in {1..200}; do
+            for i in {1..500}; do
               if test -f "$DIR/$name.ready"; then break; fi
               sleep 0.4
             done
-            test -f "$DIR/$name.ready" || exit 1
+            test -f "$DIR/$name.ready" || { echo "Timed out waiting for $name.ready"; ls -la "$DIR"; exit 1; }
             xcrun simctl io "$DEVICE" screenshot "captures/$name.png"
             test -s "captures/$name.png"
             touch "$DIR/$name.captured"
@@ -212,6 +221,13 @@ jobs:
           grep -q 'entry=1 first-scene-frame' captures/holiday-performance.log
           grep -q 'entry=2 first-scene-frame' captures/holiday-performance.log
           xcrun simctl terminate "$DEVICE" "$BUNDLE"
+      - name: Preserve simulator diagnostics even after a failed capture
+        if: always()
+        run: |
+          mkdir -p captures
+          if test -n "$DEVICE"; then
+            xcrun simctl spawn "$DEVICE" log show --last 60m --style compact --info --predicate 'subsystem == "app.aphelion.sim.native" AND category == "HolidayPerformance"' > captures/holiday-performance.log || true
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
