@@ -10,13 +10,14 @@ final class SurfaceTextureLODTests: XCTestCase {
                 MapMarkerStyle.modelRadius(category:type,id:id,physical:$0,visibility:1,strict:false)
             }
             XCTAssertEqual(samples.first,samples.last)
-            XCTAssertGreaterThanOrEqual(samples[0],2)
+            XCTAssertGreaterThanOrEqual(samples[0],0.4)
+            XCTAssertLessThanOrEqual(samples[0],1.8)
             XCTAssertEqual(samples[2],1200)
             XCTAssertEqual(MapMarkerStyle.modelRadius(category:type,id:id,physical:0.001,visibility:1,strict:true),0.001)
         }
         XCTAssertFalse(MapMarkerStyle.hasModel(category:"nebula",id:"m42",focused:true))
         XCTAssertTrue(MapMarkerStyle.hasModel(category:"star",id:"sun",focused:true))
-        var previous=3.5
+        var previous=0.65
         for i in 0...1200 {
             let value=MapMarkerStyle.modelRadius(category:"planet",id:"earth",physical:Double(i)/100,visibility:1,strict:false)
             XCTAssertGreaterThanOrEqual(value,previous-1e-9)
@@ -116,6 +117,23 @@ final class NaturalMapLayoutTests:XCTestCase {
         let ids=["mercury","mars","earth","uranus","saturn","jupiter"]
         let radii=ids.map {MapMarkerStyle.modelRadius(category:"planet",id:$0,physical:0.01,visibility:1,strict:false)}
         XCTAssertEqual(radii,radii.sorted())
+        let sun=MapMarkerStyle.modelRadius(category:"star",id:"sun",physical:0.01,visibility:1,strict:false)
+        XCTAssertEqual(sun,7) // keep the original Sun silhouette
+        XCTAssertLessThan(radii.last!,sun*0.3)
+        XCTAssertLessThan(radii[4]*2.37,sun*0.45) // include the whole ring
         XCTAssertEqual(MapModelLayout.radii([a,b]),MapModelLayout.radii([b,a]))
+    }
+
+    func testCompactPlanetModelsRemainVisibleOnAnUnclutteredOverview() {
+        let ids=["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune","pluto"]
+        let candidates=ids.enumerated().map { index,id in
+            let radius=MapMarkerStyle.modelRadius(category:id=="pluto" ? "dwarf":"planet",id:id,physical:0.001,visibility:1,strict:false)
+            return MapModelLayout.Candidate(id:id,point:SIMD2(Double(index)*30,0),physicalRadius:0.001,proposedRadius:radius,extentScale:id=="saturn" ? 2.37:1,rank:2)
+        }
+        let fitted=MapModelLayout.radii(candidates)
+        for body in candidates {
+            XCTAssertEqual(fitted[body.id],body.proposedRadius)
+            XCTAssertGreaterThan(body.proposedRadius,0.35)
+        }
     }
 }

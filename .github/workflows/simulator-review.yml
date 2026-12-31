@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/simulator-review.yml', 'native-ios/App/HolidayAssets.swift']
+    paths: ['.github/workflows/simulator-review.yml', 'native-ios/App/HolidayAssets.swift', 'native-ios/Core/MapProjection.swift', 'native-ios/App/SolarMap.swift']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
         run: |
           for variant in current baseline; do
             if [ "$variant" = baseline ]; then
-              git restore --source=a95f764329823704c50961f2b5d3d3b0ac3cbd4b -- native-ios/App native-ios/Core
+              git restore --source=5305e36671d28dbe9ee4d07b2cc25fd748535d22 -- native-ios/App native-ios/Core
             fi
             bash native-ios/prepare-icon.sh
             python3 - <<'PY'

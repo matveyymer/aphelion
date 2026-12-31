@@ -260,13 +260,17 @@ enum MapMarkerStyle {
         let minimum:Double
         switch id {
         case "sun": minimum=7
-        case "jupiter": minimum=6.5
-        case "saturn": minimum=5
-        case "uranus","neptune": minimum=4.5
-        case "earth","venus": minimum=3.5
-        case "mars": minimum=2.5
-        case "mercury": minimum=2
-        default: minimum=category=="planet" || category=="exo" ? 3 : 2.3
+        // Compact textured models, not large planet icons. Keep the Sun's
+        // overview radius unchanged and allow even Saturn's outer ring to
+        // fit well inside the Sun's silhouette at system overview scale.
+        case "jupiter": minimum=1.8
+        case "saturn": minimum=1.15
+        case "uranus","neptune": minimum=0.9
+        case "earth","venus": minimum=0.65
+        case "mars": minimum=0.5
+        case "mercury": minimum=0.43
+        default:
+            minimum=category=="planet" || category=="exo" ? 0.65 : 0.40
         }
         let r=minimum*max(0,min(1,visibility))
         if r==0 || physical>=1.5*r {return physical}
@@ -326,7 +330,9 @@ enum MapModelLayout {
             // A tiny body may genuinely coincide with an artificial icon:
             // defer its enlarged miniature rather than piling up opaque discs.
             let radius=max(body.physicalRadius,limit)
-            let visible=radius>=0.85 || body.physicalRadius>=0.35 ? radius:0
+            // Sub-point textured miniatures are still valid at Retina scale.
+            // Do not discard the compact planets simply for being small.
+            let visible=radius>=0.35 || body.physicalRadius>=0.35 ? radius:0
             result[body.id]=visible
             if visible>0 {placed.append((body,visible))}
         }
