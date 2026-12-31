@@ -31,6 +31,7 @@ enum HolidaySceneFactory {
         case .library:return rgb(0x5e4438)
         case .pastel:return rgb(0xc790a8)
         case .observatory:return rgb(0x334669)
+        case .studio:return rgb(0x66402e)
         }
     }
     static func ornamentColor(_ ornament:HolidayOrnament)->UIColor {
@@ -142,19 +143,19 @@ enum HolidaySceneFactory {
         camera.look(at:SCNVector3(0,1.36,0.15));root.addChildNode(camera)
         let ambient=SCNNode()
         ambient.light=SCNLight();ambient.light?.type = .ambient
-        ambient.light?.color=rgb(0xffe5cf);ambient.light?.intensity=140
+        ambient.light?.color=rgb(0xffe5cf);ambient.light?.intensity=185
         root.addChildNode(ambient)
         let key=SCNNode()
         key.light=SCNLight();key.light?.type = .directional
         key.light?.color=state.room == .observatory ? rgb(0xaad8ff) : rgb(0xffe0b8)
-        key.light?.intensity=425
+        key.light?.intensity=520
         key.light?.spotInnerAngle=52;key.light?.spotOuterAngle=83
         key.light?.castsShadow=true;key.light?.shadowMapSize=CGSize(width:1024,height:1024)
         key.light?.shadowRadius=3;key.light?.shadowSampleCount=8
         key.position=SCNVector3(-2.5,5.2,3.4);key.look(at:SCNVector3(0,0.8,0));root.addChildNode(key)
         let fill=SCNNode()
         fill.light=SCNLight();fill.light?.type = .directional
-        fill.light?.color=rgb(0xb1ccff);fill.light?.intensity=125
+        fill.light?.color=rgb(0xb1ccff);fill.light?.intensity=155
         fill.position=SCNVector3(2.4,2.9,1.8);fill.look(at:SCNVector3(0,1,0));root.addChildNode(fill)
         ambient.name="ambient"; key.name="key"; fill.name="fill"
         key.light?.castsShadow=false
@@ -171,14 +172,14 @@ enum HolidaySceneFactory {
         }
         if previous?.room != state.room {
             let cool=[HolidayRoom.scandinavian,.modern,.observatory].contains(state.room)
-            let dim=[HolidayRoom.library,.loft,.fireplace].contains(state.room)
+            let dim=[HolidayRoom.library,.loft,.fireplace,.studio].contains(state.room)
             let light=root.childNode(withName:"key",recursively:false)?.light
             light?.color=rgb(cool ? 0xe2ecff : 0xffe5cb)
-            light?.intensity=dim ? 300 : 425
-            root.childNode(withName:"ambient",recursively:false)?.light?.intensity=dim ? 105 : 150
-            root.childNode(withName:"fill",recursively:false)?.light?.intensity=dim ? 100 : 125
+            light?.intensity=dim ? 400 : 520
+            root.childNode(withName:"ambient",recursively:false)?.light?.intensity=dim ? 145 : 185
+            root.childNode(withName:"fill",recursively:false)?.light?.intensity=dim ? 125 : 155
             scene.lightingEnvironment.contents=HolidayAssets.studioEnvironment
-            scene.lightingEnvironment.intensity=dim ? 0.13 : 0.19
+            scene.lightingEnvironment.intensity=dim ? 0.19 : 0.25
         }
         let changed=previous?.fir != state.fir
         if changed {
@@ -191,7 +192,7 @@ enum HolidaySceneFactory {
         for (index,ornament) in state.ornaments.enumerated() {
             let placement=HolidayTreeState.placement(index)
             let h=placement.height, theta=placement.angle
-            let radius=HolidayTreeLayout.radius(h,width:state.fir.width)+0.015
+            let radius=HolidayTreeLayout.radius(h,width:state.fir.width,angle:theta)+0.012
             let holder=SCNNode()
             holder.position=SCNVector3(Float(sin(theta)*radius),Float(h*state.fir.height-0.085),Float(cos(theta)*radius))
             holder.eulerAngles.y=Float(theta)
@@ -203,7 +204,9 @@ enum HolidaySceneFactory {
             buildLights(state.lights,fir:state.fir,root:replace("cord",under:fir),animate:animate)
         }
         if changed || previous?.topper != state.topper {
-            drawTopper(state.topper,height:state.fir.height-0.045,on:replace("top",under:fir))
+            let top=replace("top",under:fir)
+            top.position=SCNVector3(Float(HolidayTreeLayout.tipXRatio*state.fir.width),0,Float(HolidayTreeLayout.tipZRatio*state.fir.width))
+            drawTopper(state.topper,height:state.fir.height-0.025,on:top)
         }
         if changed || previous?.gifts != state.gifts || previous?.displayed != state.displayed {
             let floor=replace("presents",under:root)
@@ -224,7 +227,7 @@ enum HolidaySceneFactory {
             floor.addChildNode(contact)
             for (i,gift) in state.gifts.enumerated() { drawGift(gift,index:i,canopyRadius:state.fir.width,on:floor) }
             for (i,id) in state.displayed.enumerated() {
-                let model=collectible(id)
+                guard let model=collectible(id) else { continue }
                 let slot=HolidayTreeLayout.prize(i,canopyRadius:state.fir.width)
                 model.position=SCNVector3(Float(slot.x),0.002,Float(slot.z))
                 model.scale=SCNVector3(Float(slot.extent),Float(slot.extent),Float(slot.extent))
@@ -234,13 +237,10 @@ enum HolidaySceneFactory {
         }
     }
 
-    static func collectible(_ id:Int)->SCNNode {
-        if let imported=HolidayTreeState.importedPrize(id),
-           let model=HolidayAssets.decorativeModel(imported.rawValue,extent:1) { return model }
-        // Missing media must not restore any of the retired Blender models.
-        let root=SCNNode()
-        box(root,0.70,0.70,0.70,0,0.35,0,material(rgb(0x4b6575),rough:0.75),round:0.04)
-        return root
+    static func collectible(_ id:Int)->SCNNode? {
+        guard let imported=HolidayTreeState.importedPrize(id) else { return nil }
+        // Never substitute a cube and present it as an authentic NVIDIA model.
+        return HolidayAssets.decorativeModel(imported.rawValue,extent:1)
     }
 
     private static func buildFir(_ style:HolidayFir,root:SCNNode) {
@@ -411,10 +411,13 @@ enum HolidaySceneFactory {
         let cord=material(rgb(0x20332b),rough:0.9)
         for i in 0..<77 {
             let t=0.17+Double(i)/76*0.71,a=Double(i)/76*Double.pi*11
-            let r=HolidayTreeLayout.radius(t,width:fir.width)+0.012
+            let r=HolidayTreeLayout.radius(t,width:fir.width,angle:a)+0.004
             let p=SIMD3<Float>(Float(sin(a)*r),Float(t*fir.height),Float(cos(a)*r))
-            if let q=prior { taper(bulbs,0.0025,0.0025,q,p,cord) }
-            prior=p
+            // Tuck the dark cable beneath the foliage; only the bulbs sit
+            // on the sampled branch surface. No wire floating around the tree.
+            let inner=SIMD3<Float>(p.x*0.91,p.y,p.z*0.91)
+            if let q=prior { taper(bulbs,0.0016,0.0016,q,inner,cord) }
+            prior=inner
             let color=lightColor(style,index:i)
             let n=sphere(bulbs,0.013,Double(p.x),Double(p.y),Double(p.z),material(color,rough:0.34,glow:0.30))
             if animate && i%4==0 {

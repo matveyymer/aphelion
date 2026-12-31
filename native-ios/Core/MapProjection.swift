@@ -259,10 +259,14 @@ enum MapMarkerStyle {
         if strict {return physical}
         let minimum:Double
         switch id {
-        case "sun": minimum=8
-        case "jupiter": minimum=9
-        case "saturn": minimum=7
-        default: minimum=category=="planet" ? 6 : 4
+        case "sun": minimum=7
+        case "jupiter": minimum=6.5
+        case "saturn": minimum=5
+        case "uranus","neptune": minimum=4.5
+        case "earth","venus": minimum=3.5
+        case "mars": minimum=2.5
+        case "mercury": minimum=2
+        default: minimum=category=="planet" || category=="exo" ? 3 : 2.3
         }
         let r=minimum*max(0,min(1,visibility))
         if r==0 || physical>=1.5*r {return physical}
@@ -277,5 +281,55 @@ enum MapMarkerStyle {
               ["planet","exo","dwarf"].contains(category) else {return 0}
         let u=max(0,min(1,(radius-2.5)/4.5))
         return 1-u*u*(3-2*u)
+    }
+}
+
+/// Display-space allocation for enlarged far-away bodies, never orbital or
+/// physical geometry. The center and depth of every model remain unchanged.
+/// On conjunctions, lower priority artificial disks yield to visible ones;
+/// a true projected disk is never shrunk, even during a real transit.
+enum MapModelLayout {
+    struct Candidate {
+        let id:String
+        let point:SIMD2<Double>
+        let physicalRadius:Double
+        let proposedRadius:Double
+        let extentScale:Double
+        let rank:Int
+    }
+
+    static func radii(_ candidates:[Candidate])->[String:Double] {
+        let bodies=candidates.filter {
+            $0.point.x.isFinite && $0.point.y.isFinite &&
+            $0.physicalRadius.isFinite && $0.physicalRadius>=0 &&
+            $0.proposedRadius.isFinite && $0.proposedRadius>=0 &&
+            $0.extentScale.isFinite && $0.extentScale>=1
+        }.sorted {
+            if $0.rank != $1.rank {return $0.rank<$1.rank}
+            if $0.proposedRadius != $1.proposedRadius {return $0.proposedRadius>$1.proposedRadius}
+            return $0.id<$1.id
+        }
+        var placed:[(Candidate,Double)]=[]
+        var result:[String:Double]=[:]
+        for body in bodies {
+            var limit=body.proposedRadius
+            // A resolved physical body retains its silhouette even when it has
+            // lower UI priority. This also keeps close planetary systems intact.
+            for other in bodies where other.id != body.id && other.physicalRadius>=2 {
+                let distance=hypot(body.point.x-other.point.x,body.point.y-other.point.y)
+                limit=min(limit,(distance-other.physicalRadius*other.extentScale-1)/body.extentScale)
+            }
+            for (other,radius) in placed {
+                let distance=hypot(body.point.x-other.point.x,body.point.y-other.point.y)
+                limit=min(limit,(distance-radius*other.extentScale-1)/body.extentScale)
+            }
+            // A tiny body may genuinely coincide with an artificial icon:
+            // defer its enlarged miniature rather than piling up opaque discs.
+            let radius=max(body.physicalRadius,limit)
+            let visible=radius>=0.85 || body.physicalRadius>=0.35 ? radius:0
+            result[body.id]=visible
+            if visible>0 {placed.append((body,visible))}
+        }
+        return result
     }
 }

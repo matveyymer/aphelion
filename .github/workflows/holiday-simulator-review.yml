@@ -66,18 +66,38 @@ jobs:
           assert source.count(key)==1
           p.write_text(source.replace(key,'''        .task {
                       let dir=URL.documentsDirectory
-                      holidayVisited=true;page = .holiday
-                      for _ in 0..<90 {
+                      tabSelection.wrappedValue = .holiday
+                      for _ in 0..<600 {
                           if FileManager.default.fileExists(atPath:dir.appending(path:"holiday-finished.ready").path) {break}
                           try? await Task.sleep(for:.seconds(1))
                       }
-                      page = .space
+                      tabSelection.wrappedValue = .space
                       try? await Task.sleep(for:.seconds(3))
-                      page = .holiday
-                      try? await Task.sleep(for:.seconds(5))
+                      tabSelection.wrappedValue = .holiday
+                      for _ in 0..<120 {
+                          if holidayScene.lastRenderedEntry==holidayScene.entryID && holidayScene.entryID>=2 {break}
+                          try? await Task.sleep(for:.milliseconds(100))
+                      }
+                      try? await Task.sleep(for:.seconds(1))
                       try? "return".write(to:dir.appending(path:"return.ready"),atomically:true,encoding:.utf8)
                   }
           '''+key,1))
+          # Test-only handshake from the real prize viewer once its scene,
+          # geometry bounds and camera layout have been established.
+          replace("native-ios/App/HolidayCollection.swift",
+                  "    var modelCenter=SCNVector3Zero",
+                  "    var reviewPrizeID:Int?\n    var modelCenter=SCNVector3Zero")
+          replace("native-ios/App/HolidayCollection.swift",
+                  "        setNeedsDisplay()\n    }\n}",
+                  """        setNeedsDisplay()
+                  if let id=reviewPrizeID {
+                      try? "ready".write(to:URL.documentsDirectory.appending(path:"viewer-\(id).ready"),atomically:true,encoding:.utf8)
+                  }
+              }
+          }""")
+          replace("native-ios/App/HolidayCollection.swift",
+                  "        let view=HolidayPrizeSCNView()",
+                  "        let view=HolidayPrizeSCNView()\n        view.reviewPrizeID=id")
           p=Path("native-ios/App/HolidayTreeView.swift")
           key="        .onChange(of:selected) { _,isSelected in"
           source=p.read_text()
@@ -86,20 +106,83 @@ jobs:
                       let dir=URL.documentsDirectory
                       let finished=dir.appending(path:"holiday-finished.ready")
                       guard !FileManager.default.fileExists(atPath:finished.path) else {return}
-                      func mark(_ name:String) async {
-                          try? await Task.sleep(for:.seconds(4))
-                          try? name.write(to:dir.appending(path:name+".ready"),atomically:true,encoding:.utf8)
-                          try? await Task.sleep(for:.seconds(2))
+                      func awaitFile(_ name:String) async {
+                          let file=dir.appending(path:name)
+                          for _ in 0..<300 {
+                              if FileManager.default.fileExists(atPath:file.path) { return }
+                              try? await Task.sleep(for:.milliseconds(200))
+                          }
+                          fatalError("Holiday simulator timed out waiting for " + name)
                       }
+                      func mark(_ name:String) async {
+                          try? await Task.sleep(for:.seconds(2))
+                          try? name.write(to:dir.appending(path:name+".ready"),atomically:true,encoding:.utf8)
+                          // The capture process acknowledges each screenshot before
+                          // the app advances to another category or dismisses a sheet.
+                          await awaitFile(name+".captured")
+                      }
+                      func verifyPrize(_ id:Int) {
+                          guard let imported=HolidayTreeState.importedPrize(id),
+                                let node=HolidaySceneFactory.collectible(id),
+                                let b=HolidayAssets.visualBounds(node) else {
+                              fatalError("Missing real prize geometry for " + String(id))
+                          }
+                          let dims=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z]
+                          guard dims.allSatisfy({ $0.isFinite && $0>0.00001 }),
+                                abs((dims.max() ?? 0)-1)<0.01 else {
+                              fatalError("Bad prize geometry bounds for " + imported.rawValue)
+                          }
+                          var triangles=0
+                          node.enumerateChildNodes { child,_ in
+                              if let geometry=child.geometry {
+                                  for element in geometry.elements { triangles += element.primitiveCount }
+                              }
+                          }
+                          guard triangles>0 else { fatalError("Empty mesh " + imported.rawValue) }
+                          print("PRIZE_OK " + imported.rawValue + " " + String(triangles))
+                      }
+                      // Measure the genuine first render before editing the design.
+                      for _ in 0..<120 {
+                          if sceneSession.lastRenderedEntry==sceneSession.entryID && sceneSession.entryID>0 {break}
+                          try? await Task.sleep(for:.milliseconds(100))
+                      }
+                      guard let importedFir=HolidayAssets.firModel(.spruce) else {
+                          fatalError("Lossless fir archive or SceneKit import failed")
+                      }
+                      var firFaces=0
+                      importedFir.enumerateChildNodes { node,_ in
+                          if let geometry=node.geometry {
+                              for element in geometry.elements { firFaces += element.primitiveCount }
+                          }
+                      }
+                      guard firFaces>=200000 else {fatalError("Incomplete real fir geometry: "+String(firFaces))}
+                      print("FIR_OK "+String(firFaces))
                       state.room = .modern;state.fir = .spruce;savedRotation=0.45
                       _=state.addGift(.mint);_=state.addGift(.gold);_=state.addGift(.snow)
                       await mark("tree")
                       panel=true;category = .ornaments;await mark("ornaments")
                       category = .lights;await mark("lights")
                       category = .toppers;await mark("toppers")
-                      panel=false;_=state.openGift(at:0,now:.distantFuture);giftPreview=HolidayGiftPreview(id:0)
+                      panel=false
+                      _=state.openGift(at:0,now:.distantFuture)
+                      guard let giftID=state.gifts.first?.prizeID,HolidayTreeState.importedPrize(giftID) != nil else {
+                          fatalError("Gift did not unlock a real NVIDIA prize")
+                      }
+                      verifyPrize(giftID)
+                      giftPreview=HolidayGiftPreview(id:0) // gift index, not prize ID
+                      await awaitFile("viewer-\(giftID).ready")
                       await mark("gift")
                       giftPreview=nil
+                      try? await Task.sleep(for:.seconds(2))
+                      for id in HolidayTreeState.availablePrizeIDs {
+                          verifyPrize(id)
+                          try? FileManager.default.removeItem(at:dir.appending(path:"viewer-\(id).ready"))
+                          inspection=HolidayInspection(id:id)
+                          await awaitFile("viewer-\(id).ready")
+                          await mark("prize-\(id)")
+                          inspection=nil
+                          try? await Task.sleep(for:.milliseconds(800))
+                      }
                       try? "done".write(to:finished,atomically:true,encoding:.utf8)
                   }
           '''+key,1))
@@ -110,15 +193,24 @@ jobs:
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/HolidayBuild/Build/Products/Release-iphonesimulator/AphelionNative.app"
           DIR=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE" data)/Documents
           xcrun simctl launch --stdout="$PWD/captures/app.log" "$DEVICE" "$BUNDLE" -onboarding.completed.v1 YES -AppleLanguages '(ru)'
-          for name in tree ornaments lights toppers gift return; do
-            for i in {1..100}; do
+          PRIZES=$(python3 -c 'import pathlib,re; s=pathlib.Path("native-ios/Core/HolidayTreeState.swift").read_text(); n=len(re.findall(r"case \w+=\"[^\"]+\"",s.split("enum HolidayImportedPrize")[1].split("var key:")[0])); base=int(re.search(r"static let prizeBase=(\d+)",s).group(1)); print(" ".join("prize-"+str(i) for i in range(base,base+n)))')
+          for name in tree ornaments lights toppers gift $PRIZES return; do
+            for i in {1..200}; do
               if test -f "$DIR/$name.ready"; then break; fi
               sleep 0.4
             done
             test -f "$DIR/$name.ready" || exit 1
             xcrun simctl io "$DEVICE" screenshot "captures/$name.png"
             test -s "captures/$name.png"
+            touch "$DIR/$name.captured"
           done
+          for name in $PRIZES; do test -s "captures/$name.png"; done
+          # Same selection binding as a dock tap; metrics are from the actual
+          # SceneKit rendering callback, not a fixed screenshot sleep.
+          xcrun simctl spawn "$DEVICE" log show --last 30m --style compact --info --predicate 'subsystem == "app.aphelion.sim.native" AND category == "HolidayPerformance"' > captures/holiday-performance.log
+          cat captures/holiday-performance.log
+          grep -q 'entry=1 first-scene-frame' captures/holiday-performance.log
+          grep -q 'entry=2 first-scene-frame' captures/holiday-performance.log
           xcrun simctl terminate "$DEVICE" "$BUNDLE"
       - uses: actions/upload-artifact@v4
         if: always()

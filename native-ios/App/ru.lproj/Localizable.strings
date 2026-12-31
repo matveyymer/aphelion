@@ -1274,6 +1274,7 @@
 "holiday.room.library" = "Тёмный салон";
 "holiday.room.pastel" = "Ретро";
 "holiday.room.observatory" = "Зимний пентхаус";
+"holiday.room.studio" = "Рождественская студия · 4K";
 "holiday.fir.spruce" = "Лесная ель";
 "holiday.fir.silver" = "Голубая ель";
 "holiday.fir.snowy" = "Заснеженная";
@@ -1389,6 +1390,7 @@
 "credits.simready.changes" = "NVIDIA SimReady Assets: преобразование в USDZ, оптимизация текстур, масштабирование и декоративные материалы. Не научные данные.";
 
 "holiday.simready.real" = "Реальная 3D-модель NVIDIA";
+"holiday.simready.unavailable" = "Фото из каталога NVIDIA · 3D-модель недоступна";
 "credits.holiday.backgrounds" = "Интерьеры: оригинальные сгенерированные изображения, анимированные в видеозацикливаниях без Blender.";
 
 "holiday.ornament.realMarble1" = "Стеклянный шар I";
@@ -1408,4 +1410,4 @@
 "holiday.imported.personal_clutchBag_chainStrap_a01" = "Сумка на цепочке";
 "holiday.imported.toys_rubiksCube_a01" = "Кубик Рубика";
 "holiday.imported.misc_toy_pongPaddle_bat_a01" = "Ракетка для пинг-понга";
-"credits.holiday.fir" = "Модель ели Tevy (CC0 1.0), без исходных украшений, адаптирована для Aphelion.";
+"credits.holiday.fir" = "Модель ели Rob Tuytel / Poly Haven (CC0 1.0), адаптирована для Aphelion: плотная крона из исходных ветвей и иголок.";

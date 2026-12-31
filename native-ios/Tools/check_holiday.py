@@ -2,6 +2,8 @@
 from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
+import io
+import zlib
 import json
 import subprocess as sp
 import zipfile
@@ -16,13 +18,24 @@ assert not list(root.glob('prize*.png')) and not list(root.glob('wrap*.png')), '
 for path in root.glob('*.png'):
     assert path.read_bytes()[-8:]==b'IEND\xaeB`\x82',path
 fir=json.loads((root/'fir-source.json').read_text())
-assert fir['license']=='CC0-1.0' and fir['source']=='https://tevy.dev/models/christmas-tree'
-assert fir['axis']=='Y' and fir['triangles']<20000
-assert hashlib.sha256((root/'holiday-fir.usdz').read_bytes()).hexdigest()==fir['sha256']
+assert fir['license']=='CC0 1.0' and fir['author']=='Rob Tuytel / Poly Haven' and fir['source']=='https://polyhaven.com/a/fir_sapling_medium'
+assert fir['axis']=='Y' and fir['triangles']<=320000 and fir['bytes']<=20*1024*1024
+packing=fir['packing']
+assert packing['format']=='raw-deflate-rfc1951' and 1<=len(packing['parts'])<=8
+parts=[]
+for i,entry in enumerate(packing['parts']):
+    assert entry['file']==f'holiday-fir-part{i}.deflate'
+    data=(root/entry['file']).read_bytes()
+    assert len(data)==entry['byteSize'] and hashlib.sha256(data).hexdigest()==entry['sha256']
+    parts.append(data)
+packed=b''.join(parts)
+assert len(packed)==packing['packedByteSize']
+raw=zlib.decompress(packed,wbits=-15)
+assert len(raw)==fir['bytes'] and hashlib.sha256(raw).hexdigest()==fir['sha256']
 assert (root/'holiday-fir.png').is_file()
-with zipfile.ZipFile(root/'holiday-fir.usdz') as z:
-    assert z.testzip() is None and any(n.endswith('.png') for n in z.namelist())
-print('Validated CC0 Tevy tree; no retired Blender models in package',flush=True)
+with zipfile.ZipFile(io.BytesIO(raw)) as z:
+    assert z.testzip() is None and any(n.lower().endswith(('.png','.jpg','.jpeg')) for n in z.namelist())
+print('Validated CC0 opaque Poly Haven fir; no retired Blender models in package',flush=True)
 
 credits=json.loads((root/'simready-decor-credits.json').read_text())
 assert credits and len({entry['asset'] for entry in credits})==len(credits)
@@ -45,10 +58,19 @@ assert sum(e['byteSize'] for e in credits)<=28*1024*1024
 print(f'Validated {len(credits)} source-attributed SimReady USDZs',flush=True)
 
 videos=json.loads((root/'room-video-manifest.json').read_text())
-assert len(videos)==8
+assert len(videos)==9
 for entry in videos:
     name=entry['room']; path=root/(name+'.mp4'); poster=root/(name+'.jpg')
     assert path.stat().st_size>50000 and poster.is_file()
+    assert (entry['fps'],entry['frames'])==(24,192) and entry['colorSpace']=='bt709' and entry['silent'],name
+    if name=='studio':
+        assert (entry['width'],entry['height'])==(2160,3840),name
+        assert entry['codec']=='hevc' and entry['codecTag']=='hvc1',name
+        assert entry['license']=='CC0-1.0' and entry['sourceAuthor']=='Sergej Majboroda'
+        assert all(a>=b for a,b in zip(entry['sourceCropDimensions'],(2160,3840)))
+    else:
+        assert (entry['width'],entry['height'],entry['codec'])==(1080,1920,'h264'),name
+    assert path.stat().st_size <= 5*1024*1024, name
     assert hashlib.sha256(path.read_bytes()).hexdigest()==entry['videoSHA256']
     assert hashlib.sha256(poster.read_bytes()).hexdigest()==entry['posterSHA256']
     if args.ffmpeg:
@@ -61,7 +83,7 @@ for entry in videos:
         print(name,'seam',round(diffs[0],4),'p99',round(np.percentile(diffs,99),4),flush=True)
 if args.bundle:
     bundled=args.bundle/'Holiday'
-    names=['SimReady-LICENSE.txt','simready-decor-credits.json','room-video-manifest.json','holiday-fir.usdz','holiday-fir.png','fir-source.json']+[e['file'] for e in credits]+[e['thumbnail'] for e in credits if e.get('thumbnail')]+[entry['room']+ext for entry in videos for ext in ('.mp4','.jpg')]
+    names=['SimReady-LICENSE.txt','simready-decor-credits.json','room-video-manifest.json','holiday-fir.png','fir-source.json']+[e['file'] for e in packing['parts']]+[e['file'] for e in credits]+[e['thumbnail'] for e in credits if e.get('thumbnail')]+[entry['room']+ext for entry in videos for ext in ('.mp4','.jpg')]
     for name in names:
         assert (root/name).read_bytes()==(bundled/name).read_bytes(),name
     assert not list(bundled.glob('*.fir')) and not list(bundled.glob('prize*.png')) and not list(bundled.glob('wrap*.png'))

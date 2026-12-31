@@ -62,7 +62,7 @@ final class HolidayTreeTests: XCTestCase {
             coordinates.insert("\(p.height):\(p.angle)")
         }
         XCTAssertEqual(coordinates.count,HolidayTreeState.maximumOrnaments)
-        XCTAssertEqual(HolidayRoom.allCases.count,8)
+        XCTAssertEqual(HolidayRoom.allCases.count,9)
         XCTAssertEqual(HolidayFir.allCases.count,8)
         XCTAssertGreaterThanOrEqual(HolidayOrnament.allCases.count,22)
     }
@@ -145,5 +145,24 @@ extension HolidayTreeTests {
             let loot=(0..<3).map { HolidayTreeLayout.prize($0,canopyRadius:fir.width) }
             for p in loot { XCTAssertGreaterThan(p.radius-p.extent*0.71,fir.width+0.05) }
         }
+    }
+}
+
+extension HolidayTreeTests {
+    func testFoliageProfileIsFinitePeriodicAndWithinCanopy() {
+        for fir in HolidayFir.allCases {
+            for i in 0...20 {
+                let h=Double(i)/20
+                for j in 0..<16 {
+                    let angle=Double(j)*2*Double.pi/16
+                    let radius=HolidayTreeLayout.radius(h,width:fir.width,angle:angle)
+                    XCTAssertTrue(radius.isFinite)
+                    XCTAssertGreaterThan(radius,0)
+                    XCTAssertLessThanOrEqual(radius,fir.width+0.0001)
+                    XCTAssertEqual(radius,HolidayTreeLayout.radius(h,width:fir.width,angle:angle+2*Double.pi),accuracy:0.0001)
+                }
+            }
+        }
+        XCTAssertLessThan(HolidayTreeLayout.radius(0.95,width:1),HolidayTreeLayout.radius(0.3,width:1))
     }
 }

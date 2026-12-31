@@ -205,12 +205,13 @@ struct SolarMap: View {
     private struct MapItem {
         let body:Catalog.Body
         let point:CGPoint
-        let radius:CGFloat
+        var radius:CGFloat
         let depth:Double
         let isMarker:Bool
         var guideOpacity:Double
         var projectedRadius:Double=0
         var nebulaView:NebulaMapProjection?=nil
+        var modelVisualRadius:Double?=nil
     }
 
     private func visibleObjects(projection:MapProjection,positions:[String:Vector],
@@ -302,7 +303,7 @@ struct SolarMap: View {
             let radius=min(Double(item.radius),item.projectedRadius)*min(1-flattening,1/elongation)
             return radius>=5 ? (item,radius):nil
         }
-        return visible.compactMap { original in
+        let unoccluded:[MapItem]=visible.compactMap { original in
             // An explicitly selected catalogue star keeps its position guide
             // during the flight instead of vanishing behind a foreground disk.
             if original.body.mode=="nearby" && original.body.id==selectedID {return original}
@@ -315,6 +316,29 @@ struct SolarMap: View {
                 if item.guideOpacity==0 {break}
             }
             return item.isMarker && item.guideOpacity==0 ? nil:item
+        }
+        // Only the small subset of named model bodies participates, not the
+        // thousands of catalogue stars or belt particles.
+        let candidates=unoccluded.compactMap { item -> MapModelLayout.Candidate? in
+            let b=item.body,focused=b.id==selectedID || b.id==focusID
+            guard MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:focused) else{return nil}
+            let visual=MapMarkerStyle.modelRadius(category:b.category,id:b.id,physical:item.projectedRadius,
+                                                   visibility:item.guideOpacity,strict:strictScale)
+            let rank=focused ? 0 : b.id=="sun" ? 1 : b.category=="planet" ? 2 : b.category=="dwarf" ? 3:4
+            let extent=b.id=="saturn" ? 2.27 : max(1,SurfaceGeometry.elongation[b.id] ?? 1)
+            return MapModelLayout.Candidate(id:b.id,point:SIMD2(Double(item.point.x),Double(item.point.y)),
+                physicalRadius:item.projectedRadius,proposedRadius:visual,extentScale:extent,rank:rank)
+        }
+        let fitted=strictScale ? Dictionary(uniqueKeysWithValues:candidates.map{($0.id,$0.physicalRadius)})
+                               : MapModelLayout.radii(candidates)
+        return unoccluded.compactMap { original in
+            guard let radius=fitted[original.body.id] else{return original}
+            // Keep strict-scale and explicit focus/navigation behavior; avoid
+            // ambiguous labels and taps on an artificially obscured miniature.
+            if !strictScale && radius==0 && original.body.id != selectedID && original.body.id != focusID {return nil}
+            var item=original;item.modelVisualRadius=radius
+            item.radius=CGFloat(min(1e8,radius))
+            return item
         }
     }
 
@@ -365,8 +389,7 @@ struct SolarMap: View {
                 && b.id != "sun"
             let dotMix=resolvedPlanetLike ? MapBodyPresentation.dotOpacity(projectedRadius:angularRadius) : 0
             let modelBody=MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:focused)
-            let visual=modelBody ? MapMarkerStyle.modelRadius(category:b.category,id:b.id,physical:angularRadius,
-                visibility:item.guideOpacity,strict:strictScale) : Double(item.radius)
+            let visual=item.modelVisualRadius ?? Double(item.radius)
             if modelBody {
                 if visual>=0.15 {
                     let lift=strictScale ? 0 : max(0,min(1,1-angularRadius/12))*(0.65+0.35*min(1,tuning.value(.planetGuide)))
@@ -418,7 +441,9 @@ struct SolarMap: View {
                 priorityMarkers.append(.glow(item.point,max(3,item.radius),
                                              SIMD4(tint,Float(guide)*0.48),8))
             }
-            if b.id==selectedID,guideOpacity>0,angularRadius<1.15,!resolvedPlanetLike {
+            // Model stars already have their own photosphere and camera glare.
+            // A second large foreground marker was obscuring the miniature Sun.
+            if b.id==selectedID,guideOpacity>0,angularRadius<1.15,!resolvedPlanetLike,!modelBody {
                 let radius=max(2.5,item.radius)
                 let spread=Float(max(9,min(22,radius*0.16)))
                 let tint=color*0.35+SIMD3<Float>(repeating:0.65)
@@ -427,15 +452,15 @@ struct SolarMap: View {
             let catalogLabel=b.mode=="nearby" && !focused
             if catalogLabel && (guideOpacity<0.26 || catalogCaptions>=14) {continue}
             guard showLabels,guideOpacity>0,tuning.value(.labelOpacity)>0,b.category != "meteor",
-                  let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:visual,
+                  let y=MapLabelPlacement.verticalCenter(bodyY:Double(item.point.y),radius:visual*(b.id=="saturn" ? 2.27:1),
                                                          viewportHeight:projection.size.y,
                                                          priority:b.id==selectedID) else {continue}
             let rank=b.id==selectedID ? 0:(b.id==focusID || b.id=="sun") ? 1:(b.category=="planet" || b.category=="dwarf") ? 2:(catalogLabel ? 4:3)
             if catalogLabel {catalogCaptions+=1}
             let title=b.mode=="nearby" ? b.name:localization.localizedString(forKey:b.name,value:b.name,table:nil)
             captions.append(MapOverlayCaption(text:title,point:CGPoint(x:item.point.x,y:CGFloat(y)),
-                                               rank:rank,radius:CGFloat(visual),opacity:guideOpacity,
-                                               bodyY:catalogLabel ? nil:item.point.y))
+                                               rank:rank,radius:CGFloat(visual*(b.id=="saturn" ? 2.27:1)),opacity:guideOpacity,
+                                               bodyY:catalogLabel ? nil:item.point.y,bodyID:b.id))
         }
         let mission=showOrbits ? model.missionPath(for:selectedID,in:sample):[]
         return MapRenderFrame(projection:projection,orbits:paths,belts:dots,mission:mission,

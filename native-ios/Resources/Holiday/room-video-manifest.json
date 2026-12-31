@@ -1,98 +1,196 @@
 [
   {
     "room": "fireplace",
-    "videoSHA256": "2206bdbce67337918d4d31456d20edae5270465c2a5c1475f3265c45c95427f3",
-    "posterSHA256": "6bd128b92a37143d240f5a6ef7c67d5355f18a22eb57d2861df32fee29b725b3",
+    "videoSHA256": "7191d56aca943eb7f2aa838986508ddd8096e0064248eacb64f5b0a7646cab51",
+    "posterSHA256": "c8d5c37a561dc3add096b2d6674d44325b0bf68b317d9eaa3c0ddd3cc4a3a3e6",
+    "sourceSHA256": "42e957b9d8224659e3dafea01dcb831b36caf87646aed4108ed43084b17e6546",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 1855853
   },
   {
     "room": "classic",
-    "videoSHA256": "a6b03126c32a8067521131a7daaad133f2ceaf35a884b1d8eb2a901a5eb7834b",
-    "posterSHA256": "9d15b2552a0f8f310823a22013da019bdc1170f3258c2a31c3803d89c51a493b",
+    "videoSHA256": "a436b5993eb61c504872bb97dd344bc968b3027c7f9eb048600faeb9d0ab15cb",
+    "posterSHA256": "af28f97b87a71e6f26077f1df54b599a994e463646923c1427e2fb3ac9408812",
+    "sourceSHA256": "62ee475eccc8747305ce03293f83e5141183f20ff27a1d87932e0a37d2d94f92",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 2049627
   },
   {
     "room": "modern",
-    "videoSHA256": "81408666f78ab3af3b8a3605d6d419f14d9dd1076371da2c2b3e75883e32ca8a",
-    "posterSHA256": "66c71d178012f526c0742b94555d15caabfbdf6153d8692a7a18f172a2925b82",
+    "videoSHA256": "c6003f525117120b5f0e740525db63e933a469d80c219be75e741014d64f26bd",
+    "posterSHA256": "6f620a195b05b2a721b3a5c0bbf9c3f83ae052026a84c43189b0fcfb61227c4b",
+    "sourceSHA256": "e3c0da8c8dcf0fcc4b437dd120871a5013c7db49260c6911d38da48bb955f4fc",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 1702466
   },
   {
     "room": "scandinavian",
-    "videoSHA256": "580548bc2d52f053867357f82de822095b0d2748936448087164ea1df07365a8",
-    "posterSHA256": "953fd2db098cc922f8bb72e15d7874038c4023cf889f8fac17ca6181cea6bdc5",
+    "videoSHA256": "d53ca16ffae2ca99008c76489061b89ccdd54523d0794ac73e8c897b94a2a3fe",
+    "posterSHA256": "a7f0b82667fab60dbde456b0175cafaf8e59ce04f814733493e09c4b955f98c9",
+    "sourceSHA256": "33484d71fc7ac235fff9d0c930b793edf244e57853d097744d3e68d2fdb52c81",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 1633304
   },
   {
     "room": "loft",
-    "videoSHA256": "8a2ff92ac847f98ba7c37f301df1f7327934b2ba05b047b37c624795de4bac03",
-    "posterSHA256": "7d4e45ff366bd172aa940d2e71040ac6ae7c47d7a7eab3852f71a25c32bcd84a",
+    "videoSHA256": "4bd7d6570df4a8fef7985bdf502bc6fa61608f21c25378d74b9f9ce2dfeb82fb",
+    "posterSHA256": "cdd56accbbab70c222d5fbb0d913aa04693c5da331e46091fe02e3352500b9e0",
+    "sourceSHA256": "9df326fd24bcbbcce5a0023c49600956f385bfbf9215bdad27b10a5ace7bde2d",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 1780192
   },
   {
     "room": "library",
-    "videoSHA256": "4de343d4456df341a46c6f036233f0aab39792a692c01d9b6612bf7664b205ce",
-    "posterSHA256": "8fe9b27b6d93165613850964a4d8ca8a7f601e39984d0469aecbfd43e47c15a5",
+    "videoSHA256": "a904643735ad7383e257c01f448a57b95157315227559182f92f3fdf0d012065",
+    "posterSHA256": "a09bb60783db06dbef24db7bdb8f2c9c903c910d51193b1591b8c59d102808e9",
+    "sourceSHA256": "34b3e8004f07af2d1cea2f4c53b8f0e518f0687bd225e13b2e9c54305f503d0b",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 1717207
   },
   {
     "room": "pastel",
-    "videoSHA256": "5ed910652d565c8a1bebfae5cfb396016dc639b03097ef68ea0163f8d1438467",
-    "posterSHA256": "9ae9d14e251c9fe7e1765d546965148624f3b9972709af246bd0693a2e4ea98e",
+    "videoSHA256": "81d8a5ba76dcee66a88cd415911c662bc99f8e76da002698a0068f3fc44cfdd9",
+    "posterSHA256": "91028f1d9e04097bfb96c50e3d474173cd7d2aa4f3fa8ff6d9e264d6328c2e15",
+    "sourceSHA256": "91ef5137b2456ae6f95299fa6d5ee2f656fa9e8fe76b427cab4e99b5f91a8be8",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 1238760
   },
   {
     "room": "observatory",
-    "videoSHA256": "11db850b0bb481236181723b6c32e9687a641d52cb542d079054af8db9de58ce",
-    "posterSHA256": "f9cb19c3f7378a4fb45f32b950228d9330aae8923c9b71bf0150f04c68ceac9e",
+    "videoSHA256": "979b8b8f30ebf7b08c2a295dc105eb7d1afb4bc284c1996d62e252287fb75ec0",
+    "posterSHA256": "06ed41f2c178a4160a54e795d4db88790a4cdc46632493a9562274f56fcdd58a",
+    "sourceSHA256": "9bd2f0e85235fdb609770b187885a76c481660196e28f643cc6c3fb0d8644daa",
+    "sourceDimensions": [
+      941,
+      1672
+    ],
     "fps": 24,
     "frames": 192,
-    "width": 720,
-    "height": 1280,
+    "width": 1080,
+    "height": 1920,
     "seconds": 8,
     "silent": true,
-    "method": "ImageGen original photographic still, locally animated 2D snowfall and light flicker; optionally fire pixel warp"
+    "method": "Original ImageGen photographic PNG, Lanczos upscale with restrained detail recovery, window-only snowfall and localized light/fire animation; H.264 BT.709. Not AI-generated video.",
+    "codec": "h264",
+    "colorSpace": "bt709",
+    "bitRate": 1520959
+  },
+  {
+    "room": "studio",
+    "videoSHA256": "abb6ce301a46e35bdba91f2714f2c6d6b7e5e0cc817f98b75e5021ac0c28bce3",
+    "posterSHA256": "df33e778c61223428bee56d9cda73724f4c03c54ca00b78c8cdf3b210b945890",
+    "sourceSHA256": "e608b2290251427260f1a0d593adba031ab867889bae945fd545c9d5751f8299",
+    "fps": 24,
+    "frames": 192,
+    "width": 2160,
+    "height": 3840,
+    "seconds": 8,
+    "silent": true,
+    "method": "Native 3712x5568 source photo, portrait cropped to 3132x5568 and downsampled to 2160x3840 (no source upscale). Subtle localized animated warm firelight and garland illumination, not generated video. No snowfall.",
+    "sourceDimensions": [
+      3712,
+      5568
+    ],
+    "sourceCropDimensions": [
+      3132,
+      5568
+    ],
+    "posterDimensions": [
+      1080,
+      1920
+    ],
+    "source": "https://polyhaven.com/a/christmas_photo_studio_01",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/christmas_photo_studio_01/jpg_pretty/DSC_5797.jpg",
+    "sourceAuthor": "Sergej Majboroda",
+    "license": "CC0-1.0",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "codec": "hevc",
+    "codecTag": "hvc1",
+    "colorSpace": "bt709",
+    "bitRate": 2456469
   }
 ]

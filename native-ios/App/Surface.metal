@@ -765,7 +765,12 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
                                 aphShadow(ringSample,u);
                     float cleanIce=smoothstep(.06f,1.10f,depth);
                     float3 color=mix(float3(.48f,.40f,.30f),float3(.89f,.80f,.65f),cleanIce);
-                    float3 rgb=color*(.085f+.915f*shade);
+                    // Keep the computed oblate-body shadow. At map-thumbnail
+                    // scale, a faint display lift shows that the shadowed rings
+                    // are present rather than a missing/black cutout.
+                    float small=mapMode ? (1.0f-smoothstep(22.0f,66.0f,radius)):0.0f;
+                    float shadowFloor=mix(.085f,.25f,small);
+                    float3 rgb=color*(shadowFloor+(1.0f-shadowFloor)*shade);
                     if(b>=1.0f) {
                         if(mapMode) return float4(rgb,opacity);
                         return float4(rgb*opacity,transparentPreview ? opacity:1.0f);
@@ -852,7 +857,16 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
         return float4(clamp(luminousCore*(.81f+.17f*limb)*(1.0f+granulation*limb),0.0f,1.0f),1.0f);
     }
     if(photosphere) {
-        return float4(aphPhotosphere(fixedPos,footprint,n.z,u.procedural,u.traits,u.signature,u.color.xyz),1);
+        float3 stellar=aphPhotosphere(fixedPos,footprint,n.z,u.procedural,u.traits,u.signature,u.color.xyz);
+        if(mapMode && u.procedural.x==3.0f) {
+            // At a handful of pixels, photospheric fine structure aliases into
+            // granular white noise. Blend to a warm limb-darkened disk, then
+            // recover the authored photosphere continuously as it resolves.
+            float detail=smoothstep(20.0f,75.0f,radius);
+            float3 disk=starSpectrum*(.73f+.25f*pow(n.z,.55f));
+            stellar=mix(disk,stellar,detail);
+        }
+        return float4(stellar,1);
     }
     float2 dx=float2(0),dy=float2(0);
     if(u.color.w>.5f) {
@@ -989,7 +1003,7 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     // Observed maps store display-encoded colour, not linear irradiance:
     // preserve exact lit-side albedo and the prior night floor, but shade
     // midtones in linear light. Fade in on resolved bodies only.
-    float resolvedTone=smoothstep(20.0f,60.0f,radius);
+    float resolvedTone=mapMode ? max(.62f,smoothstep(20.0f,60.0f,radius)):smoothstep(20.0f,60.0f,radius);
     if(u.light.w<.5f && resolvedTone>.001f) {
         float3 dark=aphDecodeDisplay(albedo*nightFloor);
         float3 daylight=aphDecodeDisplay(albedo);

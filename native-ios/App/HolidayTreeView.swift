@@ -1,6 +1,8 @@
 import SwiftUI
 import SceneKit
 import UIKit
+import QuartzCore
+import os
 
 private enum HolidayCategory: String, CaseIterable {
     case trees, rooms, ornaments, lights, toppers, gifts
@@ -28,12 +30,12 @@ private struct HolidayGlassButton:ButtonStyle {
     }
 }
 
-struct HolidayTreeView: View {
+@MainActor struct HolidayTreeView: View {
     let selected:Bool
-    let sceneSession:HolidaySceneSession
+    @ObservedObject var sceneSession:HolidaySceneSession
     init(selected:Bool,sceneSession:HolidaySceneSession) {
         self.selected=selected;self.sceneSession=sceneSession
-        _state=State(initialValue:HolidayTreeState.restored(from:UserDefaults.standard.data(forKey:HolidayTreeState.storageKey) ?? Data()))
+        _state=State(initialValue:sceneSession.restoredDesign())
     }
     @State private var visible=false
     @State private var restored=false
@@ -55,6 +57,13 @@ struct HolidayTreeView: View {
     @State private var cosmicOnly=false
     @State private var reset=false
 
+    private var renderingActive:Bool {
+        selected && visible && scenePhase == .active && inspection == nil && giftPreview == nil
+    }
+    private var sceneRequest:HolidaySceneBuildRequest {
+        HolidaySceneBuildRequest(state:state,reduceMotion:reduceMotion,active:renderingActive)
+    }
+
     var body: some View {
         ZStack {
             // The room is entirely a photographic video background. No
@@ -66,11 +75,21 @@ struct HolidayTreeView: View {
                         .frame(width:proxy.size.width,height:proxy.size.height).clipped()
                 }.ignoresSafeArea().allowsHitTesting(false)
             }
-            HolidayMovie(room:state.room,active:selected && visible && scenePhase == .active && inspection == nil && giftPreview == nil && !reduceMotion)
-                .opacity(reduceMotion ? 0 : 1).ignoresSafeArea().allowsHitTesting(false)
-            HolidaySceneView(state:state,reduceMotion:reduceMotion,active:selected && visible && scenePhase == .active && inspection == nil && giftPreview == nil,rotation:savedRotation,session:sceneSession,rotationChanged:{ savedRotation=HolidayTreeState.normalizedRotation($0) },openGift:inspectGift,
-                             inspect:{ inspection=HolidayInspection(id:$0) })
-                .ignoresSafeArea()
+            // The poster and controls are already visible on the first tab
+            // frame. Decode one local video only after the isolated CPU scene
+            // has been built; no decoder is started on an unvisited tab.
+            if sceneSession.scene != nil,selected {
+                HolidayMovie(room:state.room,active:renderingActive && sceneSession.entryID>0 && sceneSession.lastRenderedEntry==sceneSession.entryID && !reduceMotion,session:sceneSession.movie)
+                    .opacity(reduceMotion ? 0 : 1).ignoresSafeArea().allowsHitTesting(false)
+            }
+            if let scene=sceneSession.scene,selected {
+                HolidaySceneView(scene:scene,reduceMotion:reduceMotion,active:renderingActive,rotation:savedRotation,session:sceneSession,rotationChanged:{ savedRotation=HolidayTreeState.normalizedRotation($0) },openGift:inspectGift,
+                                 inspect:{ inspection=HolidayInspection(id:$0) })
+                    .ignoresSafeArea()
+            }
+            if selected && (sceneSession.scene == nil || sceneSession.lastRenderedEntry != sceneSession.entryID) {
+                ProgressView().tint(.white).allowsHitTesting(false).accessibilityHidden(true)
+            }
             VStack(spacing:10) {
                 HStack(spacing:10) {
                     Button {
@@ -141,17 +160,30 @@ struct HolidayTreeView: View {
             }
         }
         .onAppear {
-            if !restored { restored=true; saved=state.encoded() }
-            visible=true;updateAudio()
-        }
-        .onChange(of:selected) { _,isSelected in
-            if !isSelected { panel=false; inspection=nil; giftPreview=nil }
+            if !restored { restored=true;let encoded=state.encoded();if saved != encoded {saved=encoded} }
+            visible=true
+            if selected { sceneSession.beginEntry();sceneSession.posterMounted() }
             updateAudio()
         }
-        .onDisappear { visible=false;audio.stop() }
+        .task(id:sceneRequest) {
+            // SwiftUI may evaluate this body repeatedly; only distinct visual
+            // requests enter the single, coalescing background worker.
+            sceneSession.request(sceneRequest)
+        }
+        .onChange(of:selected) { _,isSelected in
+            if !isSelected {
+                panel=false; inspection=nil; giftPreview=nil
+                sceneSession.leaveTab()
+            } else { sceneSession.beginEntry();sceneSession.posterMounted() }
+            updateAudio()
+        }
+        .onDisappear {
+            visible=false;audio.stop();sceneSession.leaveTab()
+        }
         .sheet(item:$inspection) { item in
             reward(item.id,newly:false,wrap:0).presentationDetents([.medium,.large])
         }
+        .onChange(of:sceneSession.lastRenderedEntry) { _,_ in updateAudio() }
         .onChange(of:scenePhase) { _,_ in updateAudio() }
         .onChange(of:soundEnabled) { _,_ in updateAudio() }
         .onChange(of:state.room) { _,_ in updateAudio() }
@@ -160,7 +192,10 @@ struct HolidayTreeView: View {
                 .presentationDetents([.medium,.large])
                 .presentationDragIndicator(.visible)
         }
-        .onChange(of:state) { _, newValue in if restored { saved=newValue.encoded() } }
+        .onChange(of:state) { _, newValue in
+            sceneSession.remember(newValue)
+            if restored { saved=newValue.encoded() }
+        }
         .confirmationDialog("holiday.reset.confirm",isPresented:$reset,titleVisibility:.visible) {
             Button("holiday.reset",role:.destructive) { state.resetDesign();savedRotation=0 }
             Button("settings.cancel",role:.cancel) {}
@@ -371,21 +406,147 @@ struct HolidayTreeView: View {
 
     }
     private func updateAudio() {
-        if selected && visible && soundEnabled && scenePhase == .active { audio.play(room:state.room) }
+        if selected && visible && soundEnabled && scenePhase == .active && sceneSession.lastRenderedEntry==sceneSession.entryID && sceneSession.entryID>0 { audio.play(room:state.room) }
         else { audio.stop() }
     }
 }
 
-/// Session is owned by the root tab, not the transient SCNView. Returning to
-/// the tab reattaches the already-built scene, with geometry and camera intact.
-final class HolidaySceneSession:ObservableObject {
-    var scene:SCNScene?
-    var previous:HolidayTreeState?
-    var previousMotion:Bool?
+/// The request is a snapshot of the Codable design, not a mutable SceneKit object.
+/// It crosses the worker boundary only by value (all design fields are value types).
+fileprivate struct HolidaySceneBuildRequest:Equatable,@unchecked Sendable {
+    let state:HolidayTreeState
+    let reduceMotion:Bool
+    let active:Bool
+
+    func sameGeometry(as other:Self)->Bool {
+        state.fir==other.state.fir && state.ornaments==other.state.ornaments &&
+        state.lights==other.state.lights && state.topper==other.state.topper &&
+        state.gifts==other.state.gifts && state.displayed==other.state.displayed &&
+        reduceMotion==other.reduceMotion
+    }
 }
 
-private struct HolidaySceneView: UIViewRepresentable {
-    var state:HolidayTreeState
+/// SceneKit scene construction owns the graph exclusively on its worker.
+/// After this handoff only main-thread attachment and rendering may access it.
+private struct HolidayBuiltScene:@unchecked Sendable { let scene:SCNScene }
+
+/// Owned by the root tab rather than transient SwiftUI/UIKit views. At most
+/// one detached build is active and only its latest requested design is shown.
+@MainActor final class HolidaySceneSession:ObservableObject {
+    @Published private(set) var scene:SCNScene?
+    private var design:HolidayTreeState?
+    private var installed:HolidaySceneBuildRequest?
+    private var pending:HolidaySceneBuildRequest?
+    private var building:Task<Void,Never>?
+    private var active=false
+    // Retain the prepared renderer when SwiftUI removes an inactive tab.
+    // It is always paused while detached; no renderer or player at app start.
+    var renderer:SCNView?
+    private var movieSession:HolidayMovieSession?
+    var movie:HolidayMovieSession {
+        if let movieSession {return movieSession}
+        let session=HolidayMovieSession();movieSession=session;return session
+    }
+
+    private let logger=Logger(subsystem:"app.aphelion.sim.native",category:"HolidayPerformance")
+    private let signposter=OSSignposter(subsystem:"app.aphelion.sim.native",category:"HolidayPerformance")
+    private var entryInterval:OSSignpostIntervalState?
+    private var entryStarted:CFTimeInterval?
+    private var posterReported=false
+    private var entryOpen=false
+    private(set) var entryID=0
+    @Published private(set) var lastRenderedEntry=0
+
+    func restoredDesign()->HolidayTreeState {
+        if let design { return design }
+        let restored=HolidayTreeState.restored(from:UserDefaults.standard.data(forKey:HolidayTreeState.storageKey) ?? Data())
+        design=restored
+        return restored
+    }
+    func remember(_ state:HolidayTreeState) { design=state }
+
+    func beginEntry() {
+        guard !entryOpen else { return }
+        entryOpen=true;entryID += 1;posterReported=false
+        entryStarted=CACurrentMediaTime()
+        entryInterval=signposter.beginInterval("HolidayEntryToFirstRender",id:signposter.makeSignpostID())
+        logger.notice("entry=\(self.entryID,privacy:.public) selected cached=\(self.scene != nil,privacy:.public)")
+    }
+
+    func posterMounted() {
+        guard !posterReported,let start=entryStarted else { return }
+        posterReported=true
+        let milliseconds=Int((CACurrentMediaTime()-start)*1000)
+        logger.notice("entry=\(self.entryID,privacy:.public) poster-mounted ms=\(milliseconds,privacy:.public)")
+    }
+
+    func didRenderFirstFrame(_ entry:Int) {
+        guard entry==entryID,let start=entryStarted else{return}
+        lastRenderedEntry=entry
+        let milliseconds=Int((CACurrentMediaTime()-start)*1000)
+        logger.notice("entry=\(entry,privacy:.public) first-scene-frame ms=\(milliseconds,privacy:.public)")
+        if let entryInterval { signposter.endInterval("HolidayEntryToFirstRender",entryInterval) }
+        entryInterval=nil;entryStarted=nil
+    }
+
+    func leaveTab() {
+        active=false;pending=nil
+        renderer?.isPlaying=false;renderer?.rendersContinuously=false;renderer?.scene?.isPaused=true
+        movieSession?.pause()
+        if let entryInterval { signposter.endInterval("HolidayEntryToFirstRender",entryInterval) }
+        entryInterval=nil;entryStarted=nil;entryOpen=false
+    }
+
+    fileprivate func request(_ request:HolidaySceneBuildRequest) {
+        active=request.active
+        guard active else { pending=nil;return }
+        pending=request
+        advance()
+    }
+
+    private func advance() {
+        guard active,building==nil,let next=pending else { return }
+        if let scene,let installed,next.sameGeometry(as:installed) {
+            // Room selection only changes three light values and the studio
+            // environment. Collection bookkeeping does not rebuild geometry.
+            if next.state.room != installed.state.room {
+                HolidaySceneFactory.update(scene,next.state,previous:installed.state,animate:!next.reduceMotion)
+                renderer?.setNeedsDisplay()
+            }
+            self.installed=next;pending=nil
+            return
+        }
+        let started=CACurrentMediaTime()
+        let worker=Task.detached(priority:.userInitiated) {
+            autoreleasepool {
+                HolidayBuiltScene(scene:HolidaySceneFactory.make(next.state,animate:!next.reduceMotion))
+            }
+        }
+        building=Task { [weak self] in
+            let result=await worker.value
+            guard let self else{return}
+            self.building=nil
+            let milliseconds=Int((CACurrentMediaTime()-started)*1000)
+            self.logger.notice("scene-built off-main ms=\(milliseconds,privacy:.public)")
+            if self.active,let latest=self.pending,latest.sameGeometry(as:next) {
+                if latest.state.room != next.state.room {
+                    HolidaySceneFactory.update(result.scene,latest.state,previous:next.state,animate:!latest.reduceMotion)
+                }
+                result.scene.isPaused=true
+                self.installed=latest;self.pending=nil;self.scene=result.scene
+            } else if !self.active,self.scene==nil {
+                // A completed first build can be reused if the user switched
+                // away during loading; no new background work starts offscreen.
+                result.scene.isPaused=true
+                self.installed=next;self.scene=result.scene
+            }
+            self.advance()
+        }
+    }
+}
+
+@MainActor private struct HolidaySceneView: UIViewRepresentable {
+    let scene:SCNScene
     var reduceMotion:Bool
     var active:Bool
     var rotation:Double
@@ -396,18 +557,22 @@ private struct HolidaySceneView: UIViewRepresentable {
     func makeCoordinator()->Coordinator { Coordinator(openGift:openGift,rotation:rotation) }
 
     func makeUIView(context:Context)->SCNView {
-        let view=SCNView()
+        // Reuse a renderer only after SwiftUI detached its old parent; never
+        // graft a still-mounted UIKit view into a new representable.
+        let view:SCNView
+        if let existing=session.renderer,existing.superview==nil { view=existing }
+        else { view=SCNView();session.renderer=view }
         view.antialiasingMode = .multisampling2X
         view.preferredFramesPerSecond=ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60
         view.allowsCameraControl=false
         view.autoenablesDefaultLighting=false
         view.backgroundColor = .clear;view.isOpaque=false
-        view.rendersContinuously=false
+        view.rendersContinuously=false;view.isPlaying=false
         let pan=UIPanGestureRecognizer(target:context.coordinator,action:#selector(Coordinator.pan(_:)))
         view.addGestureRecognizer(pan)
         let tap=UITapGestureRecognizer(target:context.coordinator,action:#selector(Coordinator.tap(_:)))
-        tap.require(toFail:pan)
-        view.addGestureRecognizer(tap)
+        tap.require(toFail:pan);view.addGestureRecognizer(tap)
+        context.coordinator.gestures=[pan,tap]
         context.coordinator.view=view
         return view
     }
@@ -415,43 +580,92 @@ private struct HolidaySceneView: UIViewRepresentable {
     func updateUIView(_ view:SCNView,context:Context) {
         let coordinator=context.coordinator
         coordinator.openGift=openGift;coordinator.inspect=inspect;coordinator.rotationChanged=rotationChanged
-        let scene:SCNScene
-        if let existing=session.scene {
-            scene=existing
-            if session.previous != state || session.previousMotion != reduceMotion {
-                HolidaySceneFactory.update(scene,state,previous:session.previousMotion == reduceMotion ? session.previous : nil,animate:!reduceMotion)
-            }
-        } else {
-            scene=HolidaySceneFactory.make(state,animate:!reduceMotion)
-            session.scene=scene
-        }
-        session.previous=state;session.previousMotion=reduceMotion
-        if view.scene !== scene {
-            view.scene=scene
-            view.pointOfView=scene.rootNode.childNode(withName:"holiday.camera",recursively:false)
-            view.prepare([scene],completionHandler:nil)
-        }
+        coordinator.session=session
+        coordinator.active=active
         coordinator.previousMotion=reduceMotion
-        if !coordinator.dragging {
-            coordinator.rotation=Float(HolidayTreeState.normalizedRotation(rotation))
-            scene.rootNode.childNode(withName:"holiday.fir",recursively:false)?.eulerAngles.y=coordinator.rotation
-        }
-        view.scene?.isPaused = !active
-        view.preferredFramesPerSecond=ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60
-        view.isPlaying=active
-        view.rendersContinuously=active && !reduceMotion
-        if active { view.setNeedsDisplay() }
+        coordinator.requestedScene=scene
+        if !coordinator.dragging { coordinator.rotation=Float(HolidayTreeState.normalizedRotation(rotation)) }
+        coordinator.prepareLatestScene(view)
+        coordinator.applyPlayback(view)
     }
 
     static func dismantleUIView(_ view:SCNView,coordinator:Coordinator) {
-        view.rendersContinuously=false;view.isPlaying=false
-        view.scene?.isPaused=true
-        // The shared scene session keeps the scene; detaching only stops GPU work.
-        view.scene=nil
+        coordinator.requestedScene=nil;coordinator.preparingScene=nil
+        coordinator.active=false;view.delegate=nil
+        coordinator.clearFrameTicket()
+        for gesture in coordinator.gestures { view.removeGestureRecognizer(gesture) }
+        view.rendersContinuously=false;view.isPlaying=false;view.scene?.isPaused=true
+        // Keep the scene and its prepared GPU resources for a normal return.
     }
 
-    final class Coordinator:NSObject {
+    final class Coordinator:NSObject,SCNSceneRendererDelegate {
         weak var view:SCNView?
+        weak var session:HolidaySceneSession?
+        var requestedScene:SCNScene?
+        var preparingScene:SCNScene?
+        var active=false
+        var gestures:[UIGestureRecognizer]=[]
+        private var wasActive=false
+        private var lastRotation:Float?
+        private var lastScene:SCNScene?
+        private var armedEntry=0
+        private let frameLock=NSLock()
+        private var frameTicket:Int?
+
+        @MainActor func prepareLatestScene(_ view:SCNView) {
+            guard preparingScene==nil,let next=requestedScene,view.scene !== next else{return}
+            preparingScene=next
+            // SceneKit uploads asynchronously. Keep the current graph or
+            // poster visible, and coalesce newer edits behind this one job.
+            view.prepare([next]) { [weak self,weak view] _ in
+                DispatchQueue.main.async {
+                    guard let self,let view,self.preparingScene === next else{return}
+                    self.preparingScene=nil
+                    if self.requestedScene === next {
+                        view.scene=next
+                        view.pointOfView=next.rootNode.childNode(withName:"holiday.camera",recursively:false)
+                        self.applyPlayback(view)
+                        view.setNeedsDisplay()
+                    }
+                    self.prepareLatestScene(view)
+                }
+            }
+        }
+
+        @MainActor func applyPlayback(_ view:SCNView) {
+            let changed=lastScene !== view.scene || lastRotation != rotation || wasActive != active
+            if !dragging,changed {
+                view.scene?.rootNode.childNode(withName:"holiday.fir",recursively:false)?.eulerAngles.y=rotation
+            }
+            let playing=active && view.scene != nil
+            view.scene?.isPaused = !playing
+            view.preferredFramesPerSecond=ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60
+            view.isPlaying=playing
+            view.rendersContinuously=playing && previousMotion != true
+            if playing,let session,session.entryID != armedEntry,session.lastRenderedEntry != session.entryID {
+                armedEntry=session.entryID
+                frameLock.lock();frameTicket=armedEntry;frameLock.unlock()
+                view.delegate=self
+                view.setNeedsDisplay()
+            } else if playing,changed { view.setNeedsDisplay() }
+            wasActive=active;lastRotation=rotation;lastScene=view.scene
+        }
+
+        func clearFrameTicket() {
+            frameLock.lock();frameTicket=nil;frameLock.unlock()
+        }
+
+        // Actual SceneKit rendering callback; no timer or synthetic FPS
+        // estimate. The delegate is removed immediately after the first frame.
+        func renderer(_ renderer:any SCNSceneRenderer,didRenderScene scene:SCNScene,atTime time:TimeInterval) {
+            frameLock.lock();let ticket=frameTicket;frameTicket=nil;frameLock.unlock()
+            guard let ticket else{return}
+            DispatchQueue.main.async { [weak self] in
+                guard let self,self.armedEntry==ticket else{return}
+                self.view?.delegate=nil
+                self.session?.didRenderFirstFrame(ticket)
+            }
+        }
         var inspect:((Int)->Void)?
         var rotationChanged:((Double)->Void)?
         var previousMotion:Bool?

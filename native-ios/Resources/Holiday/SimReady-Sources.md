@@ -25,4 +25,7 @@ Individual assets:
 - `vehicle_bicycle_green_a01.usdz`: [vehicle_bicycle_green_a01](https://huggingface.co/datasets/nvidia/simready-assets/tree/c87614185fef57102b9c9dc1d44b5fa7a2a5d844/vehicle_bicycle_green_a01)
 
 ## Fir (CC0 1.0)
-The new `holiday-fir.usdz` is adapted from [Tevy, Decorated Christmas Tree v1](https://tevy.dev/models/christmas-tree/v1/lod0.glb) ([source and license](https://tevy.dev/models/christmas-tree)). Removed its original baubles, decorations and lights, retained textured needles, trunk and stand, normalized to 3m Y-up. Detailed conversion evidence: `fir-source.json`.
+Original source: [Fir Sapling Medium](https://polyhaven.com/a/fir_sapling_medium) by Rob Tuytel / Poly Haven, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Adaptation: form a denser holiday crown from original mesh branch sections, simplify original needles, retain their physical geometry and textures, normalize to 3m Y-up. No alpha blending or baked decorations. The exact USDZ is bundled in lossless raw-DEFLATE parts; decoded size and SHA-256 are verified before SceneKit imports it. See `fir-source.json`.
+
+## Native-resolution studio background
+Photo: [Christmas Photo Studio 01](https://polyhaven.com/a/christmas_photo_studio_01) by Sergej Majboroda, CC0 1.0. Original portrait photograph 3712×5568, cropped and downsampled to 2160×3840 without enlargement; subtle synthetic warm light animation. Original eight room backgrounds are high-quality 1080p animated generated stills, not native 4K. See room-video-manifest.json.

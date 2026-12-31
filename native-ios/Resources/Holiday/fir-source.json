@@ -1,148 +1,160 @@
 {
-  "asset": "Tevy Christmas Tree v1 LOD0, undecorated adaptation",
-  "source": "https://tevy.dev/models/christmas-tree",
-  "download": "https://tevy.dev/models/christmas-tree/v1/lod0.glb",
-  "license": "CC0-1.0",
-  "changes": "Removed baubles, ornaments, and light meshes; transcoded source colors and foliage alpha; matte PBR, normalized to 3m height. Stand included.",
-  "axis": "Y",
+  "asset": "Dense Christmas fir adaptation from Fir Sapling Medium C",
+  "author": "Rob Tuytel / Poly Haven",
+  "source": "https://polyhaven.com/a/fir_sapling_medium",
+  "license": "CC0 1.0",
+  "changes": "Four rotated vertically staggered crowns plus three dense upper-crown sections from original C, single original trunk; actual source needle endpoints/UVs/normals retained, 8 triangles simplified to 1\u20132 each for mobile; needles widened for phone visibility; source texture lightly tinted green. No alpha or fake broad cards.",
   "height": 3.0,
+  "axis": "Y",
   "boundsMin": [
-    -0.9149476437390256,
+    -1.0606796741485596,
     0.0,
-    -0.9538544277718068
+    -1.0507688522338867
   ],
   "boundsMax": [
-    0.9149476437390256,
+    1.0606796741485596,
     3.0,
-    0.9538544277718068
+    1.0507688522338867
   ],
-  "width": 1.8298952874780512,
-  "depth": 1.9077088555436137,
-  "triangles": 14722,
+  "width": 2.121359348297119,
+  "depth": 2.1015377044677734,
+  "maxRadius": 1.1538549661636353,
+  "maxRadiusHeightRatio": 0.3846183220545451,
+  "tip": [
+    0.09889841824769974,
+    3.0,
+    0.10380586236715317
+  ],
+  "triangles": 303508,
   "profile": [
     {
       "h": 0.0,
-      "radiusP90": 0,
-      "radiusMax": 0
+      "r90": 0.8648,
+      "rMax": 0.9408
+    },
+    {
+      "h": 0.05,
+      "r90": 0.8134,
+      "rMax": 1.1539
     },
     {
       "h": 0.1,
-      "radiusP90": 0,
-      "radiusMax": 0
+      "r90": 0.7976,
+      "rMax": 1.0943
+    },
+    {
+      "h": 0.15,
+      "r90": 0.8111,
+      "rMax": 1.0998
     },
     {
       "h": 0.2,
-      "radiusP90": 0.6272407011659314,
-      "radiusMax": 0.9792729427183864
+      "r90": 0.805,
+      "rMax": 1.1302
+    },
+    {
+      "h": 0.25,
+      "r90": 0.7466,
+      "rMax": 1.126
     },
     {
       "h": 0.3,
-      "radiusP90": 0.6055599943381806,
-      "radiusMax": 1.0284780063655286
+      "r90": 0.6808,
+      "rMax": 1.0843
+    },
+    {
+      "h": 0.35,
+      "r90": 0.6347,
+      "rMax": 1.0133
     },
     {
       "h": 0.4,
-      "radiusP90": 0.4930321231594192,
-      "radiusMax": 0.8947297311100667
+      "r90": 0.589,
+      "rMax": 0.9838
+    },
+    {
+      "h": 0.45,
+      "r90": 0.5615,
+      "rMax": 0.9414
     },
     {
       "h": 0.5,
-      "radiusP90": 0.42966603593917346,
-      "radiusMax": 0.7209946491863203
+      "r90": 0.5689,
+      "rMax": 0.9213
+    },
+    {
+      "h": 0.55,
+      "r90": 0.4651,
+      "rMax": 0.7708
     },
     {
       "h": 0.6,
-      "radiusP90": 0.3937309966513467,
-      "radiusMax": 0.6423643200793571
+      "r90": 0.4536,
+      "rMax": 0.6841
+    },
+    {
+      "h": 0.65,
+      "r90": 0.4438,
+      "rMax": 0.6737
     },
     {
       "h": 0.7,
-      "radiusP90": 0.36726304279157096,
-      "radiusMax": 0.4966441106309288
+      "r90": 0.3533,
+      "rMax": 0.6431
+    },
+    {
+      "h": 0.75,
+      "r90": 0.3347,
+      "rMax": 0.4622
     },
     {
       "h": 0.8,
-      "radiusP90": 0.33214833737583876,
-      "radiusMax": 0.4190604770503415
+      "r90": 0.3012,
+      "rMax": 0.4553
+    },
+    {
+      "h": 0.85,
+      "r90": 0.2528,
+      "rMax": 0.4058
     },
     {
       "h": 0.9,
-      "radiusP90": 0.2910359559440927,
-      "radiusMax": 0.4168172382634339
+      "r90": 0.1818,
+      "rMax": 0.291
+    },
+    {
+      "h": 0.95,
+      "r90": 0.1415,
+      "rMax": 0.2059
     },
     {
       "h": 1.0,
-      "radiusP90": 0.2753277076910467,
-      "radiusMax": 0.2781218921423448
+      "r90": 0.133,
+      "rMax": 0.1445
     }
   ],
-  "bytes": 1880090,
-  "sha256": "27ec752461a9d779c41719bea88149aa63cb3f3f0b65d4217ed222b5ff849f69",
-  "visibleFoliageBoundsMin": [
-    -0.8258105355423435,
-    0.5101840230774166,
-    -0.9359805388618184
-  ],
-  "visibleFoliageBoundsMax": [
-    0.8710159117256355,
-    2.9644612897395852,
-    0.8595877924490933
-  ],
-  "visibleFoliageProfile": [
-    {
-      "h": 0.0,
-      "radiusP90": 0,
-      "radiusMax": 0
-    },
-    {
-      "h": 0.1,
-      "radiusP90": 0,
-      "radiusMax": 0
-    },
-    {
-      "h": 0.2,
-      "radiusP90": 0.48,
-      "radiusMax": 0.819
-    },
-    {
-      "h": 0.3,
-      "radiusP90": 0.499,
-      "radiusMax": 0.963
-    },
-    {
-      "h": 0.4,
-      "radiusP90": 0.379,
-      "radiusMax": 0.845
-    },
-    {
-      "h": 0.5,
-      "radiusP90": 0.323,
-      "radiusMax": 0.671
-    },
-    {
-      "h": 0.6,
-      "radiusP90": 0.289,
-      "radiusMax": 0.567
-    },
-    {
-      "h": 0.7,
-      "radiusP90": 0.249,
-      "radiusMax": 0.463
-    },
-    {
-      "h": 0.8,
-      "radiusP90": 0.219,
-      "radiusMax": 0.355
-    },
-    {
-      "h": 0.9,
-      "radiusP90": 0.203,
-      "radiusMax": 0.341
-    },
-    {
-      "h": 1.0,
-      "radiusP90": 0.12,
-      "radiusMax": 0.127
-    }
-  ]
+  "bytes": 13058725,
+  "sha256": "4e013d7b348f5552143ace34560b9653ba62fad2ec2ce2686458278cf2b61302",
+  "compression": "indexed",
+  "packing": {
+    "format": "raw-deflate-rfc1951",
+    "parts": [
+      {
+        "file": "holiday-fir-part0.deflate",
+        "byteSize": 3145728,
+        "sha256": "577481928cc8c111049711e73433c5b30400a86a3220f8d2b08871d5c1353c53"
+      },
+      {
+        "file": "holiday-fir-part1.deflate",
+        "byteSize": 3145728,
+        "sha256": "c779f09eed792ae360ff7fb774e0a47fbf3da0ba702abb6f01d8a8d2475827e8"
+      },
+      {
+        "file": "holiday-fir-part2.deflate",
+        "byteSize": 1659219,
+        "sha256": "c68396095f32ba9a1cbe70e8adbd3bc0fd5d924fcfc69f02b3b4888cf2fe6216"
+      }
+    ],
+    "packedByteSize": 7950675
+  }
 }

@@ -10,13 +10,13 @@ final class SurfaceTextureLODTests: XCTestCase {
                 MapMarkerStyle.modelRadius(category:type,id:id,physical:$0,visibility:1,strict:false)
             }
             XCTAssertEqual(samples.first,samples.last)
-            XCTAssertGreaterThanOrEqual(samples[0],4)
+            XCTAssertGreaterThanOrEqual(samples[0],2)
             XCTAssertEqual(samples[2],1200)
             XCTAssertEqual(MapMarkerStyle.modelRadius(category:type,id:id,physical:0.001,visibility:1,strict:true),0.001)
         }
         XCTAssertFalse(MapMarkerStyle.hasModel(category:"nebula",id:"m42",focused:true))
         XCTAssertTrue(MapMarkerStyle.hasModel(category:"star",id:"sun",focused:true))
-        var previous=6.0
+        var previous=3.5
         for i in 0...1200 {
             let value=MapMarkerStyle.modelRadius(category:"planet",id:"earth",physical:Double(i)/100,visibility:1,strict:false)
             XCTAssertGreaterThanOrEqual(value,previous-1e-9)
@@ -88,5 +88,34 @@ final class SurfaceTextureLODTests: XCTestCase {
         XCTAssertNil(request(120,fine:4096))
         XCTAssertNil(request(18,fine:4096))
         XCTAssertEqual(request(350,1024,fine:4096),1024)
+    }
+}
+
+final class NaturalMapLayoutTests:XCTestCase {
+    func testConjunctionKeepsPhysicalCentresAndSuppressesOnlyArtificialInflation() {
+        func body(_ id:String,_ x:Double,_ r:Double,_ physical:Double,_ rank:Int,_ extent:Double=1)->MapModelLayout.Candidate {
+            .init(id:id,point:SIMD2(x,0),physicalRadius:physical,proposedRadius:r,extentScale:extent,rank:rank)
+        }
+        let layout=MapModelLayout.radii([body("sun",0,7,0.08,0),body("mercury",2,2,0.001,2),
+            body("venus",10,3.5,0.001,2),body("saturn",28,5,0.01,2,2.27),body("neptune",60,4.5,0.01,2)])
+        XCTAssertEqual(layout["sun"],7)
+        XCTAssertEqual(layout["mercury"],0)
+        XCTAssertEqual(layout["venus"],2)
+        XCTAssertEqual(layout["saturn"],5)
+        XCTAssertEqual(layout["neptune"],4.5)
+        let transit=MapModelLayout.radii([body("sun",0,35,35,0),body("earth",0,6,4,2)])
+        XCTAssertEqual(transit["sun"],35)
+        XCTAssertEqual(transit["earth"],4)
+    }
+
+    func testRingExtentAndModelSizeHierarchy() {
+        let a=MapModelLayout.Candidate(id:"saturn",point:SIMD2(0,0),physicalRadius:0.1,proposedRadius:5,extentScale:2.27,rank:0)
+        let b=MapModelLayout.Candidate(id:"earth",point:SIMD2(14,0),physicalRadius:0.01,proposedRadius:3.5,extentScale:1,rank:2)
+        let fitted=MapModelLayout.radii([a,b])
+        XCTAssertEqual(fitted["earth"]!,1.65,accuracy:0.0001)
+        let ids=["mercury","mars","earth","uranus","saturn","jupiter"]
+        let radii=ids.map {MapMarkerStyle.modelRadius(category:"planet",id:$0,physical:0.01,visibility:1,strict:false)}
+        XCTAssertEqual(radii,radii.sorted())
+        XCTAssertEqual(MapModelLayout.radii([a,b]),MapModelLayout.radii([b,a]))
     }
 }

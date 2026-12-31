@@ -75,7 +75,8 @@ struct RootView: View {
     private var tabSelection:Binding<MainPage> {
         Binding(get:{page},set:{ next in
             guard next != page else {return}
-            if next == .holiday { holidayVisited=true }
+            if next == .holiday { holidayScene.beginEntry();holidayVisited=true }
+            else if page == .holiday { holidayScene.leaveTab() }
             page=next
             NativeHaptics.control()
         })
@@ -112,7 +113,10 @@ struct RootView: View {
                 PhysicsSettings(model:model,liveActivities:liveActivities,openEvent:openEvent,openSkyAR:openSkyAR)
             }
         }
-        .onChange(of:page) { _,next in if next == .holiday { holidayVisited=true } }
+        .onChange(of:page) { previous,next in
+            if next == .holiday { holidayScene.beginEntry();holidayVisited=true }
+            else if previous == .holiday { holidayScene.leaveTab() }
+        }
         .overlay {
             DockSnowOverlay(session:dockSnow,active:dockSnowEnabled && !reduceMotion &&
                             scenePhase == .active && mapSheet == nil &&
@@ -174,7 +178,10 @@ struct RootView: View {
             await liveActivities.refresh()
         }
         .onReceive(timer) { _ in
-            guard scenePhase == .active else{return}
+            // Holiday is independent of the N-body map. Do not run a hidden
+            // ephemeris/belt integration while loading or drawing this tab.
+            // MapPlayback resumes from its last confirmed sample on return.
+            guard scenePhase == .active, page != .holiday else{return}
             if !model.loading {camera.checkTracking()}
             let period=camera.trackingID.flatMap { model.body($0)?.period }
             let rotationDays = mapSheet == .details

@@ -222,7 +222,7 @@ import os
         var nextCrackle = 0
         let target: Double
         switch room {
-        case .fireplace, .classic: target = 0.15
+        case .fireplace, .classic, .studio: target = 0.15
         case .modern, .loft, .observatory: target = 0.12
         case .scandinavian, .pastel: target = 0.10
         case .library: target = 0.09
@@ -242,7 +242,7 @@ import os
             let hush = (middle - slow) * 0.25 + low * 0.22 + (high - middle) * 0.04
             let sample: Double
             switch room {
-            case .fireplace, .classic:
+            case .fireplace, .classic, .studio:
                 if nextCrackle <= 0 {
                     let random = (noise() + 1) * 0.5
                     crackle = 0.38 + random * 0.60

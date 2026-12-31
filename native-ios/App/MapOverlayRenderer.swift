@@ -14,6 +14,7 @@ struct MapOverlayCaption {
     let radius:CGFloat
     let opacity:Float
     var bodyY:CGFloat?=nil
+    var bodyID:String?=nil
 }
 
 struct MapOrbitGuide {
@@ -165,13 +166,20 @@ final class MapOverlayRenderer {
         // Keep the existing caption priority while measuring the localized text at
         // the actual Dynamic Type size. Rasterize each string once per font/scale.
         var used:[CGRect]=[]
+        // Reserve visible opaque model silhouettes before laying out text.
+        // The bounded obstacle list excludes nebulous volumes and catalogue dots.
+        let obstacles=scene.surfaces.filter{$0.nebulaView==nil && $0.input.nebulaStyle==0 && $0.radius>=1.5}
+            .sorted{$0.radius>$1.radius}.prefix(80).map {surface -> (id:String,rect:CGRect) in
+                let r=surface.radius*(surface.id=="saturn" ? 2.27:1)
+                return (surface.id,CGRect(x:surface.point.x-r,y:surface.point.y-r,width:2*r,height:2*r))
+            }
         captions.removeAll(keepingCapacity:true)
         guard labelOpacity>0 else {return}
         let attributes:[NSAttributedString.Key:Any]=[.font:font,.foregroundColor:UIColor.white]
         var ordinary=0
         var newCatalogueGlyphs=0
         // Higher density also lets neighboring names sit closer together.
-        let gap=CGFloat(max(0,3-2*scene.tuning.value(.labelDensity)))
+        let gap=CGFloat(max(3,7-3*scene.tuning.value(.labelDensity)))
         for label in scene.captions where label.rank<2 || ordinary<captionLimit {
             let text=label.text as NSString
             let metrics=glyphs[label.text]?.size ?? text.size(withAttributes:attributes)
@@ -190,7 +198,15 @@ final class MapOverlayRenderer {
                           rect.minY<margin || rect.maxY>height-margin {
                     return nil
                 }
-                return !used.contains(where:{$0.insetBy(dx:-gap,dy:-gap).intersects(rect)}) ? rect:nil
+                guard !used.contains(where:{$0.insetBy(dx:-gap,dy:-gap).intersects(rect)}),
+                      !obstacles.contains(where:{ obstacle in
+                          // The selected large close-up may contain its own
+                          // caption when there is no space outside the disk.
+                          if label.rank==0 && label.bodyID==obstacle.id &&
+                             obstacle.rect.width>=0.8*min(width,height) {return false}
+                          return obstacle.rect.insetBy(dx:-2,dy:-2).intersects(rect)
+                      }) else{return nil}
+                return rect
             }
             var chosen=placement(label.point.x,label.point.y,clamp:true)
             if chosen==nil,let y=label.bodyY {
@@ -199,6 +215,12 @@ final class MapOverlayRenderer {
                 chosen=placement(x,2*y-label.point.y,clamp:false)
                     ?? placement(x+lateral,y,clamp:false)
                     ?? placement(x-lateral,y,clamp:false)
+                // Don't scatter ambiguous ordinary labels around a dense
+                // conjunction. The selected caption may use a little more room.
+                if chosen==nil && label.rank<2 {
+                    chosen=placement(x+lateral,label.point.y,clamp:false)
+                        ?? placement(x-lateral,label.point.y,clamp:false)
+                }
             }
             let coldCatalogueGlyph=label.rank>=4 && glyphs[label.text]==nil
             guard let rect=chosen,(!coldCatalogueGlyph || newCatalogueGlyphs<3),

@@ -35,7 +35,7 @@ jobs:
         run: |
           for variant in current baseline; do
             if [ "$variant" = baseline ]; then
-              git restore --source=ebc141f230577a5cf23027e9753613a4f0892ed4 -- native-ios/App native-ios/Core
+              git restore --source=a95f764329823704c50961f2b5d3d3b0ac3cbd4b -- native-ios/App native-ios/Core
             fi
             bash native-ios/prepare-icon.sh
             python3 - <<'PY'
@@ -72,13 +72,17 @@ jobs:
           assert key in source
           p.write_text(source.replace(key,'''        .task {
                       let dir=URL.documentsDirectory
-                      for name in ["holiday","overview","m42","sun","earth","jupiter","home","mercury","venus","mars","saturn","uranus","neptune","return"] {
-                          page = name=="holiday" ? .holiday : .space
+                      for name in ["overview","m42","sun","earth","jupiter","home","mercury","venus","mars","saturn","uranus","neptune","return"] {
+                          page = .space
                           if ["overview","home","return"].contains(name) {camera.home()}
                           else if let target=model.body(name) {camera.fly(to:target)}
                           try? await Task.sleep(for:.seconds(5))
                           try? name.write(to:dir.appending(path:name+".ready"),atomically:true,encoding:.utf8)
-                          try? await Task.sleep(for:.seconds(3))
+                          // Wait for the actual screenshot before advancing.
+                          for _ in 0..<180 {
+                              if FileManager.default.fileExists(atPath:dir.appending(path:name+".captured").path) {break}
+                              try? await Task.sleep(for:.milliseconds(200))
+                          }
                       }
                   }
           '''+key,1))
@@ -90,14 +94,16 @@ jobs:
             BUNDLE=app.aphelion.sim.native
             xcrun simctl install "$DEVICE" "$RUNNER_TEMP/SimBuild/Build/Products/Release-iphonesimulator/AphelionNative.app"
             DIR=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE" data)/Documents
-            PID=$(xcrun simctl launch --stdout="$PWD/captures/$variant.log" "$DEVICE" "$BUNDLE" -onboarding.completed.v1 YES -graphics.fps 60 -diagnostics.gpuTiming YES -AppleLanguages '(ru)' | awk '{print $NF}')
-            for name in holiday overview m42 sun earth jupiter home mercury venus mars saturn uranus neptune return; do
-              for i in {1..55}; do
+            PID=$(xcrun simctl launch --stdout="$PWD/captures/$variant.log" "$DEVICE" "$BUNDLE" -onboarding.completed.v1 YES -graphics.fps 60 -diagnostics.gpuTiming YES -graphics.strictPlanetScale NO -map.camera.perspective NO -AppleLanguages '(ru)' | awk '{print $NF}')
+            for name in overview m42 sun earth jupiter home mercury venus mars saturn uranus neptune return; do
+              for i in {1..180}; do
                 if test -f "$DIR/$name.ready"; then break; fi
                 sleep 0.4
               done
               xcrun simctl io "$DEVICE" screenshot "captures/$variant-$name.png"
               test -f "$DIR/$name.ready" || exit 1
+              test -s "captures/$variant-$name.png"
+              touch "$DIR/$name.captured"
               echo "$name $(ps -o rss= -p "$PID")" >> "captures/$variant-rss-kb.txt"
             done
             xcrun simctl terminate "$DEVICE" "$BUNDLE"

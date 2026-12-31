@@ -145,7 +145,8 @@ struct AppSourceCreditsView:View {
                 Link("CC BY 4.0",destination:URL(string:"https://creativecommons.org/licenses/by/4.0/")!)
                 Text("credits.simready.changes").font(.caption).foregroundStyle(.secondary)
                 Text("credits.holiday.backgrounds").font(.caption).foregroundStyle(.secondary)
-                Link("Tevy · Christmas tree · CC0 1.0",destination:URL(string:"https://tevy.dev/models/christmas-tree")!)
+                Link("Poly Haven · Christmas Photo Studio 01 · Sergej Majboroda · CC0",destination:URL(string:"https://polyhaven.com/a/christmas_photo_studio_01")!)
+                Link("Rob Tuytel · Poly Haven · Fir Sapling Medium · CC0",destination:URL(string:"https://polyhaven.com/a/fir_sapling_medium")!)
                 Text("credits.holiday.fir").font(.caption).foregroundStyle(.secondary)
             }
             Section {

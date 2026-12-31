@@ -478,14 +478,14 @@
     "selective": true,
     "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
     "textureMaxPixels": 384,
-    "fileSHA256": "9d8b349de5c928aa799119babce1240a25a87c3ef798249156619d6efd5a7ece",
+    "fileSHA256": "03ba7e85f81b2f277f76000e459cde7636231a8fb863ad2a03e2cef2b65c3707",
     "file": "misc_ball_baseball_a01.usdz",
-    "fileBytes": 1808371,
+    "fileBytes": 1808812,
     "id": "misc_ball_baseball_a01",
     "category": "surprise",
     "label": "Baseball",
     "thumbnail": "misc_ball_baseball_a01.png",
-    "byteSize": 1808371,
+    "byteSize": 1808812,
     "meshCount": 1,
     "triangleCount": 11892,
     "textureCount": 3,
@@ -502,7 +502,7 @@
       0.037790615111589446
     ],
     "recommendedSceneExtentMeters": 0.25,
-    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed."
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Removed dangling xformOpOrder operations without authored values; mesh and texture contents unchanged."
   },
   {
     "asset": "misc_cassette_audioCased_a01",
@@ -560,14 +560,14 @@
     "selective": true,
     "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
     "textureMaxPixels": 384,
-    "fileSHA256": "0e879dc6ac5986c94110e16dc8dbfa6306361159398547322647c684020a3d24",
+    "fileSHA256": "4fcb11a99ebdec3cf0ee23f0eec87bae9fe48ef0945fa1b30eb7b303fbcb57dc",
     "file": "misc_headphones_a01.usdz",
-    "fileBytes": 1148143,
+    "fileBytes": 1148686,
     "id": "misc_headphones_a01",
     "category": "surprise",
     "label": "Headphones",
     "thumbnail": "misc_headphones_a01.png",
-    "byteSize": 1148143,
+    "byteSize": 1148686,
     "meshCount": 1,
     "triangleCount": 17999,
     "textureCount": 3,
@@ -584,7 +584,7 @@
       0.09556616097688676
     ],
     "recommendedSceneExtentMeters": 0.25,
-    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Mobile topology decimation preserving original shape, UV coordinates and material subsets."
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Mobile topology decimation preserving original shape, UV coordinates and material subsets. Removed dangling xformOpOrder operations without authored values; mesh and texture contents unchanged."
   },
   {
     "asset": "personal_clutchBag_chainStrap_a01",
@@ -601,14 +601,14 @@
     "selective": true,
     "omitted": "Nonessential previews and validator reports; downloaded render dependencies individually checked against the verified BOM.",
     "textureMaxPixels": 384,
-    "fileSHA256": "2fd7c4c4f4e40a412cdd64c5d3d463645fb20f98ba3acf33e3329e098a380868",
+    "fileSHA256": "34c5a0004e02ae1f3061a69d518b3ad62d25cdbc1f227ab5e75c30e76b3dbbe9",
     "file": "personal_clutchBag_chainStrap_a01.usdz",
-    "fileBytes": 2450003,
+    "fileBytes": 2450456,
     "id": "personal_clutchBag_chainStrap_a01",
     "category": "surprise",
     "label": "Chain strap clutch",
     "thumbnail": "personal_clutchBag_chainStrap_a01.png",
-    "byteSize": 2450003,
+    "byteSize": 2450456,
     "meshCount": 1,
     "triangleCount": 44596,
     "textureCount": 3,
@@ -625,7 +625,7 @@
       0.13253813982009904
     ],
     "recommendedSceneExtentMeters": 0.25,
-    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed."
+    "conversion": "Verified source render assets flattened into USDZ; textures resized to 384px or less; simulator-specific and MDL nodes removed. Removed dangling xformOpOrder operations without authored values; mesh and texture contents unchanged."
   },
   {
     "asset": "vehicle_bicycle_green_a01",

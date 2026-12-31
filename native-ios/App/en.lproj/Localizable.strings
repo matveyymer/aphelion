@@ -1301,6 +1301,7 @@
 "holiday.room.library" = "Midnight salon";
 "holiday.room.pastel" = "Retro";
 "holiday.room.observatory" = "Winter penthouse";
+"holiday.room.studio" = "Christmas studio · 4K";
 "holiday.fir.spruce" = "Green spruce";
 "holiday.fir.silver" = "Blue spruce";
 "holiday.fir.snowy" = "Snowy";
@@ -1416,6 +1417,7 @@
 "credits.simready.changes" = "NVIDIA SimReady Assets: converted to USDZ, optimized textures, scaled and adapted for decor. Not scientific data.";
 
 "holiday.simready.real" = "Real NVIDIA 3D model";
+"holiday.simready.unavailable" = "NVIDIA catalog image · 3D model unavailable";
 "credits.holiday.backgrounds" = "Interiors: original generated images animated into seamless video loops, without Blender.";
 
 "holiday.ornament.realMarble1" = "Glass marble I";
@@ -1435,4 +1437,4 @@
 "holiday.imported.personal_clutchBag_chainStrap_a01" = "Chain-strap bag";
 "holiday.imported.toys_rubiksCube_a01" = "Puzzle cube";
 "holiday.imported.misc_toy_pongPaddle_bat_a01" = "Table tennis paddle";
-"credits.holiday.fir" = "Tevy fir model (CC0 1.0), original decorations removed and adapted for Aphelion.";
+"credits.holiday.fir" = "Fir by Rob Tuytel / Poly Haven (CC0 1.0), adapted to a dense crown from original branches and needles.";

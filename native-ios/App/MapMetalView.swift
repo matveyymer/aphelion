@@ -470,7 +470,7 @@ struct MapMetalView: UIViewRepresentable {
                 else {extentMultiplier=CGFloat(geometry.shape.x)*(1+max(halo,CGFloat(geometry.atmosphere.w)))}
                 let kind=s.input.procedural.x
                 let glare=s.input.emissive && !pulsar
-                    ? StellarGlareStyle.strength(kind:kind,radius:Double(s.radius))*frame.tuning.value(.glow):0
+                    ? StellarGlareStyle.strength(kind:kind,radius:Double(s.radius))*frame.tuning.value(.glow)*(1-0.30*Double(s.miniature)):0
                 let glareExtent=glare>0 && stellarGlarePipeline != nil
                     ? CGFloat(StellarGlareStyle.extent(radius:Double(r),shortEdge:Double(min(width,height)),pointsToPixels:Double(min(sx,sy)),spread:frame.tuning.value(.glowSize))):0
                 let extent=max(r*extentMultiplier,glareExtent)+2
@@ -509,7 +509,7 @@ struct MapMetalView: UIViewRepresentable {
                     extraLight0:geometry.extraLight0,extraTint0:geometry.extraTint0,
                     extraLight1:geometry.extraLight1,extraTint1:geometry.extraTint1,
                     planetshine:geometry.planetshine,
-                    display:SIMD4(max(s.miniature*0.48,MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io")),s.id=="earth" ? 1 : (s.id=="jupiter" ? 2:0),0,s.input.nebulaStyle),
+                    display:SIMD4(max(s.miniature*0.26,MapBodyPresentation.nightFloor(isComet:isComet,isIo:s.id=="io")),s.id=="earth" ? 1 : (s.id=="jupiter" ? 2:0),0,s.input.nebulaStyle),
                     signature:s.input.signature)
                 if isNebula {
                     // These occluder slots are unused for cloud volumes. Keep

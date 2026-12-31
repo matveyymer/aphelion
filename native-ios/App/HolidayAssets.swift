@@ -1,11 +1,75 @@
 import UIKit
 import SceneKit
+import ModelIO
 import AVFoundation
+import Compression
+import CryptoKit
 
 enum HolidayAssets {
     static func url(_ key:String, _ ext:String) -> URL? {
-        Bundle.main.url(forResource:key,withExtension:ext,subdirectory:"Holiday")
+        if key=="holiday-fir",ext=="usdz" { return unpackedFirURL }
+        return Bundle.main.url(forResource:key,withExtension:ext,subdirectory:"Holiday")
     }
+
+    // Keep the precise dense needle mesh lossless, but compressed in small
+    // bundled parts. The first background scene request reconstructs the
+    // ordinary USDZ once, verifies its bytes, and reuses the cached model.
+    private struct PackedFir:Decodable {
+        struct Part:Decodable { let file:String;let byteSize:Int;let sha256:String }
+        struct Packing:Decodable { let format:String;let parts:[Part];let packedByteSize:Int }
+        let bytes:Int
+        let sha256:String
+        let packing:Packing
+    }
+    private static func digest(_ data:Data)->String {
+        SHA256.hash(data:data).map { String(format:"%02x",Int($0)) }.joined()
+    }
+    private static let unpackedFirURL:URL? = {
+        guard let manifestURL=Bundle.main.url(forResource:"fir-source",withExtension:"json",subdirectory:"Holiday"),
+              let manifestData=try? Data(contentsOf:manifestURL),
+              let info=try? JSONDecoder().decode(PackedFir.self,from:manifestData),
+              info.bytes>0,info.bytes<=20*1024*1024,
+              info.packing.format=="raw-deflate-rfc1951",
+              (1...8).contains(info.packing.parts.count) else {
+            NSLog("Holiday fir manifest unavailable");return nil
+        }
+        let files=FileManager.default
+        let folder=files.temporaryDirectory.appendingPathComponent("AphelionHoliday",isDirectory:true)
+        let target=folder.appendingPathComponent("fir-"+info.sha256+".usdz")
+        if let cached=try? Data(contentsOf:target,options:.mappedIfSafe),
+           cached.count==info.bytes,digest(cached)==info.sha256 { return target }
+        var packed=Data()
+        guard info.packing.packedByteSize>0,info.packing.packedByteSize<=20*1024*1024 else { return nil }
+        packed.reserveCapacity(info.packing.packedByteSize)
+        for (index,part) in info.packing.parts.enumerated() {
+            let name="holiday-fir-part"+String(index)
+            guard part.file==name+".deflate",
+                  let source=Bundle.main.url(forResource:name,withExtension:"deflate",subdirectory:"Holiday"),
+                  let data=try? Data(contentsOf:source,options:.mappedIfSafe),
+                  data.count==part.byteSize,digest(data)==part.sha256 else {
+                NSLog("Holiday fir archive part unavailable: %@",name);return nil
+            }
+            packed.append(data)
+        }
+        guard packed.count==info.packing.packedByteSize else{return nil}
+        let capacity=info.bytes+1
+        var decoded=Data(count:capacity)
+        let count=decoded.withUnsafeMutableBytes { dest in
+            packed.withUnsafeBytes { source in
+                guard let output=dest.bindMemory(to:UInt8.self).baseAddress,
+                      let input=source.bindMemory(to:UInt8.self).baseAddress else{return 0}
+                return compression_decode_buffer(output,capacity,input,packed.count,nil,COMPRESSION_ZLIB)
+            }
+        }
+        guard count==info.bytes else { NSLog("Holiday fir decompression failed");return nil }
+        decoded.removeLast()
+        guard digest(decoded)==info.sha256 else { NSLog("Holiday fir checksum mismatch");return nil }
+        do {
+            try files.createDirectory(at:folder,withIntermediateDirectories:true,attributes:nil)
+            try decoded.write(to:target,options:.atomic)
+            return target
+        } catch { NSLog("Holiday fir cache write failed: %@",error.localizedDescription);return nil }
+    }()
 
     private static let art:NSCache<NSString,UIImage> = {
         let cache=NSCache<NSString,UIImage>();cache.countLimit=12;cache.totalCostLimit=16*1024*1024;return cache
@@ -19,8 +83,19 @@ enum HolidayAssets {
     }
 
     // Cache a few source models; geometry is shared by cloned instances.
-    private static let props:NSCache<NSString,SCNNode> = {
-        let cache=NSCache<NSString,SCNNode>();cache.countLimit=12;cache.totalCostLimit=64*1024*1024;return cache
+    private final class ModelTemplate {
+        let node:SCNNode
+        let bounds:(min:SCNVector3,max:SCNVector3)
+        private let lock=NSLock()
+        init(node:SCNNode,bounds:(min:SCNVector3,max:SCNVector3)) { self.node=node;self.bounds=bounds }
+        func clone()->SCNNode { lock.lock();defer { lock.unlock() };return node.clone() }
+    }
+    private static let props:NSCache<NSString,ModelTemplate> = {
+        let cache=NSCache<NSString,ModelTemplate>();cache.countLimit=12;cache.totalCostLimit=64*1024*1024;return cache
+    }()
+    // The one visited fir is not evicted by opening a series of prize models.
+    private static let firProps:NSCache<NSString,ModelTemplate> = {
+        let cache=NSCache<NSString,ModelTemplate>();cache.countLimit=1;cache.totalCostLimit=64*1024*1024;return cache
     }()
 
     /// Bounds from the actual rendered mesh corners, transformed to the root.
@@ -45,19 +120,45 @@ enum HolidayAssets {
     }
 
     static func decorativeModel(_ key:String,extent:Float?=nil,centered:Bool=false) -> SCNNode? {
-        let template:SCNNode
-        if let cached=props.object(forKey:key as NSString) { template=cached }
+        let template:ModelTemplate
+        let cache=key=="holiday-fir" ? firProps : props
+        if let cached=cache.object(forKey:key as NSString) { template=cached }
         else {
-            guard let assetURL=url(key,"usdz"),let scene=try? SCNScene(url:assetURL,options:nil) else { return nil }
-            template=SCNNode()
-            for child in scene.rootNode.childNodes { template.addChildNode(child.clone()) }
-            guard visualBounds(template) != nil else { return nil }
+            guard let assetURL=url(key,"usdz") else {
+                NSLog("Holiday USDZ missing: %@",key);return nil
+            }
+            func makeTemplate(_ scene:SCNScene)->ModelTemplate? {
+                let root=SCNNode()
+                // Keep the imported root's transform and geometry, not just its children.
+                root.addChildNode(scene.rootNode.clone())
+                guard let b=visualBounds(root) else { return nil }
+                let extent=Swift.max(b.max.x-b.min.x,Swift.max(b.max.y-b.min.y,b.max.z-b.min.z))
+                guard extent.isFinite,extent>0.00001 else { return nil }
+                return ModelTemplate(node:root,bounds:b)
+            }
+            var imported:ModelTemplate?
+            do {
+                imported=makeTemplate(try SCNScene(url:assetURL,options:nil))
+                if imported == nil { NSLog("Holiday USDZ has no renderable SceneKit geometry: %@",key) }
+            } catch {
+                NSLog("Holiday USDZ SceneKit load failed %@: %@",key,error.localizedDescription)
+            }
+            // Independent Apple importer for USDZ variants rejected by SceneKit's URL loader.
+            if imported == nil,MDLAsset.canImportFileExtension("usdz") {
+                let asset=MDLAsset(url:assetURL)
+                if asset.count>0 { imported=makeTemplate(SCNScene(mdlAsset:asset)) }
+                if imported != nil { NSLog("Holiday USDZ loaded using ModelIO: %@",key) }
+            }
+            guard let loaded=imported else {
+                NSLog("Holiday USDZ unavailable: %@",key);return nil
+            }
+            template=loaded
             let bytes=(try? assetURL.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 1_000_000
-            props.setObject(template,forKey:key as NSString,cost:bytes*4)
+            cache.setObject(template,forKey:key as NSString,cost:bytes*4)
         }
         let model=template.clone()
         guard let extent else { return model }
-        guard let bounds=visualBounds(model) else { return nil }
+        let bounds=template.bounds
         let min=bounds.min,max=bounds.max
         let largest=Swift.max(max.x-min.x,Swift.max(max.y-min.y,max.z-min.z))
         guard largest.isFinite,largest>0.00001,extent.isFinite,extent>0 else { return nil }
@@ -101,19 +202,20 @@ enum HolidayAssets {
                 guard let geo=child.geometry?.copy() as? SCNGeometry else { return }
                 geo.materials=geo.materials.map { mat in
                     let name=((child.name ?? "")+" "+(mat.name ?? "")).lowercased()
-                    guard name.contains("needle") || name.contains("foliage") || name.contains("leaf") else { return mat }
+                    guard name.contains("needle") || name.contains("foliage") || name.contains("leaf") || name.contains("brunch") else { return mat }
                     let recolored=mat.copy() as? SCNMaterial ?? mat
                     recolored.multiply.contents=tint
                     recolored.metalness.contents=0.0
                     recolored.roughness.contents=0.88
                     recolored.isDoubleSided=true
-                    // Explicit alpha from the foliage texture guards SceneKit
-                    // importers that do not preserve USD preview transparency.
-                    if let texture=recolored.diffuse.contents,!(texture is UIColor) {
-                        recolored.transparent.contents=texture
-                        recolored.transparencyMode = .aOne
-                        recolored.blendMode = .alpha
-                    }
+                    // Original cutout silhouette is now physical mesh
+                    // geometry with RGB textures. Never reintroduce alpha
+                    // blending: it caused see-through needles in build 425.
+                    recolored.transparent.contents=nil
+                    recolored.transparency=1
+                    recolored.blendMode = .replace
+                    recolored.writesToDepthBuffer=true
+                    recolored.readsFromDepthBuffer=true
                     return recolored
                 }
                 child.geometry=geo
@@ -124,36 +226,97 @@ enum HolidayAssets {
 
 }
 
-@MainActor final class HolidayMovieView:UIView {
-    override class var layerClass:AnyClass { AVPlayerLayer.self }
+/// One paused/reusable decoder owned by the tab session; async asset I/O
+/// keeps AVFoundation out of initial SwiftUI/SceneKit construction.
+@MainActor final class HolidayMovieSession {
     private let queue=AVQueuePlayer()
     private var loop:AVPlayerLooper?
-    private var playback=HolidayPlayback()
-    private var video:AVPlayerLayer { layer as! AVPlayerLayer }
+    private var loadedRoom:HolidayRoom?
+    private var loadingRoom:HolidayRoom?
+    private var requestedRoom:HolidayRoom?
+    private var load:Task<Void,Never>?
+    private var requestID=0
+    private var active=false
+    private weak var owner:HolidayMovieView?
 
-    func update(_ room:HolidayRoom,active:Bool) {
-        switch playback.update(room,active:active) {
-        case .replace:
-            queue.pause()
-            loop?.disableLooping()
-            queue.removeAllItems()
-            guard let url=HolidayAssets.url(room.rawValue,"mp4") else { return }
-            queue.isMuted=true
-            video.player=queue
-            video.videoGravity = .resizeAspectFill
-            loop=AVPlayerLooper(player:queue,templateItem:AVPlayerItem(url:url))
-            queue.play()
-        case .resume: queue.play()
-        case .pause: queue.pause()
-        case .unchanged: break
+    init() { queue.isMuted=true }
+
+    func update(_ room:HolidayRoom,active:Bool,owner:HolidayMovieView) {
+        self.owner=owner;self.active=active;requestedRoom=room
+        guard active else { queue.pause();return }
+        if loadedRoom==room {
+            owner.connect(queue)
+            if queue.rate==0 { queue.play() }
+            return
+        }
+        owner.hideFrame();queue.pause()
+        if loadingRoom==room { return }
+        load?.cancel();requestID += 1
+        let token=requestID
+        loadingRoom=room
+        guard let url=HolidayAssets.url(room.rawValue,"mp4") else { loadingRoom=nil;return }
+        let asset=AVURLAsset(url:url)
+        load=Task { [weak self] in
+            let playable=(try? await asset.load(.isPlayable)) ?? false
+            let duration=try? await asset.load(.duration)
+            guard let self,self.requestID==token else{return}
+            self.loadingRoom=nil;self.load=nil
+            guard playable,let duration,duration.isNumeric,CMTimeGetSeconds(duration)>0,!Task.isCancelled,self.requestedRoom==room else{return}
+            self.queue.pause();self.loop?.disableLooping();self.loop=nil
+            self.queue.removeAllItems()
+            self.loop=AVPlayerLooper(player:self.queue,templateItem:AVPlayerItem(asset:asset))
+            self.loadedRoom=room
+            if self.active {
+                self.owner?.connect(self.queue)
+                self.queue.play()
+            }
         }
     }
+
+    func pause() { active=false;queue.pause() }
+
+    func detach(_ view:HolidayMovieView) {
+        guard owner===view else{return}
+        owner=nil;pause()
+    }
+}
+
+@MainActor final class HolidayMovieView:UIView {
+    override class var layerClass:AnyClass { AVPlayerLayer.self }
+    private var video:AVPlayerLayer { layer as! AVPlayerLayer }
+    private weak var session:HolidayMovieSession?
+    private var ready:NSKeyValueObservation?
+
+    override init(frame:CGRect) {
+        super.init(frame:frame)
+        isOpaque=false;backgroundColor = .clear
+        video.backgroundColor=UIColor.clear.cgColor
+        video.videoGravity = .resizeAspectFill
+        video.opacity=0
+        // Keep the poster visible until AVPlayerLayer has an actual frame.
+        ready=video.observe(\.isReadyForDisplay,options:[.new]) { [weak self] _,_ in
+            DispatchQueue.main.async { [weak self] in
+                guard let self else{return}
+                self.video.opacity=self.video.isReadyForDisplay && self.video.player != nil ? 1 : 0
+            }
+        }
+    }
+    required init?(coder:NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func connect(_ player:AVQueuePlayer) {
+        guard video.player !== player else{return}
+        video.opacity=0;video.player=player
+        if video.isReadyForDisplay { video.opacity=1 }
+    }
+
+    func hideFrame() { video.opacity=0;video.player=nil }
+
+    func update(_ room:HolidayRoom,active:Bool,session:HolidayMovieSession) {
+        if self.session !== session { self.session?.detach(self);self.session=session }
+        session.update(room,active:active,owner:self)
+    }
+
     func releaseMovie() {
-        queue.pause()
-        loop?.disableLooping()
-        loop=nil
-        queue.removeAllItems()
-        video.player=nil
-        playback=HolidayPlayback()
+        session?.detach(self);session=nil;hideFrame()
     }
 }
