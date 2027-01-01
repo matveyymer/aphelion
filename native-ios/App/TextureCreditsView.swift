@@ -137,18 +137,6 @@ struct AppSourceCreditsView:View {
                     Label("Источники карт",systemImage:"globe")
                 }
             }
-            Section("credits.simready.title") {
-                Link("NVIDIA SimReady Assets",destination:URL(string:"https://huggingface.co/datasets/nvidia/simready-assets")!)
-                ForEach(SimReadyCreditCatalog.entries) { entry in
-                    Link(entry.asset,destination:entry.source)
-                }
-                Link("CC BY 4.0",destination:URL(string:"https://creativecommons.org/licenses/by/4.0/")!)
-                Text("credits.simready.changes").font(.caption).foregroundStyle(.secondary)
-                Text("credits.holiday.backgrounds").font(.caption).foregroundStyle(.secondary)
-                Link("Poly Haven · Christmas Photo Studio 01 · Sergej Majboroda · CC0",destination:URL(string:"https://polyhaven.com/a/christmas_photo_studio_01")!)
-                Link("Rob Tuytel · Poly Haven · Fir Sapling Medium · CC0",destination:URL(string:"https://polyhaven.com/a/fir_sapling_medium")!)
-                Text("credits.holiday.fir").font(.caption).foregroundStyle(.secondary)
-            }
             Section {
                 Link("NASA/JPL · DE440 — Park et al. (2021)",destination:URL(string:"https://ssd.jpl.nasa.gov/doc/de440_de441.html")!)
                 Link("NASA/JPL · Horizons",destination:URL(string:"https://ssd.jpl.nasa.gov/horizons/")!)
@@ -172,19 +160,4 @@ struct AppSourceCreditsView:View {
             Text(role).font(.subheadline).foregroundStyle(.secondary)
         }
     }
-}
-
-
-private enum SimReadyCreditCatalog {
-    struct Entry:Decodable,Identifiable {
-        let asset:String
-        let source:URL
-        var id:String { asset }
-    }
-    static let entries:[Entry] = {
-        guard let url=Bundle.main.url(forResource:"simready-decor-credits",withExtension:"json",subdirectory:"Holiday"),
-              let data=try? Data(contentsOf:url),
-              let entries=try? JSONDecoder().decode([Entry].self,from:data) else { return [] }
-        return entries
-    }()
 }

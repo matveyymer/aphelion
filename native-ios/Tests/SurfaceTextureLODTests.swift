@@ -3,25 +3,27 @@ import XCTest
 
 final class SurfaceTextureLODTests: XCTestCase {
     func testOverviewRestoresModelsAfterTravel() {
-        for id in ["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune","pluto"] {
-            let type=id=="pluto" ? "dwarf":"planet"
-            XCTAssertTrue(MapMarkerStyle.hasModel(category:type,id:id,focused:false))
-            let samples=[0.001,100,1200,100,0.001].map {
-                MapMarkerStyle.modelRadius(category:type,id:id,physical:$0,visibility:1,strict:false)
-            }
-            XCTAssertEqual(samples.first,samples.last)
-            XCTAssertGreaterThanOrEqual(samples[0],0.4)
-            XCTAssertLessThanOrEqual(samples[0],1.8)
-            XCTAssertEqual(samples[2],1200)
-            XCTAssertEqual(MapMarkerStyle.modelRadius(category:type,id:id,physical:0.001,visibility:1,strict:true),0.001)
+        for category in ["planet","dwarf","moon","exo","asteroid","comet","star"] {
+            XCTAssertTrue(MapMarkerStyle.hasModel(category:category,id:"object",focused:false))
+            XCTAssertTrue(MapMarkerStyle.hasModel(category:category,id:"object",focused:true))
         }
         XCTAssertFalse(MapMarkerStyle.hasModel(category:"nebula",id:"m42",focused:true))
-        XCTAssertTrue(MapMarkerStyle.hasModel(category:"star",id:"sun",focused:true))
-        var previous=0.65
-        for i in 0...1200 {
-            let value=MapMarkerStyle.modelRadius(category:"planet",id:"earth",physical:Double(i)/100,visibility:1,strict:false)
+        XCTAssertFalse(MapMarkerStyle.hasModel(category:"craft",id:"voyager",focused:true))
+        let samples=[0.001,100,1200,100,0.001].map {
+            MapMarkerStyle.overviewMagnification(referenceProjectedRadius:$0,strict:false)
+        }
+        XCTAssertEqual(samples.first,samples.last)
+        XCTAssertEqual(samples[2],1)
+        XCTAssertEqual(samples[0],1024)
+        XCTAssertEqual(MapMarkerStyle.overviewMagnification(referenceProjectedRadius:0.001,strict:true),1)
+        // The uniform reference disk joins the actual projection smoothly
+        // and never shrinks while the camera zooms in.
+        var previous=0.0
+        for i in 1...1200 {
+            let physical=Double(i)/100
+            let magnification=MapMarkerStyle.overviewMagnification(referenceProjectedRadius:physical,strict:false)
+            let value=MapMarkerStyle.proportionalRadius(physical:physical,magnification:magnification)
             XCTAssertGreaterThanOrEqual(value,previous-1e-9)
-            XCTAssertLessThanOrEqual(value-previous,0.010001)
             previous=value
         }
     }
@@ -93,47 +95,65 @@ final class SurfaceTextureLODTests: XCTestCase {
 }
 
 final class NaturalMapLayoutTests:XCTestCase {
-    func testConjunctionKeepsPhysicalCentresAndSuppressesOnlyArtificialInflation() {
-        func body(_ id:String,_ x:Double,_ r:Double,_ physical:Double,_ rank:Int,_ extent:Double=1)->MapModelLayout.Candidate {
-            .init(id:id,point:SIMD2(x,0),physicalRadius:physical,proposedRadius:r,extentScale:extent,rank:rank)
+    func testEveryMeasuredCatalogueRadiusSharesOneScale() throws {
+        let root=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let catalog=try Catalog.load(root.appendingPathComponent("Resources/catalog.json"))
+        let measured=catalog.objects.filter {
+            MapMarkerStyle.hasModel(category:$0.category,id:$0.id,focused:false)
+                && ($0.radius ?? 0)>0 && ($0.radius ?? 0).isFinite
         }
-        let layout=MapModelLayout.radii([body("sun",0,7,0.08,0),body("mercury",2,2,0.001,2),
-            body("venus",10,3.5,0.001,2),body("saturn",28,5,0.01,2,2.27),body("neptune",60,4.5,0.01,2)])
-        XCTAssertEqual(layout["sun"],7)
-        XCTAssertEqual(layout["mercury"],0)
-        XCTAssertEqual(layout["venus"],2)
-        XCTAssertEqual(layout["saturn"],5)
-        XCTAssertEqual(layout["neptune"],4.5)
-        let transit=MapModelLayout.radii([body("sun",0,35,35,0),body("earth",0,6,4,2)])
-        XCTAssertEqual(transit["sun"],35)
-        XCTAssertEqual(transit["earth"],4)
+        XCTAssertGreaterThanOrEqual(measured.count,198)
+        XCTAssertTrue(measured.contains{$0.category=="exo"})
+        XCTAssertTrue(measured.contains{$0.category=="moon"})
+        XCTAssertTrue(measured.contains{$0.category=="star" && $0.id != "sun"})
+        let sun=try XCTUnwrap(catalog.byID["sun"]?.radius)
+        for reference in [1e-12,1e-8,1e-5,0.001,0.01,0.05,0.1,0.5,2,3.5,7,10.5,20,100,1e8] {
+            let zoom=reference*149_597_870.7/sun
+            let m=MapMarkerStyle.overviewMagnification(referenceProjectedRadius:reference,strict:false)
+            let renderedSun=MapMarkerStyle.proportionalRadius(physical:reference,magnification:m)
+            for body in measured {
+                let radius=try XCTUnwrap(body.radius)
+                let physical=radius/149_597_870.7*zoom
+                let visual=MapMarkerStyle.proportionalRadius(physical:physical,magnification:m)
+                let ratio=radius/sun
+                XCTAssertEqual(visual/renderedSun,ratio,accuracy:max(1e-12,ratio*1e-12),body.id)
+                XCTAssertEqual(MapMarkerStyle.proportionalRadius(physical:physical,
+                    magnification:MapMarkerStyle.overviewMagnification(referenceProjectedRadius:reference,strict:true)),
+                    physical,body.id)
+            }
+        }
     }
 
-    func testRingExtentAndModelSizeHierarchy() {
-        let a=MapModelLayout.Candidate(id:"saturn",point:SIMD2(0,0),physicalRadius:0.1,proposedRadius:5,extentScale:2.27,rank:0)
-        let b=MapModelLayout.Candidate(id:"earth",point:SIMD2(14,0),physicalRadius:0.01,proposedRadius:3.5,extentScale:1,rank:2)
-        let fitted=MapModelLayout.radii([a,b])
-        XCTAssertEqual(fitted["earth"]!,1.65,accuracy:0.0001)
-        let ids=["mercury","mars","earth","uranus","saturn","jupiter"]
-        let radii=ids.map {MapMarkerStyle.modelRadius(category:"planet",id:$0,physical:0.01,visibility:1,strict:false)}
-        XCTAssertEqual(radii,radii.sorted())
-        let sun=MapMarkerStyle.modelRadius(category:"star",id:"sun",physical:0.01,visibility:1,strict:false)
-        XCTAssertEqual(sun,7) // keep the original Sun silhouette
-        XCTAssertLessThan(radii.last!,sun*0.3)
-        XCTAssertLessThan(radii[4]*2.37,sun*0.45) // include the whole ring
-        XCTAssertEqual(MapModelLayout.radii([a,b]),MapModelLayout.radii([b,a]))
+    func testOverviewRingExtentAndSubpixelDisks() throws {
+        let root=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let catalog=try Catalog.load(root.appendingPathComponent("Resources/catalog.json"))
+        let sun=try XCTUnwrap(catalog.byID["sun"]?.radius)
+        let jupiter=try XCTUnwrap(catalog.byID["jupiter"]?.radius)
+        let saturn=try XCTUnwrap(catalog.byID["saturn"]?.radius)
+        let earth=try XCTUnwrap(catalog.byID["earth"]?.radius)
+        let ref=0.1,m=MapMarkerStyle.overviewMagnification(referenceProjectedRadius:0.1,strict:false)
+        func visual(_ km:Double)->Double {
+            MapMarkerStyle.proportionalRadius(physical:ref*km/sun,magnification:m)
+        }
+        XCTAssertEqual(visual(sun),7,accuracy:1e-9)
+        XCTAssertLessThan(visual(jupiter),visual(sun)*0.11)
+        XCTAssertLessThan(visual(saturn)*2.37,visual(sun)*0.22)
+        XCTAssertLessThan(visual(earth),0.1)
+        XCTAssertGreaterThan(visual(earth),0)
     }
 
-    func testCompactPlanetModelsRemainVisibleOnAnUnclutteredOverview() {
-        let ids=["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune","pluto"]
-        let candidates=ids.enumerated().map { index,id in
-            let radius=MapMarkerStyle.modelRadius(category:id=="pluto" ? "dwarf":"planet",id:id,physical:0.001,visibility:1,strict:false)
-            return MapModelLayout.Candidate(id:id,point:SIMD2(Double(index)*30,0),physicalRadius:0.001,proposedRadius:radius,extentScale:id=="saturn" ? 2.37:1,rank:2)
+    func testUnknownRadiiAreNotTreatedAsMeasurements() throws {
+        let root=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let catalog=try Catalog.load(root.appendingPathComponent("Resources/catalog.json"))
+        let unknown=catalog.objects.filter {
+            MapMarkerStyle.hasModel(category:$0.category,id:$0.id,focused:false) && $0.radius==nil
         }
-        let fitted=MapModelLayout.radii(candidates)
-        for body in candidates {
-            XCTAssertEqual(fitted[body.id],body.proposedRadius)
-            XCTAssertGreaterThan(body.proposedRadius,0.35)
+        XCTAssertFalse(unknown.isEmpty)
+        for body in unknown {
+            XCTAssertEqual(body.category,"exo")
+            // Existing, explicitly illustrative rendering convention only.
+            XCTAssertEqual(MapBodyPresentation.displayRadiusKm(for:body),6_371)
+            XCTAssertNil(body.radius)
         }
     }
 }

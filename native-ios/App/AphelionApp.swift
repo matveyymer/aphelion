@@ -32,14 +32,13 @@ enum MapSheet: String, Identifiable {
 }
 
 private enum MainPage: Hashable {
-    case space, sky, simulations, holiday, settings
+    case space, sky, simulations, settings
 }
 
 struct RootView: View {
     @StateObject private var model=SolarModel()
     @StateObject private var dockSnow=DockSnowSession()
     @AppStorage(DockSnowSession.preferenceKey) private var dockSnowEnabled=true
-    @AppStorage(HolidayTreeState.enabledKey) private var holidayEnabled=true
     @StateObject private var camera=MapCamera()
     @StateObject private var liveActivities=EclipseActivityController()
     @Environment(\.scenePhase) private var scenePhase
@@ -50,8 +49,6 @@ struct RootView: View {
     @State private var pendingSetupRoute: SystemSurfaceRoute?
     @AppStorage(FirstLaunchPreferences.completedKey) private var setupComplete=false
     @State private var page: MainPage = .space
-    @State private var holidayVisited=false
-    @StateObject private var holidayScene=HolidaySceneSession()
     @State private var hideUI=false
     @AppStorage(FirstLaunchPreferences.frameRateKey) private var mapFPS=30
     private let timer=Timer.publish(every:MapPlayback.wallInterval,on:.main,in:.common).autoconnect()
@@ -75,8 +72,6 @@ struct RootView: View {
     private var tabSelection:Binding<MainPage> {
         Binding(get:{page},set:{ next in
             guard next != page else {return}
-            if next == .holiday { holidayScene.beginEntry();holidayVisited=true }
-            else if page == .holiday { holidayScene.leaveTab() }
             page=next
             NativeHaptics.control()
         })
@@ -103,19 +98,9 @@ struct RootView: View {
             Tab("Симуляции",systemImage:"sparkles",value:MainPage.simulations) {
                 SimulationMenu()
             }
-            if holidayEnabled {
-                Tab("holiday.title",image:"HolidayEvergreen",value:MainPage.holiday) {
-                    if holidayVisited || page == .holiday { HolidayTreeView(selected:page == .holiday,sceneSession:holidayScene) }
-                    else { Color.clear }
-                }
-            }
             Tab("Настройки",systemImage:"gearshape",value:MainPage.settings) {
                 PhysicsSettings(model:model,liveActivities:liveActivities,openEvent:openEvent,openSkyAR:openSkyAR)
             }
-        }
-        .onChange(of:page) { previous,next in
-            if next == .holiday { holidayScene.beginEntry();holidayVisited=true }
-            else if previous == .holiday { holidayScene.leaveTab() }
         }
         .overlay {
             DockSnowOverlay(session:dockSnow,active:dockSnowEnabled && !reduceMotion &&
@@ -178,10 +163,7 @@ struct RootView: View {
             await liveActivities.refresh()
         }
         .onReceive(timer) { _ in
-            // Holiday is independent of the N-body map. Do not run a hidden
-            // ephemeris/belt integration while loading or drawing this tab.
-            // MapPlayback resumes from its last confirmed sample on return.
-            guard scenePhase == .active, page != .holiday else{return}
+            guard scenePhase == .active else{return}
             if !model.loading {camera.checkTracking()}
             let period=camera.trackingID.flatMap { model.body($0)?.period }
             let rotationDays = mapSheet == .details

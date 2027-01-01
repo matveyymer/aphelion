@@ -220,6 +220,11 @@ struct SolarMap: View {
         let span=max(1,min(size.x,size.y)*0.95)/zoom
         let strength=tuning.value(.distanceFade)
         let rangeCenter=projection.rangeCenter
+        // All measured natural bodies share this multiplier, independent of
+        // focus, category, visibility, texture LOD and screen overlap.
+        let referenceKm=model.objects.first(where:{$0.id=="sun"})?.radius ?? 696_340
+        let magnification=MapMarkerStyle.overviewMagnification(
+            referenceProjectedRadius:referenceKm/149_597_870.7*zoom,strict:strictScale)
         var visible:[MapItem]=model.objects.compactMap { b in
             guard let p=positions[b.id] else{return nil}
             let nebula=NebulaCatalog.records[b.id]
@@ -227,7 +232,8 @@ struct SolarMap: View {
             // A volumetric nebula may still intersect the camera if its centre
             // is clipped. Render it with normalized camera rays in that case.
             guard let apparentScale=projection.localScale(at:p) ?? (nebulaView != nil ? projection.scale:nil) else{return nil}
-            if b.category != "craft", b.category != "planet", b.category != "dwarf", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
+            let modelBody=MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:false)
+            if !modelBody, b.category != "craft", b.id != focusID && b.id != selectedID,let host=b.parent,let h=positions[host],
                norm(p-h)*apparentScale < 12 {return nil}
             let projectedPoint=projection.point(p)
             guard nebulaView != nil || (projectedPoint.x.isFinite && projectedPoint.y.isFinite) else{return nil}
@@ -235,9 +241,6 @@ struct SolarMap: View {
             let radiusKm=MapBodyPresentation.displayRadiusKm(for:b) ?? 0
             let physical=(nebula?.radiusAU ?? radiusKm/149597870.7)*apparentScale
             let priority=b.id==selectedID || b.id==focusID
-            // Keep resolved or explicitly selected stars; remove unresolved
-            // background stars in perspective mode without removing catalog entries.
-            if projection.isPerspective && b.category=="star" && b.id != "sun" && !priority && physical<3 {return nil}
             if nebula != nil && nebulaView == nil && !priority && norm(p-rangeCenter)>max(span*4,12*(nebula?.radiusAU ?? 0)) {return nil}
             let isMarker=b.category=="craft" || b.category=="scope" || b.category=="meteor" || (nebula != nil && physical<3)
             // In 3D distant systems project into the viewport even at extreme zoom.
@@ -248,13 +251,13 @@ struct SolarMap: View {
                 priority:priority,screenBased:screenBased)
             let resolved=isMarker ? 0:min(1,max(0,(physical-1)/6))
             let detail=max(distant,resolved)
-            let minimum=b.id=="sun" ? 4.0:2.0
-            // Shrink only the minimum UI dot, never the physical radius.
-            // Preserve physical cloud scale even past the ordinary billboard cap.
-            // At large zoom, a clipped radius otherwise changes the sampling
-            // coordinates and makes the cloud disappear during a pinch/pan.
-            let radius=nebula != nil ? max(minimum*detail,physical):min(1e8,max(minimum*detail,physical))
-            guard (isMarker ? detail>0 : radius>=0.35) else{return nil}
+            let visual=modelBody ? MapMarkerStyle.proportionalRadius(physical:physical,magnification:magnification):0
+            // Minimum marker sizes are reserved for navigation symbols; they
+            // must never change the projected radii of physical bodies.
+            // Keep the established nebula bounds and volume rendering separate.
+            let markerMinimum=2.0*detail
+            let radius=modelBody ? visual : nebula != nil ? max(markerMinimum,physical):min(1e8,max(markerMinimum,physical))
+            guard (modelBody ? radius>0 : (isMarker ? detail>0 : radius>=0.35)) else{return nil}
             let atmosphereHalo=Double(SurfaceGeometry.atmosphere[b.id]?.w ?? 0)
             let proceduralHalo=b.category == "star" ? 0.5 : (b.category == "exo" ? 0.10 : 0)
             let shape=SurfaceGeometry.elongation[b.id] ?? 1
@@ -262,13 +265,14 @@ struct SolarMap: View {
                 : b.id == "saturn" ? 2.2 : b.pulsarPeriod != nil ? 7 : shape*(1+max(atmosphereHalo,proceduralHalo))
             let stellarExtent=(b.id=="sun" || b.category=="star") && b.pulsarPeriod==nil
                 ? StellarGlareStyle.extent(radius:radius,shortEdge:min(size.x,size.y),spread:tuning.value(.glowSize)) : 0
-            let margin=MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:priority) && !strictScale ? 18.0 : 0.0
+            let margin=modelBody ? 18.0 : 0.0
             let extent=max(margin,radius*(nebula == nil ? extentFactor:1.18),stellarExtent)
             guard radius.isFinite,at.x.isFinite,at.y.isFinite,
                   nebulaView != nil || (at.x+extent>=0 && at.y+extent>=0 &&
                   at.x-extent<=size.x && at.y-extent<=size.y) else {return nil}
             return MapItem(body:b,point:CGPoint(x:at.x,y:at.y),radius:CGFloat(radius),
-                           depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail,projectedRadius:physical,nebulaView:nebulaView)
+                           depth:projection.depth(p),isMarker:isMarker,guideOpacity:detail,projectedRadius:physical,
+                           nebulaView:nebulaView,modelVisualRadius:modelBody ? visual:nil)
         }
         func addNeighbor(_ star:NearbyMapStars.Star,opacity:Double,priority:Bool) {
             let p=star.position
@@ -317,29 +321,9 @@ struct SolarMap: View {
             }
             return item.isMarker && item.guideOpacity==0 ? nil:item
         }
-        // Only the small subset of named model bodies participates, not the
-        // thousands of catalogue stars or belt particles.
-        let candidates=unoccluded.compactMap { item -> MapModelLayout.Candidate? in
-            let b=item.body,focused=b.id==selectedID || b.id==focusID
-            guard MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:focused) else{return nil}
-            let visual=MapMarkerStyle.modelRadius(category:b.category,id:b.id,physical:item.projectedRadius,
-                                                   visibility:item.guideOpacity,strict:strictScale)
-            let rank=focused ? 0 : b.id=="sun" ? 1 : b.category=="planet" ? 2 : b.category=="dwarf" ? 3:4
-            let extent=b.id=="saturn" ? 2.27 : max(1,SurfaceGeometry.elongation[b.id] ?? 1)
-            return MapModelLayout.Candidate(id:b.id,point:SIMD2(Double(item.point.x),Double(item.point.y)),
-                physicalRadius:item.projectedRadius,proposedRadius:visual,extentScale:extent,rank:rank)
-        }
-        let fitted=strictScale ? Dictionary(uniqueKeysWithValues:candidates.map{($0.id,$0.physicalRadius)})
-                               : MapModelLayout.radii(candidates)
-        return unoccluded.compactMap { original in
-            guard let radius=fitted[original.body.id] else{return original}
-            // Keep strict-scale and explicit focus/navigation behavior; avoid
-            // ambiguous labels and taps on an artificially obscured miniature.
-            if !strictScale && radius==0 && original.body.id != selectedID && original.body.id != focusID {return nil}
-            var item=original;item.modelVisualRadius=radius
-            item.radius=CGFloat(min(1e8,radius))
-            return item
-        }
+        // Never shrink one physical silhouette to make room for another.
+        // Depth compositing and the independent label layout handle overlaps.
+        return unoccluded
     }
 
     private func renderFrame(projection:MapProjection,sample:MapMotionSample,positions:[String:Vector],displayed:[MapItem],
@@ -385,18 +369,15 @@ struct SolarMap: View {
             let color=BodyColor.rgb(b.color) ?? SIMD3<Float>(repeating:0.7)
             let focused=b.id==selectedID || b.id==focusID
             let angularRadius=item.projectedRadius
-            let resolvedPlanetLike=["planet","dwarf","exo","moon","comet","asteroid"].contains(b.category)
-                && b.id != "sun"
-            let dotMix=resolvedPlanetLike ? MapBodyPresentation.dotOpacity(projectedRadius:angularRadius) : 0
-            let modelBody=MapMarkerStyle.hasModel(category:b.category,id:b.id,focused:focused)
+            let modelBody=item.modelVisualRadius != nil
             let visual=item.modelVisualRadius ?? Double(item.radius)
             if modelBody {
-                if visual>=0.15 {
-                    let lift=strictScale ? 0 : max(0,min(1,1-angularRadius/12))*(0.65+0.35*min(1,tuning.value(.planetGuide)))
-                    surfaces.append(MapSurface(id:b.id,point:item.point,radius:CGFloat(min(1e8,visual)),depth:item.depth,
-                        input:model.mapSurface(for:b,day:sample.day,positions:positions,detail:angularRadius>=8),
-                        color:color,miniature:Float(lift)))
-                }
+                // Even a subpixel body keeps its physical projected area; the
+                // Metal shader handles coverage instead of imposing a disk floor.
+                let lift=strictScale ? 0 : max(0,min(1,1-visual/12))*(0.65+0.35*min(1,tuning.value(.planetGuide)))
+                surfaces.append(MapSurface(id:b.id,point:item.point,radius:CGFloat(visual),depth:item.depth,
+                    input:model.mapSurface(for:b,day:sample.day,positions:positions,detail:visual>=8),
+                    color:color,miniature:Float(lift)))
             } else if b.mode=="nearby",dot {
                 priorityMarkers.append(.skyDot(item.point,SIMD4(color,guideOpacity),Float(item.radius)))
             } else if b.category=="star",b.pulsarPeriod==nil,angularRadius<0.9 {
@@ -412,8 +393,6 @@ struct SolarMap: View {
                 let strength=min(1,guideOpacity*0.85)
                 markers.append(.glow(item.point,2,SIMD4(color,strength*0.42),4))
                 markers.append(.dot(item.point,SIMD4(color,strength),1.7))
-            } else if dotMix>=1 {
-                markers.append(.dot(item.point,SIMD4(color,guideOpacity),1.65))
             } else if dot {
                 let tint=focused ? color : color*0.45+SIMD3<Float>(repeating:0.35)
                 let control:MapVisualTuning.Control=b.category=="scope" ? .telescopeLight
@@ -425,13 +404,10 @@ struct SolarMap: View {
                     if focused {priorityMarkers.append(marker)} else {markers.append(marker)}
                 }
             } else {
-                let drawRadius=resolvedPlanetLike ? min(item.radius,CGFloat(max(1.15,angularRadius))):item.radius
-                surfaces.append(MapSurface(id:b.id,point:item.point,radius:drawRadius,depth:item.depth,
+                // This path is only for illustrative cloud/catalogue previews.
+                surfaces.append(MapSurface(id:b.id,point:item.point,radius:item.radius,depth:item.depth,
                                            input:model.mapSurface(for:b,day:sample.day,positions:positions,
-                                                                   detail:drawRadius>=8),color:color,nebulaView:item.nebulaView))
-                if dotMix>0 {
-                    markers.append(.dot(item.point,SIMD4(color,Float(dotMix)*guideOpacity),1.65))
-                }
+                                                                  detail:item.radius>=8),color:color,nebulaView:item.nebulaView))
             }
             let guide=strictScale ? 0 : min(1,MapMarkerStyle.planetGuideOpacity(category:b.category,id:b.id,radius:Double(item.radius))
                             * tuning.value(.planetGuide))*item.guideOpacity
@@ -443,7 +419,7 @@ struct SolarMap: View {
             }
             // Model stars already have their own photosphere and camera glare.
             // A second large foreground marker was obscuring the miniature Sun.
-            if b.id==selectedID,guideOpacity>0,angularRadius<1.15,!resolvedPlanetLike,!modelBody {
+            if b.id==selectedID,guideOpacity>0,angularRadius<1.15,!modelBody {
                 let radius=max(2.5,item.radius)
                 let spread=Float(max(9,min(22,radius*0.16)))
                 let tint=color*0.35+SIMD3<Float>(repeating:0.65)

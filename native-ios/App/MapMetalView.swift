@@ -118,6 +118,9 @@ struct MapMetalView: UIViewRepresentable {
         private let flightLimit=DispatchSemaphore(value:2)
         private var presentationMeter: MapFrameMeter?
         private var presentationToken: UInt64 = 0
+        #if targetEnvironment(simulator)
+        private var lastNativeFrameLog=""
+        #endif
 
         func setPresentationMeter(_ meter: MapFrameMeter?) {
             guard presentationMeter !== meter else { return }
@@ -387,18 +390,13 @@ struct MapMetalView: UIViewRepresentable {
                 let activeIDs=Set(closeClouds.map(\.id))
                 cloudTextures=cloudTextures.filter {activeIDs.contains($0.key)}
             }
-            // Keep the whole map sharp while separately bounding the cost
-            // of a diffuse cloud. Serialize drawable pool changes with GPU work.
-            let closeBody=frame.surfaces.contains { body in
-                body.input.nebulaStyle == 0 &&
-                SurfaceTextureLOD.needsNativeFrame(radius:Double(body.radius),shortEdge:min(size.x,size.y)) &&
-                body.point.x + body.radius >= 0 && body.point.y + body.radius >= 0 &&
-                body.point.x - body.radius <= CGFloat(size.x) && body.point.y - body.radius <= CGFloat(size.y)
-            }
-            let adaptive = !view.isPaused && !transparent && closeClouds.isEmpty && !closeBody
+            // Keep the entire map at the attached screen's native resolution.
+            // Adaptive quality must never resize the shared map drawable: only
+            // the diffuse cloud volume has its own independently bounded raster.
+            let nativeScale=view.window?.windowScene?.screen.scale ?? view.contentScaleFactor
             let idle=flightLimit.wait(timeout:.now()) == .success
             if idle {flightLimit.signal()}
-            guard let renderScale=quality.prepare(view,adaptive:adaptive,canResize:idle) else {
+            guard quality.prepare(view,adaptive:false,canResize:idle,nativePixelScale:nativeScale) != nil else {
                 return
             }
             if frame.accretion != nil,!triedAccretion,let device {
@@ -409,6 +407,7 @@ struct MapMetalView: UIViewRepresentable {
                   let pass = view.currentRenderPassDescriptor,let command = queue.makeCommandBuffer() else { return }
             let width = Int(drawable.texture.width),height = Int(drawable.texture.height)
             guard size.x>0,size.y>0,width>0,height>0,
+                  Double(width)==Double(view.drawableSize.width),Double(height)==Double(view.drawableSize.height),
                   let attachment=pass.colorAttachments[0].texture,
                   attachment.width==width,attachment.height==height else{return}
             let usesEDR=view.colorPixelFormat == .rgba16Float
@@ -422,6 +421,13 @@ struct MapMetalView: UIViewRepresentable {
                 cloudLayers[cloud.id]=renderCloseCloud(cloud,frame:frame,command:command,width:width,height:height,
                     headroom:headroom,fps:view.preferredFramesPerSecond,pixelFormat:view.colorPixelFormat,white:white)
             }
+            #if targetEnvironment(simulator)
+            let nativeLine="MAP_NATIVE_FRAME \(selectedID) \(width)x\(height) points=\(view.bounds.width)x\(view.bounds.height) scale=\(nativeScale)"
+            if nativeLine != lastNativeFrameLog {
+                lastNativeFrameLog=nativeLine
+                if let data=(nativeLine+"\n").data(using:.utf8) {FileHandle.standardOutput.write(data)}
+            }
+            #endif
             pass.colorAttachments[0].loadAction = .clear
             pass.colorAttachments[0].clearColor=MTLClearColorMake(0,0,0,transparent ? 0:1)
             pass.colorAttachments[0].storeAction = .store
@@ -469,7 +475,7 @@ struct MapMetalView: UIViewRepresentable {
                 else if s.id == "saturn" {extentMultiplier=2.37}
                 else {extentMultiplier=CGFloat(geometry.shape.x)*(1+max(halo,CGFloat(geometry.atmosphere.w)))}
                 let kind=s.input.procedural.x
-                let glare=s.input.emissive && !pulsar
+                let glare=s.input.emissive && !pulsar && r>=0.5
                     ? StellarGlareStyle.strength(kind:kind,radius:Double(s.radius))*frame.tuning.value(.glow)*(1-0.30*Double(s.miniature)):0
                 let glareExtent=glare>0 && stellarGlarePipeline != nil
                     ? CGFloat(StellarGlareStyle.extent(radius:Double(r),shortEdge:Double(min(width,height)),pointsToPixels:Double(min(sx,sy)),spread:frame.tuning.value(.glowSize))):0
@@ -485,7 +491,7 @@ struct MapMetalView: UIViewRepresentable {
                 guard x1>x0,y1>y0 else { continue }
                 let nativeWidth=TextureStore.pairedAtlasWidths[s.id]
                 // Atlas selection must not drop a tier when GPU timings fluctuate.
-                let atlasRadius=s.miniature > 0 && s.radius <= 10 ? CGFloat(12) : s.radius*view.contentScaleFactor
+                let atlasRadius=r
                 let paired=nativeWidth.flatMap { s.input.usesAtlas ? icyTexture(s.id,radius:atlasRadius,nativeWidth:$0,now:now):nil }
                 let tx = nativeWidth != nil ? paired?.albedo : (s.input.usesAtlas ? texture(s.id,radius:atlasRadius):nil)
                 let hasEarthAtlas = s.id == "earth" && tx != nil
@@ -559,7 +565,6 @@ struct MapMetalView: UIViewRepresentable {
                 }
             }
             command.present(drawable)
-            quality.track(command,scale:renderScale,fps:view.preferredFramesPerSecond,adaptive:adaptive)
             let semaphore=flightLimit
             command.addCompletedHandler { _ in semaphore.signal() }
             frameProbe.sample(command,tag:"map",start:now)

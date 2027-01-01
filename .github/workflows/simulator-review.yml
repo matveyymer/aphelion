@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/simulator-review.yml', 'native-ios/App/HolidayAssets.swift', 'native-ios/Core/MapProjection.swift', 'native-ios/App/SolarMap.swift']
+    paths: ['.github/workflows/simulator-review.yml', 'native-ios/Core/MapProjection.swift', 'native-ios/App/SolarMap.swift', 'native-ios/App/MapMetalView.swift', 'native-ios/App/AdaptiveMetalQuality.swift', 'native-ios/App/Surface.metal']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
         run: |
           for variant in current baseline; do
             if [ "$variant" = baseline ]; then
-              git restore --source=5305e36671d28dbe9ee4d07b2cc25fd748535d22 -- native-ios/App native-ios/Core
+              git restore --source=dbb25a043078791139b4e2877dc0fd0a18886d07 -- native-ios/App/MapMetalView.swift native-ios/App/AdaptiveMetalQuality.swift native-ios/App/Surface.metal native-ios/App/SolarMap.swift native-ios/Core/MapProjection.swift
             fi
             bash native-ios/prepare-icon.sh
             python3 - <<'PY'
@@ -72,7 +72,7 @@ jobs:
           assert key in source
           p.write_text(source.replace(key,'''        .task {
                       let dir=URL.documentsDirectory
-                      for name in ["overview","m42","sun","earth","jupiter","home","mercury","venus","mars","saturn","uranus","neptune","return"] {
+                      for name in ["overview","m42","sun","earth","jupiter","home","mercury","venus","mars","saturn","uranus","neptune","proxima","proximac","return"] {
                           page = .space
                           if ["overview","home","return"].contains(name) {camera.home()}
                           else if let target=model.body(name) {camera.fly(to:target)}
@@ -92,23 +92,54 @@ jobs:
             (cd native-ios && xcodegen generate)
             xcodebuild -project native-ios/AphelionNative.xcodeproj -scheme AphelionNative -configuration Release -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/SimBuild" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build > "captures/$variant-sim-build.log" 2>&1 || { grep -nEi "error:|fatal error|failed|unable|not found" "captures/$variant-sim-build.log" | tail -80 || true; tail -100 "captures/$variant-sim-build.log"; exit 1; }
             BUNDLE=app.aphelion.sim.native
-            xcrun simctl install "$DEVICE" "$RUNNER_TEMP/SimBuild/Build/Products/Release-iphonesimulator/AphelionNative.app"
-            DIR=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE" data)/Documents
-            PID=$(xcrun simctl launch --stdout="$PWD/captures/$variant.log" "$DEVICE" "$BUNDLE" -onboarding.completed.v1 YES -graphics.fps 60 -diagnostics.gpuTiming YES -graphics.strictPlanetScale NO -map.camera.perspective NO -AppleLanguages '(ru)' | awk '{print $NF}')
-            for name in overview m42 sun earth jupiter home mercury venus mars saturn uranus neptune return; do
-              for i in {1..180}; do
-                if test -f "$DIR/$name.ready"; then break; fi
-                sleep 0.4
+            modes="default"
+            if [ "$variant" = current ]; then modes="default physical"; fi
+            for mode in $modes; do
+              label="$variant"
+              strict=NO
+              perspective=NO
+              if [ "$mode" = physical ]; then
+                label="$variant-physical"
+                strict=YES
+                perspective=YES
+              fi
+              xcrun simctl install "$DEVICE" "$RUNNER_TEMP/SimBuild/Build/Products/Release-iphonesimulator/AphelionNative.app"
+              DIR=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE" data)/Documents
+              PID=$(xcrun simctl launch --stdout="$PWD/captures/$label.log" "$DEVICE" "$BUNDLE" -onboarding.completed.v1 YES -graphics.fps 60 -diagnostics.gpuTiming YES -graphics.strictPlanetScale "$strict" -map.camera.perspective "$perspective" -AppleLanguages '(ru)' | awk '{print $NF}')
+              for name in overview m42 sun earth jupiter home mercury venus mars saturn uranus neptune proxima proximac return; do
+                for i in {1..180}; do
+                  if test -f "$DIR/$name.ready"; then break; fi
+                  sleep 0.4
+                done
+                xcrun simctl io "$DEVICE" screenshot "captures/$label-$name.png"
+                test -f "$DIR/$name.ready" || exit 1
+                test -s "captures/$label-$name.png"
+                touch "$DIR/$name.captured"
+                echo "$name $(ps -o rss= -p "$PID")" >> "captures/$label-rss-kb.txt"
               done
-              xcrun simctl io "$DEVICE" screenshot "captures/$variant-$name.png"
-              test -f "$DIR/$name.ready" || exit 1
-              test -s "captures/$variant-$name.png"
-              touch "$DIR/$name.captured"
-              echo "$name $(ps -o rss= -p "$PID")" >> "captures/$variant-rss-kb.txt"
+              xcrun simctl terminate "$DEVICE" "$BUNDLE"
+              xcrun simctl uninstall "$DEVICE" "$BUNDLE"
             done
-            xcrun simctl terminate "$DEVICE" "$BUNDLE"
-            xcrun simctl uninstall "$DEVICE" "$BUNDLE"
           done
+      - name: Assert native map resolution after camera flights
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          pattern=re.compile(r'MAP_NATIVE_FRAME (\S+) (\d+)x(\d+) points=([\d.]+)x([\d.]+) scale=([\d.]+)')
+          for label in ['current','current-physical']:
+              matches=pattern.findall(Path(f'captures/{label}.log').read_text())
+              assert matches, f'{label}: missing native drawable telemetry'
+              for body,w,h,pw,ph,scale in matches:
+                  assert abs(int(w)-float(pw)*float(scale))<=1, (label,body,w,pw,scale)
+                  assert abs(int(h)-float(ph)*float(scale))<=1, (label,body,h,ph,scale)
+              ids=[row[0].lower() for row in matches]
+              for body in ['m42','sun','earth','jupiter','saturn','proxima','proximac']:
+                  assert body in ids,(label,body,ids)
+              m42=ids.index('m42')
+              assert 'sun' in ids[m42+1:],(label,ids)
+              print(label, 'native drawable frames:', len(matches), ids)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

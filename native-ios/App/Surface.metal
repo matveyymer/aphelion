@@ -668,7 +668,21 @@ static float4 aphSurfaceColor(SurfaceVertex in,constant SurfaceUniforms& u,
     bool isPulsar=u.options.x>.5f, radio=u.options.y>.5f;
     float radius=mapMode?u.options.z:min(u.viewport.x,u.viewport.y)*(isPulsar ? (radio?.155f:.305f):(u.options.w>.5f?.203f:.31f))*clamp(u.display.y,1.0f,1.42f);
     float2 center=mapMode?u.viewport.zw:u.viewport.xy*.5f;
-    float2 q=(in.position.xy-center)/max(radius,1.0f);
+    // Unresolved bodies retain their projected disk area. Do not inflate
+    // their diameter to a minimum pixel: distribute the subpixel energy
+    // across adjacent pixel centres and use the coarsest available atlas mip.
+    if(mapMode && radius<.5f && u.display.w<=.5f) {
+        float2 d=abs(in.position.xy-center);
+        float weight=max(0.0f,1.0f-d.x)*max(0.0f,1.0f-d.y);
+        float coverage=pi*radius*radius*weight;
+        if(coverage<=0.0f) discard_fragment();
+        float3 rgb=u.color.rgb;
+        if(u.color.w>.5f) {
+            rgb=map.sample(tex,float2(.5f,.5f),level(float(map.get_num_mip_levels()-1))).rgb;
+        }
+        return float4(rgb,coverage);
+    }
+    float2 q=(in.position.xy-center)/max(radius,u.display.w>.5f ? 1.0f:1.0e-7f);
     q.y=-q.y;
     if(u.display.w>.5f) {
         if(mapMode && u.occluder2.w>.5f)

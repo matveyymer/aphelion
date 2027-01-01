@@ -7,14 +7,15 @@ final class AdaptiveMetalQuality: @unchecked Sendable {
     private let lock=NSLock()
     private var policy=AdaptiveRasterScale()
 
-    @MainActor func prepare(_ view:MTKView,adaptive:Bool,canResize:Bool=true)->Double? {
+    @MainActor func prepare(_ view:MTKView,adaptive:Bool,canResize:Bool=true,nativePixelScale:CGFloat?=nil)->Double? {
         let fps=view.preferredFramesPerSecond
         lock.lock()
         policy.setTargetFPS(fps)
         let quality=adaptive ? policy.scale:1
         lock.unlock()
-        let width=Double(view.bounds.width)*Double(view.contentScaleFactor)*quality
-        let height=Double(view.bounds.height)*Double(view.contentScaleFactor)*quality
+        let pixelScale=Double(nativePixelScale ?? view.contentScaleFactor)
+        let width=Double(view.bounds.width)*pixelScale*quality
+        let height=Double(view.bounds.height)*pixelScale*quality
         guard width.isFinite,height.isFinite,width>0,height>0 else{return nil}
         let desired=CGSize(width:CGFloat(max(1,Int(width.rounded()))),
                            height:CGFloat(max(1,Int(height.rounded()))))

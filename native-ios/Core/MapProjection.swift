@@ -247,35 +247,27 @@ struct MapCameraViewport {
 enum MapMarkerStyle {
     static let strictKey="graphics.strictPlanetScale"
     static func hasModel(category:String,id:String,focused:Bool)->Bool {
-        id=="sun" || category=="planet" || category=="dwarf" ||
-        (focused && (category=="exo" || category=="moon" || category=="asteroid")) ||
-        ["moon","io","europa","ganymede","callisto","titan","triton"].contains(id)
+        // Model membership is a property of the body, never the current focus.
+        // Missing-radius catalogue stars have their own navigation layer.
+        id=="sun" || ["planet","dwarf","moon","exo","asteroid","comet","star"].contains(category)
     }
 
-    // Presentation in points only. Blend the lower bound into the physical
-    // projection with matching first derivatives at either end.
-    static func modelRadius(category:String,id:String,physical:Double,visibility:Double,strict:Bool)->Double {
-        guard physical.isFinite,physical>=0 else{return 0}
-        if strict {return physical}
-        let minimum:Double
-        switch id {
-        case "sun": minimum=7
-        // Compact textured models, not large planet icons. Keep the Sun's
-        // overview radius unchanged and allow even Saturn's outer ring to
-        // fit well inside the Sun's silhouette at system overview scale.
-        case "jupiter": minimum=1.8
-        case "saturn": minimum=1.15
-        case "uranus","neptune": minimum=0.9
-        case "earth","venus": minimum=0.65
-        case "mars": minimum=0.5
-        case "mercury": minimum=0.43
-        default:
-            minimum=category=="planet" || category=="exo" ? 0.65 : 0.40
-        }
-        let r=minimum*max(0,min(1,visibility))
-        if r==0 || physical>=1.5*r {return physical}
-        let t=max(0,physical/r-0.5)
-        return r*(1+0.5*t*t)
+    /// One multiplier for every measured body in this frame. The reference is
+    /// the Sun's orthographic projection, so perspective can still express
+    /// genuine distance differences. Strict mode has no presentation scaling.
+    static func overviewMagnification(referenceProjectedRadius:Double,strict:Bool)->Double {
+        guard !strict,referenceProjectedRadius.isFinite,referenceProjectedRadius>0 else{return 1}
+        let target=7.0,r=referenceProjectedRadius
+        if r>=1.5*target {return 1}
+        // Smoothly join exact size at 1.5*target with matching derivatives.
+        let t=max(0,r/target-0.5)
+        return min(1024,max(1,target*(1+0.5*t*t)/r))
+    }
+
+    static func proportionalRadius(physical:Double,magnification:Double)->Double {
+        guard physical.isFinite,physical>=0,magnification.isFinite,magnification>=1 else{return 0}
+        let radius=physical*magnification
+        return radius.isFinite ? radius:0
     }
 
     /// UI-only guide for tiny projected planets. The real radius, hit target
@@ -285,57 +277,5 @@ enum MapMarkerStyle {
               ["planet","exo","dwarf"].contains(category) else {return 0}
         let u=max(0,min(1,(radius-2.5)/4.5))
         return 1-u*u*(3-2*u)
-    }
-}
-
-/// Display-space allocation for enlarged far-away bodies, never orbital or
-/// physical geometry. The center and depth of every model remain unchanged.
-/// On conjunctions, lower priority artificial disks yield to visible ones;
-/// a true projected disk is never shrunk, even during a real transit.
-enum MapModelLayout {
-    struct Candidate {
-        let id:String
-        let point:SIMD2<Double>
-        let physicalRadius:Double
-        let proposedRadius:Double
-        let extentScale:Double
-        let rank:Int
-    }
-
-    static func radii(_ candidates:[Candidate])->[String:Double] {
-        let bodies=candidates.filter {
-            $0.point.x.isFinite && $0.point.y.isFinite &&
-            $0.physicalRadius.isFinite && $0.physicalRadius>=0 &&
-            $0.proposedRadius.isFinite && $0.proposedRadius>=0 &&
-            $0.extentScale.isFinite && $0.extentScale>=1
-        }.sorted {
-            if $0.rank != $1.rank {return $0.rank<$1.rank}
-            if $0.proposedRadius != $1.proposedRadius {return $0.proposedRadius>$1.proposedRadius}
-            return $0.id<$1.id
-        }
-        var placed:[(Candidate,Double)]=[]
-        var result:[String:Double]=[:]
-        for body in bodies {
-            var limit=body.proposedRadius
-            // A resolved physical body retains its silhouette even when it has
-            // lower UI priority. This also keeps close planetary systems intact.
-            for other in bodies where other.id != body.id && other.physicalRadius>=2 {
-                let distance=hypot(body.point.x-other.point.x,body.point.y-other.point.y)
-                limit=min(limit,(distance-other.physicalRadius*other.extentScale-1)/body.extentScale)
-            }
-            for (other,radius) in placed {
-                let distance=hypot(body.point.x-other.point.x,body.point.y-other.point.y)
-                limit=min(limit,(distance-radius*other.extentScale-1)/body.extentScale)
-            }
-            // A tiny body may genuinely coincide with an artificial icon:
-            // defer its enlarged miniature rather than piling up opaque discs.
-            let radius=max(body.physicalRadius,limit)
-            // Sub-point textured miniatures are still valid at Retina scale.
-            // Do not discard the compact planets simply for being small.
-            let visible=radius>=0.35 || body.physicalRadius>=0.35 ? radius:0
-            result[body.id]=visible
-            if visible>0 {placed.append((body,visible))}
-        }
-        return result
     }
 }

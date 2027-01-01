@@ -1,5 +1,0 @@
-# Source asset conversion proof
-
-Tevy CC0 tree: download the pinned `https://tevy.dev/models/christmas-tree/v1/lod0.glb` into an isolated working folder as `tevy.glb`. Install `meshoptimizer` with npm, run `decode_tevy.mjs` there; transcode the source KTX2 textures to PNG with the Basis Universal tool (including alpha for needle cards), then run `export_tevy.py` with `usd-core`, NumPy and Pillow in the same working folder. The original geometry and textured foliage are retained; all embedded decoration meshes and lights are stripped. The bundled manifest records the exact output hash.
-
-NVIDIA SimReady gifts: `prepare_holiday_models.py` in the parent tools folder obtains verified render dependencies. These conversion-proof scripts additionally decimate high-poly props using a headless Blender geometry conversion and reassemble USD while retaining original UVs/materials. They are development tools only, not part of the iOS rendering loop. See bundled `simready-decor-credits.json` for source links and checksums.

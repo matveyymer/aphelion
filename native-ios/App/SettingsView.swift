@@ -8,14 +8,12 @@ struct PhysicsSettings:View {
     @ObservedObject var liveActivities:EclipseActivityController
     let openEvent:(AstronomicalEvent)->Void
     let openSkyAR:()->Void
-    @AppStorage(HolidayTreeState.enabledKey) private var holidayEnabled=true
     var body:some View {
         NavigationStack {
             List {
                 Section("settings.group.personalization") {
                     NavigationLink { AppearanceSettings() } label:{SettingsRow("custom.title","paintpalette")}
                     NavigationLink { WallpaperSettings() } label:{SettingsRow("wallpaper.title","photo.on.rectangle")}
-                    Toggle("holiday.enabled",isOn:$holidayEnabled)
                 }.aphelionWallpaperRows()
                 Section("settings.group.app") {
                     NavigationLink { InterfaceSettings() } label:{SettingsRow("Интерфейс","slider.horizontal.3")}
@@ -191,6 +189,7 @@ private struct MapGraphicsSettings: View {
                         mapSlider(.meteorLight)
                         mapSlider(.markerSize)
                         Toggle("graphics.strictPlanetScale",isOn:$strictScale)
+                        Text("graphics.strictPlanetScale.explanation").font(.caption).foregroundStyle(.secondary)
                         mapSlider(.planetGuide).disabled(strictScale)
                         mapSlider(.distanceFade)
                     }

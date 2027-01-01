@@ -30,9 +30,6 @@ targets:
         buildPhase: resources
       - path: Resources/V3101Accretion.jpg
         buildPhase: resources
-      - path: Resources/Holiday
-        type: folder
-        buildPhase: resources
       - path: Resources/Textures
         type: folder
         buildPhase: resources
